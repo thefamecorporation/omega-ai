@@ -1,0 +1,2224 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>OMEGA AI</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]), textarea { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #eceff1;
+        --panel: #ffffff;
+        --panel-2: #f4f6f7;
+        --ink: #10161d;
+        --ink-2: #46525e;
+        --line: #d3dade;
+        --accent: #b96a00;
+        --accent-ink: #ffffff;
+        --live: #0d7a4a;
+        --live-bg: #e2f4ea;
+        --warn: #9a6200;
+        --warn-bg: #fdf0d3;
+        --off: #a33b32;
+        --off-bg: #fbe7e4;
+        --local: #3d5a80;
+        --local-bg: #e4ecf6;
+        --manual: #5b6670;
+        --manual-bg: #e8ecee;
+        --up: #0d7a4a;
+        --down: #b3372f;
+        --shadow: 0 1px 2px rgba(16,22,29,.07), 0 4px 14px rgba(16,22,29,.06);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a0e13;
+          --panel: #12181f;
+          --panel-2: #171f28;
+          --ink: #e8edf2;
+          --ink-2: #9fb0bf;
+          --line: #26313d;
+          --accent: #f0a22e;
+          --accent-ink: #161006;
+          --live: #3ecf8e;
+          --live-bg: #0f2c1f;
+          --warn: #f2b544;
+          --warn-bg: #33270c;
+          --off: #f0857d;
+          --off-bg: #381b18;
+          --local: #8fb4e8;
+          --local-bg: #16283f;
+          --manual: #a7b3bd;
+          --manual-bg: #1d252d;
+          --up: #3ecf8e;
+          --down: #f0857d;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.3);
+        }
+      }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
+      h1, h2, h3 { line-height: 1.2; margin: 0; }
+      h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -.01em; }
+      h3 { font-size: 1.02rem; font-weight: 600; }
+      p { margin: 0; }
+      .sub { color: var(--ink-2); font-size: .92rem; }
+      section { margin-top: 34px; }
+      .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+      .sec-head .sub { max-width: 640px; }
+
+      /* Status bar */
+      .statusbar {
+        display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        padding: 12px 16px; box-shadow: var(--shadow);
+      }
+      .statusbar .item { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+      .statusbar .item b { font-weight: 600; }
+      .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--manual); flex: none; }
+      .dot.live { background: var(--live); box-shadow: 0 0 0 3px var(--live-bg); }
+      .dot.off { background: var(--off); box-shadow: 0 0 0 3px var(--off-bg); }
+      .omega-mark {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; font-size: 1.3rem;
+        width: 42px; height: 42px; display: grid; place-items: center; flex: none;
+        background: var(--ink); color: var(--bg); border-radius: 9px;
+      }
+      .statusbar .grow { flex: 1 1 180px; }
+      .statusbar .grow .t1 { font-weight: 700; font-size: 1.02rem; }
+      .statusbar .grow .t2 { color: var(--ink-2); font-size: .85rem; }
+
+      /* Badges */
+      .badge {
+        display: inline-flex; align-items: center; gap: 6px; font-size: .76rem; font-weight: 600;
+        padding: 3px 9px; border-radius: 999px; white-space: nowrap; letter-spacing: .01em;
+      }
+      .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+      .badge.live { color: var(--live); background: var(--live-bg); }
+      .badge.unavailable { color: var(--off); background: var(--off-bg); }
+      .badge.local { color: var(--local); background: var(--local-bg); }
+      .badge.manual { color: var(--manual); background: var(--manual-bg); }
+      .badge.unknown { color: var(--manual); background: var(--manual-bg); }
+
+      /* Ticker */
+      .ticker {
+        display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;
+      }
+      .tick {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+        padding: 8px 12px; min-width: 138px; flex: 1 1 138px; box-shadow: var(--shadow);
+      }
+      .tick .lbl { font-size: .78rem; color: var(--ink-2); font-weight: 500; }
+      .tick .val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.02rem; font-weight: 600; }
+      .tick .chg { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; font-weight: 500; }
+      .up { color: var(--up); } .down { color: var(--down); }
+
+      /* Cards grid */
+      .grid { display: grid; gap: 12px; }
+      .grid.c3 { grid-template-columns: repeat(3, 1fr); }
+      .grid.c2 { grid-template-columns: repeat(2, 1fr); }
+      @media (max-width: 900px) { .grid.c3 { grid-template-columns: repeat(2, 1fr); } }
+      @media (max-width: 620px) { .grid.c3, .grid.c2 { grid-template-columns: 1fr; } }
+      .card {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+      }
+      .card .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+      .card .role { color: var(--ink-2); font-size: .9rem; }
+      .card .detail { color: var(--ink-2); font-size: .88rem; }
+      .best-note { font-size: .88rem; color: var(--ink-2); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+      .best-note b { color: var(--accent); font-weight: 700; }
+      .card .foot { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .endpoint { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .76rem; color: var(--ink-2); word-break: break-all; }
+      .avatar {
+        width: 40px; height: 40px; border-radius: 9px; flex: none; display: grid; place-items: center;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; font-size: 1.05rem;
+        background: var(--panel-2); border: 1px solid var(--line); color: var(--accent);
+      }
+      .mini-data { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; color: var(--ink-2); display: grid; gap: 2px; }
+      .mini-data .row { display: flex; justify-content: space-between; gap: 12px; }
+
+      /* Buttons & inputs */
+      .btn {
+        appearance: none; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
+        font: inherit; font-size: .92rem; font-weight: 600; border-radius: 8px; padding: 8px 14px;
+        cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+        min-height: 40px;
+      }
+      .btn:hover { border-color: var(--ink-2); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn.primary:hover { filter: brightness(1.07); }
+      .btn:disabled { opacity: .55; cursor: wait; }
+      .btn.small { min-height: 36px; padding: 5px 11px; font-size: .85rem; }
+      input[type="text"], textarea, select {
+        font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+        border-radius: 8px; padding: 9px 12px; width: 100%;
+      }
+      textarea { resize: vertical; min-height: 64px; }
+      input[type="text"]:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+      label.flabel { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; }
+      .hint { font-size: .82rem; color: var(--ink-2); }
+      .charcount { font-size: .8rem; color: var(--ink-2); text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+      /* Console tabs */
+      .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+      .tab {
+        appearance: none; font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink-2);
+        border-radius: 999px; padding: 8px 16px; min-height: 40px;
+        display: inline-flex; align-items: center; gap: 8px;
+      }
+      .tab .dot { width: 8px; height: 8px; }
+      .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .panel {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        padding: 18px; box-shadow: var(--shadow);
+      }
+      .panel[hidden] { display: none; }
+      .panel .p-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+      .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+      .form-row .grow { flex: 1 1 260px; }
+      .msg {
+        border-radius: 8px; padding: 10px 13px; font-size: .92rem; margin-top: 12px; display: none;
+      }
+      .msg.show { display: block; }
+      .msg.err { background: var(--off-bg); color: var(--off); }
+      .msg.ok { background: var(--live-bg); color: var(--live); }
+      .msg.info { background: var(--local-bg); color: var(--local); }
+
+      /* Chat */
+      .chatlog { display: grid; gap: 12px; margin-bottom: 14px; }
+      .chatlog:empty { display: none; }
+      .bubble { border-radius: 10px; padding: 12px 14px; max-width: 92%; }
+      .bubble.user { background: var(--panel-2); border: 1px solid var(--line); justify-self: end; }
+      .bubble.omega { background: var(--local-bg); justify-self: start; }
+      .bubble .who { font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; }
+      .bubble .body { white-space: pre-wrap; word-break: break-word; font-size: .95rem; }
+      .bubble .sources { margin-top: 8px; font-size: .82rem; display: grid; gap: 3px; }
+      .bubble .sources a { color: var(--accent); word-break: break-all; }
+      .thinking { color: var(--ink-2); font-style: italic; font-size: .9rem; }
+
+      /* Media outputs */
+      .out { margin-top: 14px; display: grid; gap: 10px; }
+      .out:empty { display: none; }
+      .out img { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+      .out audio, .out video { width: 100%; }
+      .kv { display: grid; gap: 6px; font-size: .92rem; }
+      .kv .row { display: flex; gap: 10px; justify-content: space-between; border-bottom: 1px dashed var(--line); padding-bottom: 5px; }
+      .kv .row b { font-weight: 600; text-align: right; }
+      canvas.vcanvas { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: #0a0e13; display: block; }
+
+      /* Quotes table */
+      .qtable { width: 100%; border-collapse: collapse; font-size: .93rem; }
+      .qtable th, .qtable td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+      .qtable th { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); }
+      .qtable td.num, .qtable th.num { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      @media (max-width: 620px) {
+        .qtable thead { display: none; }
+        .qtable, .qtable tbody, .qtable tr, .qtable td { display: block; width: 100%; }
+        .qtable tr { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; padding: 6px 4px; }
+        .qtable td { border-bottom: none; padding: 4px 10px; }
+        .qtable td.num { text-align: left; }
+      }
+
+      /* Test list */
+      .tests { display: grid; gap: 8px; margin-top: 12px; }
+      .tests:empty { display: none; }
+      .test {
+        display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;
+        border: 1px solid var(--line); border-radius: 8px; padding: 10px 13px; font-size: .9rem;
+        background: var(--panel-2);
+      }
+      .test .name { font-weight: 600; }
+      .test .res { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; color: var(--ink-2); }
+
+      .steps { display:grid; gap:10px; counter-reset: step; margin:0; padding:0; list-style:none; }
+      .steps li { display:flex; gap:12px; align-items:flex-start; background:var(--panel-2); border:1px solid var(--line); border-radius:8px; padding:12px 14px; font-size:.92rem; }
+      .steps li::before { counter-increment: step; content: counter(step); flex:none; width:26px; height:26px; border-radius:50%; background:var(--ink); color:var(--bg); display:grid; place-items:center; font-weight:700; font-size:.85rem; margin-top:1px; }
+      .checklist { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+      .checklist li { display:flex; gap:10px; align-items:flex-start; font-size:.92rem; }
+      .checklist li::before { content:"✓"; flex:none; width:22px; height:22px; border-radius:50%; background:var(--live-bg); color:var(--live); display:grid; place-items:center; font-weight:700; font-size:.8rem; margin-top:1px; }
+      .checklist li.todo::before { content:"!"; background:var(--warn-bg); color:var(--warn); }
+      .client-tag { font-size:.76rem; font-weight:700; letter-spacing:.03em; text-transform:uppercase; }
+      .limits { display: grid; gap: 8px; }
+      .limit {
+        display: flex; gap: 10px; align-items: flex-start; background: var(--panel);
+        border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: .92rem;
+        box-shadow: var(--shadow);
+      }
+      .limit .ic { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; background: var(--warn-bg); color: var(--warn); margin-top: 1px; }
+      /* Banque de données */
+      .bankbar {
+        display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        padding: 12px 16px; box-shadow: var(--shadow); margin-bottom: 12px; font-size: .92rem;
+      }
+      .bankbar .grow { flex: 1 1 220px; }
+      .fresh { font-size: .8rem; color: var(--ink-2); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .honest {
+        border: 1px dashed var(--line); border-radius: 10px; padding: 12px 16px;
+        color: var(--ink-2); font-size: .9rem; margin-top: 12px; background: var(--panel-2);
+      }
+      .honest b { color: var(--ink); }
+
+      /* Expertise & Studio créatif */
+      .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+      .chip {
+        font-size: .82rem; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+        background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
+      }
+      .chip.hot { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .lead {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        padding: 20px; box-shadow: var(--shadow);
+      }
+      .lead h2 { font-size: 1.55rem; margin-bottom: 8px; }
+      .lead p { color: var(--ink-2); max-width: 860px; }
+      .lead p b { color: var(--ink); }
+      .lead .chips { margin-top: 14px; }
+      .rank {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; font-size: 1.5rem;
+        color: var(--accent); line-height: 1;
+      }
+      .card .lvl { font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+
+      /* Centre de gestion des 6 applications */
+      .manage-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+      @media (max-width: 760px) { .manage-stats { grid-template-columns: repeat(2, 1fr); } }
+      .mstat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; box-shadow: var(--shadow); }
+      .mstat .v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.45rem; font-weight: 700; line-height: 1.1; }
+      .mstat .l { font-size: .8rem; color: var(--ink-2); margin-top: 3px; }
+      .dispatch {
+        background: var(--ink); color: var(--bg); border-radius: 10px; padding: 18px;
+        box-shadow: var(--shadow); margin-bottom: 12px;
+      }
+      .dispatch h3 { color: var(--bg); font-size: 1.08rem; margin-bottom: 4px; }
+      .dispatch .sub { color: var(--bg); opacity: .78; font-size: .9rem; }
+      .dispatch form { margin-top: 13px; }
+      .dispatch input[type="text"], .dispatch select {
+        background: var(--panel); color: var(--ink);
+      }
+      .dispatch .msg { background: rgba(255,255,255,.12); color: var(--bg); }
+      .dispatch .msg.err { background: var(--off-bg); color: var(--off); }
+      .manage-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; font-size: .88rem; color: var(--ink-2); }
+      .manage-list li { display: flex; gap: 8px; align-items: flex-start; }
+      .manage-list li::before { content: "▸"; color: var(--accent); font-weight: 700; flex: none; }
+      .flow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .86rem; font-weight: 600; }
+      .flow .node { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; }
+      .flow .node.omega { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .flow .arr { color: var(--ink-2); }
+
+      footer { margin-top: 40px; color: var(--ink-2); font-size: .85rem; display: grid; gap: 4px; }
+      footer a { color: var(--accent); }
+      .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: sp 0.8s linear infinite; vertical-align: -2px; }
+      @keyframes sp { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .spin { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>
+      <div style="max-width:1180px;margin:16px auto 0;padding:0 16px">
+        <div style="border:1px solid #b96a00;border-radius:10px;padding:14px 16px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:.95rem;line-height:1.5">
+          <b>JavaScript est désactivé.</b> OMEGA AI a besoin de JavaScript pour vérifier l'état réel de la passerelle Fame Software, afficher les marchés et faire fonctionner la console (questions, images, voix, centre de gestion). Sans JavaScript, aucun état « en direct » ne peut être lu ni affiché ici — rien n'est simulé à la place. Tu peux consulter directement l'état des capacités sur le serveur : <a href="https://fame-server.thastevefame.workers.dev/api/omega/capabilities">fame-server.thastevefame.workers.dev/api/omega/capabilities</a>.
+        </div>
+      </div>
+    </noscript>
+    <div class="wrap">
+
+      <!-- Barre d'état en direct -->
+      <div class="statusbar" role="status">
+        <div class="omega-mark" aria-hidden="true">Ω</div>
+        <div class="grow">
+          <h1 class="t1">OMEGA AI — centre de gestion des 6 applications Fame Software</h1>
+          <div class="t2">OMEGA AI <b>gère les 6 applications</b> depuis cette page : elle affiche leur état réel tel qu'il est vérifié — en direct seulement quand la passerelle répond — route chaque demande vers la bonne application, lance le diagnostic global et coordonne les 5 assistantes (ORACLE, VISION, ÉCHO, PULSE, VIGIE). <b>Préparé pour les clients réels</b> : chaque client aura son propre compte, ses propres données cloisonnées et — pour MarketPulse — sa propre connexion NDAX. <b>Réel ou rien : aucune simulation, aucune démo</b> — un module n'est actif que s'il fonctionne pour vrai, sinon il est affiché indisponible. L'état réel de la passerelle est affiché juste ci-dessous, avant toute promesse.</div>
+        </div>
+        <div class="item"><span class="dot" id="gwDot"></span><span>Serveur Cloudflare : <b id="gwState">vérification…</b></span></div>
+        <div class="item mono" id="gwClock" style="font-size:.85rem;color:var(--ink-2)"></div>
+      </div>
+
+      <!-- Bandeau marchés -->
+      <div class="ticker" id="ticker" aria-label="Marchés en direct"></div>
+      <p class="hint" id="tickerMeta" style="margin-top:6px"></p>
+
+      <!-- État réel — avant les promesses -->
+      <section aria-labelledby="realstate-h" style="margin-top:22px">
+        <div class="sec-head">
+          <h2 id="realstate-h">État réel — d'abord les faits</h2>
+          <p class="sub">Avant les sections qui décrivent ce qu'OMEGA vise (niveau doctorat, tous les métiers, studio créatif), voici ce qui fonctionne <b>à cet instant</b>, lu en direct sur la passerelle Fame Software. Si elle ne répond pas, l'état affiché est « Injoignable » — jamais « En direct » par défaut.</p>
+        </div>
+        <div class="statusbar" role="status">
+          <div class="item"><span class="dot" id="realDot"></span><span>Serveur Cloudflare : <b id="realState">vérification…</b></span></div>
+          <div class="grow"><p class="sub" id="realDetail">Vérification de l'état réel en cours…</p></div>
+        </div>
+        <p class="honest"><b>Note d'honnêteté, avant les grands mots :</b> OMEGA AI ne détient aucun diplôme et n'est pas « la meilleure » par magie — c'est un cadrage de question envoyé à Gemini via la passerelle Fame Software. Le « niveau doctorat » est le niveau demandé au moteur, pas un titre détenu, et les réponses peuvent contenir des erreurs : vérifie ce qui compte, surtout en santé, en droit et en argent, et ne remplace jamais un professionnel réglementé quand la loi l'exige.</p>
+      </section>
+
+      <!-- Centre de gestion — OMEGA AI gère les 6 applications -->
+      <section aria-labelledby="gestion-h" id="sec-gestion">
+        <div class="sec-head">
+          <h2 id="gestion-h">OMEGA AI gère les 6 applications</h2>
+          <p class="sub">C'est ici que tout se pilote. OMEGA AI supervise les six applications de Fame Software, reçoit tes ordres, les route vers la bonne application et rapporte l'état réel de chacune — en direct de la passerelle, sans donnée simulée.</p>
+        </div>
+
+        <div class="manage-stats" id="manageStats" aria-label="Vue d'ensemble de la gestion"></div>
+
+        <div class="dispatch">
+          <h3>Centre de commande — donne un ordre à OMEGA</h3>
+          <p class="sub">Écris ce que tu veux faire. OMEGA détecte l'application concernée (ou choisis-la toi-même), prépare la demande dans le bon module et te dit où elle l'a envoyée.</p>
+          <form id="dispatchForm">
+            <div class="form-row">
+              <div style="flex:0 1 210px">
+                <label class="flabel" for="dispatchApp" style="color:var(--bg)">Application cible</label>
+                <select id="dispatchApp">
+                  <option value="auto" selected>Détection automatique</option>
+                  <option value="omega">OMEGA AI — intelligence centrale</option>
+                  <option value="marketpulse">MarketPulse — marchés</option>
+                  <option value="relay">Relay — messagerie</option>
+                  <option value="business">Business Ultimum — entreprise</option>
+                  <option value="bunkers">Bunkers OS — navigation sécurisée</option>
+                  <option value="wb1">WB1 — banque numérique</option>
+                </select>
+              </div>
+              <div class="grow">
+                <label class="flabel" for="dispatchInput" style="color:var(--bg)">Ton ordre ou ta demande</label>
+                <input type="text" id="dispatchInput" placeholder="Ex. : analyse le S&amp;P 500 pour MarketPulse · résume mes messages pour Relay · prépare un devis pour Business Ultimum" required />
+              </div>
+              <button class="btn primary" type="submit" id="dispatchBtn">Envoyer à OMEGA</button>
+            </div>
+          </form>
+          <div class="msg" id="dispatchMsg" role="status"></div>
+        </div>
+
+        <div class="grid c3" id="manageGrid" aria-label="Les 6 applications gérées par OMEGA AI"></div>
+
+        <div class="panel" style="margin-top:12px">
+          <div class="p-head">
+            <div>
+              <h3>Supervision globale</h3>
+              <p class="sub">Un seul endroit pour vérifier les 6 applications d'un coup : passerelle, capacités, marchés — puis le rapport de gestion horodaté, téléchargeable.</p>
+            </div>
+            <span class="badge unknown" id="supervisionBadge">Non lancé</span>
+          </div>
+          <div class="form-row">
+            <button class="btn primary" type="button" id="runDiagnostic">Lancer le diagnostic des 6 applications</button>
+            <button class="btn" type="button" id="refreshAllBtn">Tout actualiser</button>
+            <button class="btn" type="button" id="reportBtn">Générer le rapport de gestion</button>
+          </div>
+          <div class="tests" id="diagOut"></div>
+          <div class="msg" id="reportMsg" role="status"></div>
+          <div class="out" id="reportOut"></div>
+        </div>
+
+        <div class="sec-head" style="margin-top:22px">
+          <h3 style="font-size:1.1rem">Comment OMEGA coordonne les applications</h3>
+          <p class="sub">Les enchaînements que le centre de commande prépare pour toi, d'une application à l'autre, toujours via OMEGA au centre.</p>
+        </div>
+        <div class="grid c2">
+          <article class="card">
+            <h3>Marchés → analyse → décision</h3>
+            <div class="flow"><span class="node">MarketPulse · PULSE</span><span class="arr">→</span><span class="node omega">OMEGA · ORACLE</span><span class="arr">→</span><span class="node">Business Ultimum</span></div>
+            <p class="detail">Les cours en direct de MarketPulse alimentent l'analyse d'OMEGA, qui peut ensuite préparer le contenu d'un devis, d'un rapport ou d'une décision dans Business Ultimum.</p>
+          </article>
+          <article class="card">
+            <h3>Messages → résumé → réponse</h3>
+            <div class="flow"><span class="node">Relay</span><span class="arr">→</span><span class="node omega">OMEGA · ORACLE</span><span class="arr">→</span><span class="node">ÉCHO · voix</span></div>
+            <p class="detail">Une demande de messagerie Relay est rédigée et résumée par ORACLE dans la console, puis peut être lue à voix haute par ÉCHO. Les boîtes réelles de Relay restent à brancher côté serveur — OMEGA ne simule aucun message.</p>
+          </article>
+          <article class="card">
+            <h3>Navigation → réponse automatique</h3>
+            <div class="flow"><span class="node">Bunkers OS</span><span class="arr">→</span><span class="node omega">OMEGA · ORACLE</span><span class="arr">→</span><span class="node">Bunkers OS</span></div>
+            <p class="detail">Le principe visé pour Bunkers OS : recherche et réponse automatique par OMEGA. L'appel Questions d'OMEGA fonctionne maintenant en direct via le nouveau serveur Cloudflare — l'état est affiché tel quel, pas maquillé.</p>
+          </article>
+          <article class="card">
+            <h3>Argent → information → garde-fous</h3>
+            <div class="flow"><span class="node">WB1</span><span class="arr">→</span><span class="node omega">OMEGA · VIGIE</span><span class="arr">→</span><span class="node">MarketPulse · NDAX</span></div>
+            <p class="detail">Pour WB1 et MarketPulse, OMEGA applique les mêmes garde-fous : information claire, limites par client, ordres seulement chez NDAX (retraits interdits) et aucun dépôt réel tant que le cadre légal n'est pas en place.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Note d'honnêteté — avant les titres « niveau doctorat » -->
+      <p class="honest" style="margin-top:34px"><b>Portée réelle, avant les titres « niveau doctorat » :</b> l'expertise passe par ORACLE (Gemini) en direct via la passerelle — c'est le moteur qui répond, au niveau demandé. OMEGA AI cadre la question (discipline, niveau doctorat, métier), Gemini fournit la réponse, et le mode recherche ajoute les sources. Aucun diplôme n'est délivré et aucune réponse ne remplace un professionnel réglementé (médecin, avocat, ingénieur signataire) quand la loi l'exige.</p>
+
+      <!-- Assistante professionnelle universelle -->
+      <section aria-labelledby="pro-h">
+        <div class="lead">
+          <p class="lvl" style="font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:8px">Assistante professionnelle — niveau doctorat</p>
+          <h2 id="pro-h">Toutes les études universitaires du monde. Tous les métiers de la Terre. Une seule assistante.</h2>
+          <p>OMEGA AI est positionnée comme <b>l'assistante professionnelle de référence</b> : elle répond avec la rigueur d'un <b>niveau doctorat</b> dans chaque discipline enseignée à l'université — des mathématiques à la médecine, du droit à l'astrophysique — et elle couvre <b>l'ensemble des emplois terrestres</b>, du chirurgien à l'artisan, de l'agriculteur au pilote de ligne. Pose ta question dans la console : ORACLE (Gemini) répond en direct, avec sources citées en mode recherche.</p>
+          <div class="chips" aria-label="Domaines couverts">
+            <span class="chip hot">Niveau doctorat</span>
+            <span class="chip">Toutes universités du monde</span>
+            <span class="chip">Tous les métiers terrestres</span>
+            <span class="chip">Vidéos · Images — studio créatif</span>
+            <span class="chip">Réel ou rien — zéro simulation</span>
+            <span class="chip">Français · English · Español · Deutsch</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Études universitaires — niveau doctorat -->
+      <section aria-labelledby="studies-h">
+        <div class="sec-head">
+          <h2 id="studies-h">Études universitaires mondiales — niveau doctorat</h2>
+          <p class="sub">Chaque grande famille de disciplines universitaires, traitée au plus haut niveau académique. Clique sur un domaine pour poser directement ta question à ce niveau dans la console.</p>
+        </div>
+        <div class="grid c3">
+          <article class="card"><p class="lvl">Doctorat · Santé</p><h3>Médecine &amp; sciences de la vie</h3><p class="detail">Médecine, pharmacie, dentisterie, biologie, génétique, neurosciences, santé publique, vétérinaire.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Question de niveau doctorat en médecine / sciences de la vie : ">Interroger OMEGA</button></div></article>
+          <article class="card"><p class="lvl">Doctorat · Sciences exactes</p><h3>Sciences &amp; mathématiques</h3><p class="detail">Mathématiques, physique, chimie, astrophysique, sciences de la Terre, statistiques, informatique théorique.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Question de niveau doctorat en sciences / mathématiques : ">Interroger OMEGA</button></div></article>
+          <article class="card"><p class="lvl">Doctorat · Technologie</p><h3>Ingénierie &amp; informatique</h3><p class="detail">Génie civil, mécanique, électrique, logiciel, intelligence artificielle, robotique, aérospatiale, télécoms.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Question de niveau doctorat en ingénierie / informatique : ">Interroger OMEGA</button></div></article>
+          <article class="card"><p class="lvl">Doctorat · Droit</p><h3>Droit &amp; sciences politiques</h3><p class="detail">Droit civil, pénal, international, des affaires, constitutionnel, relations internationales, administration publique.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Question de niveau doctorat en droit / sciences politiques : ">Interroger OMEGA</button></div></article>
+          <article class="card"><p class="lvl">Doctorat · Économie</p><h3>Économie, finance &amp; gestion</h3><p class="detail">Économie, finance, comptabilité, marketing, entrepreneuriat, gestion, commerce international.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Question de niveau doctorat en économie / finance / gestion : ">Interroger OMEGA</button></div></article>
+          <article class="card"><p class="lvl">Doctorat · Humanités</p><h3>Lettres, histoire &amp; philosophie</h3><p class="detail">Littérature, linguistique, histoire, géographie, philosophie, théologie, archéologie, langues du monde entier.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Question de niveau doctorat en lettres / histoire / philosophie : ">Interroger OMEGA</button></div></article>
+          <article class="card"><p class="lvl">Doctorat · Société</p><h3>Sciences humaines &amp; éducation</h3><p class="detail">Psychologie, sociologie, anthropologie, pédagogie, sciences de l'éducation, travail social, communication.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Question de niveau doctorat en sciences humaines / éducation : ">Interroger OMEGA</button></div></article>
+          <article class="card"><p class="lvl">Doctorat · Arts</p><h3>Arts, design &amp; architecture</h3><p class="detail">Beaux-arts, musique, cinéma, design, architecture, urbanisme, histoire de l'art, arts du spectacle.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Question de niveau doctorat en arts / design / architecture : ">Interroger OMEGA</button></div></article>
+          <article class="card"><p class="lvl">Doctorat · Terre &amp; vivant</p><h3>Agriculture &amp; environnement</h3><p class="detail">Agronomie, foresterie, océanographie, climat, écologie, énergie, développement durable.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Question de niveau doctorat en agriculture / environnement : ">Interroger OMEGA</button></div></article>
+        </div>
+      </section>
+
+      <!-- Tous les métiers terrestres -->
+      <section aria-labelledby="jobs-h">
+        <div class="sec-head">
+          <h2 id="jobs-h">Tous les emplois terrestres</h2>
+          <p class="sub">OMEGA AI assiste chaque profession — conseil métier, procédures, vocabulaire technique, calculs, documents et décisions du quotidien professionnel.</p>
+        </div>
+        <div class="grid c3">
+          <article class="card"><h3>Santé &amp; soin</h3><p class="detail">Médecins, chirurgiens, infirmiers, pharmaciens, dentistes, psychologues, vétérinaires, ambulanciers, sages-femmes.</p></article>
+          <article class="card"><h3>Bâtiment &amp; artisanat</h3><p class="detail">Architectes, maçons, électriciens, plombiers, menuisiers, soudeurs, mécaniciens, peintres, couvreurs.</p></article>
+          <article class="card"><h3>Numérique &amp; ingénierie</h3><p class="detail">Développeurs, ingénieurs, data scientists, administrateurs systèmes, pilotes, contrôleurs aériens, techniciens.</p></article>
+          <article class="card"><h3>Commerce &amp; entreprise</h3><p class="detail">Entrepreneurs, comptables, banquiers, traders, vendeurs, marketeurs, gestionnaires, agents immobiliers.</p></article>
+          <article class="card"><h3>Terre, mer &amp; transport</h3><p class="detail">Agriculteurs, éleveurs, pêcheurs, marins, camionneurs, conducteurs, logisticiens, livreurs.</p></article>
+          <article class="card"><h3>Service public &amp; société</h3><p class="detail">Enseignants, avocats, juges, policiers, pompiers, militaires, fonctionnaires, journalistes, artistes, athlètes, cuisiniers, coiffeurs — et tous les autres métiers.</p></article>
+        </div>
+      </section>
+
+      <!-- Studio créatif -->
+      <section aria-labelledby="studio-h">
+        <div class="sec-head">
+          <h2 id="studio-h">Studio créatif — vidéos et images</h2>
+          <p class="sub">La création est le terrain de jeu vedette d'OMEGA AI : un seul endroit pour générer une image et produire une vidéo. Chaque outil s'ouvre dans la console, avec son statut réel affiché. Aucun outil simulé : ce qui n'existe pas en vrai est retiré, pas déguisé en démo.</p>
+        </div>
+        <p class="honest" style="margin:0 0 12px"><b>Transparence du studio, avant les cartes :</b> images générées en direct (filigrane « pollinations.ai » sur le gratuit) et « vidéo » = <b>animation locale (canvas) produite dans ton navigateur</b> et enregistrée en WebM — ce n'est pas une vidéo réelle générée par un serveur, et aucun MP4 n'est produit côté serveur. Les chansons ont été <b>retirées</b> : sans chant IA réel branché, il n'y a rien à proposer — réel ou rien. Les badges des cartes ci-dessous montrent l'état réel de chaque capacité, lu en direct — pas de superlatif dans les statuts : ce qui est indisponible est dit indisponible.</p>
+        <div class="grid c3">
+          <article class="card">
+            <div class="top"><span class="rank">★</span><span class="badge unknown" data-cap-badge="image">statut…</span></div>
+            <h3>Images</h3>
+            <p class="detail">Décris n'importe quelle scène — photo, illustration, affiche, portrait — et VISION la génère en JPG via Pollinations, en direct depuis la console.</p>
+            <div class="foot"><button class="btn small primary" type="button" data-open-tab="image">Créer une image</button></div>
+          </article>
+          <article class="card">
+            <div class="top"><span class="rank">—</span><span class="badge unavailable">Indisponible</span></div>
+            <h3>Chansons — module retiré</h3>
+            <p class="detail">La seule version qui existait était un instrumental sans voix chantée. Réel ou rien : elle a été supprimée plutôt que présentée comme une vraie chanson. Le chant IA réel (Suno/Udio) est payant et n'est pas branché — tant qu'il ne l'est pas, OMEGA ne propose aucune chanson. Les paroles, elles, restent réelles : ORACLE les écrit en direct.</p>
+            <div class="foot"><button class="btn small" type="button" data-ask-prefill="Écris les paroles complètes d'une chanson sur : ">Écrire les paroles avec ORACLE</button></div>
+          </article>
+          <article class="card">
+            <div class="top"><span class="rank">★</span><span class="badge unknown" data-cap-badge="video">statut…</span></div>
+            <h3>Vidéos — animation locale</h3>
+            <p class="detail">Animation de titre produite localement dans ton navigateur (canvas) et enregistrée en WebM téléchargeable. C'est une animation locale, pas une vidéo réelle générée par un serveur ou une IA vidéo.</p>
+            <div class="foot"><button class="btn small primary" type="button" data-open-tab="video">Créer une vidéo</button></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Banque de données auto-actualisée -->
+      <section aria-labelledby="bank-h" id="sec-bank" data-deferred="bank">
+        <div class="sec-head">
+          <h2 id="bank-h">Banque de données OMEGA</h2>
+          <p class="sub">Une taxonomie large — sciences, technologie, finance, santé, histoire, géographie, culture, sport, droit, éducation, environnement, espace — alimentée par les sources en direct disponibles et rafraîchie automatiquement toutes les 60 secondes.</p>
+        </div>
+        <p class="honest" style="margin:0 0 12px"><b>Honnêteté d'abord :</b> aucune application ne peut contenir littéralement toutes les données de l'univers. Cette banque est <b>auto-actualisée et aussi large que possible à partir des sources en direct disponibles</b> — marchés et état des IA en flux continu, le reste servi à la demande par ORACLE (Gemini) au moment où tu poses la question. Ce n'est pas une base totale, et elle ne prétend pas l'être.</p>
+        <div class="bankbar">
+          <div class="grow">
+            <div id="bankUpdatedLine"><b>Dernière mise à jour :</b> <span id="bankUpdated">en cours…</span></div>
+            <div class="hint" id="bankCountdown">Rafraîchissement automatique toutes les 60 s (en pause quand l'onglet est caché).</div>
+          </div>
+          <button class="btn small primary" type="button" id="bankRefresh">Actualiser maintenant</button>
+        </div>
+        <div class="grid c3" id="bankGrid"></div>
+      </section>
+
+      <!-- L'équipe des 5 assistantes -->
+      <section aria-labelledby="team-h" id="sec-team" data-deferred="team">
+        <div class="sec-head">
+          <h2 id="team-h">L'équipe OMEGA</h2>
+          <p class="sub">Cinq IA assistantes sous OMEGA AI, chacune avec son rôle et son statut en direct. « Utiliser » ouvre son module dans la console, plus bas.</p>
+        </div>
+        <div class="grid c3" id="teamGrid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))"></div>
+      </section>
+
+      <!-- Console -->
+      <section aria-labelledby="console-h">
+        <div class="sec-head">
+          <h2 id="console-h">Console OMEGA</h2>
+          <p class="sub">OMEGA AI appelle chaque assistante depuis cette seule interface. Les réponses viennent de la passerelle Fame Software, en direct.</p>
+        </div>
+        <div class="tabs" role="tablist" id="tabs"></div>
+
+        <!-- Questions -->
+        <div class="panel" id="panel-ask" role="tabpanel">
+          <div class="p-head">
+            <div>
+              <h3>Questions — ORACLE, niveau doctorat</h3>
+              <p class="sub">Pose n'importe quelle question — universitaire (niveau doctorat, toutes disciplines, toutes universités) ou professionnelle (tous les métiers terrestres). État vérifié : les questions fonctionnent maintenant en direct via le nouveau serveur Cloudflare ; le formulaire affiche l'erreur réelle si un appel échoue.</p>
+            </div>
+            <span class="badge unknown" data-cap-badge="ask">statut…</span>
+          </div>
+          <div class="chatlog" id="chatlog"></div>
+          <form id="askForm">
+            <label class="flabel" for="askInput">Ta question</label>
+            <textarea id="askInput" rows="3" placeholder="Ex. : Explique-moi la différence entre le S&amp;P 500 et le NASDAQ." required></textarea>
+            <div class="form-row" style="margin-top:10px;align-items:center">
+              <label style="display:inline-flex;gap:8px;align-items:center;padding:8px 4px;cursor:pointer;font-size:.92rem">
+                <input type="checkbox" id="askResearch" style="width:20px;height:20px" /> Mode recherche (sources citées)
+              </label>
+              <span style="flex:1"></span>
+              <button class="btn primary" type="submit" id="askBtn">Demander à OMEGA</button>
+            </div>
+          </form>
+          <div class="msg" id="askMsg" role="alert"></div>
+        </div>
+
+        <!-- Images -->
+        <div class="panel" id="panel-image" role="tabpanel" hidden>
+          <div class="p-head">
+            <div>
+              <h3>Images — VISION</h3>
+              <p class="sub">Génération d'images via la passerelle. État vérifié : le format est accepté mais le fournisseur en amont répond 502 — aucune image n'est retournée pour le moment, et aucun échec n'est présenté comme un succès.</p>
+            </div>
+            <span class="badge unknown" data-cap-badge="image">statut…</span>
+          </div>
+          <form id="imageForm">
+            <label class="flabel" for="imageInput">Décris l'image</label>
+            <div class="form-row">
+              <div class="grow"><input type="text" id="imageInput" placeholder="Ex. : un phare rouge au coucher du soleil, photo" required /></div>
+              <button class="btn primary" type="submit" id="imageBtn">Générer</button>
+            </div>
+          </form>
+          <div class="msg" id="imageMsg" role="alert"></div>
+          <div class="out" id="imageOut"></div>
+        </div>
+
+        <!-- Voix -->
+        <div class="panel" id="panel-voice" role="tabpanel" hidden>
+          <div class="p-head">
+            <div>
+              <h3>Voix — ÉCHO</h3>
+              <p class="sub">Synthèse vocale MP3 via le nouveau serveur Cloudflare, qui relaie vers l'ancienne passerelle : tant que celle-ci est en panne, la voix renvoie une erreur honnête — aucun faux succès. Voix disponibles : nova, orion, atlas, aurora. Textes de 200 caractères maximum.</p>
+            </div>
+            <span class="badge unknown" data-cap-badge="voice">statut…</span>
+          </div>
+          <form id="voiceForm">
+            <label class="flabel" for="voiceInput">Texte à lire à voix haute</label>
+            <textarea id="voiceInput" rows="3" maxlength="200" placeholder="Ex. : Bonjour, je suis OMEGA, l'intelligence de Fame Software." required></textarea>
+            <div class="charcount"><span id="voiceCount">0</span> / 200</div>
+            <div class="form-row" style="margin-top:8px">
+              <div>
+                <label class="flabel" for="voiceVoice">Voix</label>
+                <select id="voiceVoice">
+                  <option value="nova" selected>Nova</option>
+                  <option value="orion">Orion</option>
+                  <option value="atlas">Atlas</option>
+                  <option value="aurora">Aurora</option>
+                </select>
+              </div>
+              <span style="flex:1"></span>
+              <button class="btn primary" type="submit" id="voiceBtn">Écouter</button>
+            </div>
+          </form>
+          <div class="msg" id="voiceMsg" role="alert"></div>
+          <div class="out" id="voiceOut"></div>
+        </div>
+
+        <!-- Chansons : module retiré (réel ou rien) -->
+        <div class="panel" id="panel-song" role="tabpanel" hidden>
+          <div class="p-head">
+            <div>
+              <h3>Chansons — module retiré</h3>
+              <p class="sub">Réel ou rien : la version qui existait n'était pas une vraie chanson chantée, elle a donc été <b>supprimée</b>. Il n'y a ici aucun bouton pour composer, aucun lecteur, aucun résultat simulé.</p>
+            </div>
+            <span class="badge unavailable">Indisponible</span>
+          </div>
+          <p class="honest" style="margin-top:0"><b>Ce qu'il faudrait pour le réactiver pour vrai :</b> brancher un service de chant IA réel et payant (Suno, Udio ou équivalent) à la passerelle. Tant que ce n'est pas fait, le module reste fermé. En attendant, <b>les paroles restent disponibles pour vrai</b> : ORACLE (Gemini) les écrit en direct dans l'onglet Questions.</p>
+          <div class="form-row" style="margin-top:12px">
+            <button class="btn primary" type="button" data-ask-prefill="Écris les paroles complètes d'une chanson sur : ">Écrire des paroles avec ORACLE</button>
+          </div>
+        </div>
+
+        <!-- Vidéo -->
+        <div class="panel" id="panel-video" role="tabpanel" hidden>
+          <div class="p-head">
+            <div>
+              <h3>Vidéo — animation locale</h3>
+              <p class="sub">Aucun serveur ne génère de MP4 ici. Ce module crée une animation <b>dans ton navigateur</b> (canvas) et l'enregistre en WebM, téléchargeable.</p>
+            </div>
+            <span class="badge unknown" data-cap-badge="video">statut…</span>
+          </div>
+          <label class="flabel" for="videoInput">Texte de l'animation</label>
+          <div class="form-row">
+            <div class="grow"><input type="text" id="videoInput" value="OMEGA AI — Fame Software" maxlength="60" /></div>
+            <button class="btn" type="button" id="videoPlay">Aperçu</button>
+            <button class="btn primary" type="button" id="videoRec">Enregistrer (6 s)</button>
+          </div>
+          <div class="out">
+            <canvas class="vcanvas" id="vcanvas" width="960" height="540"></canvas>
+          </div>
+          <div class="msg" id="videoMsg" role="alert"></div>
+          <div class="out" id="videoOut"></div>
+        </div>
+
+        <!-- Marchés -->
+        <div class="panel" id="panel-markets" role="tabpanel" hidden>
+          <div class="p-head">
+            <div>
+              <h3>Marchés — PULSE</h3>
+              <p class="sub">Indices, devises et or en direct via la passerelle (Stooq puis Yahoo Finance). Rafraîchissement automatique toutes les 60 secondes.</p>
+            </div>
+            <button class="btn small" type="button" id="quotesRefresh">Rafraîchir</button>
+          </div>
+          <p class="hint" id="quotesMeta"></p>
+          <div style="overflow-x:auto">
+            <table class="qtable" id="qtable">
+              <thead><tr><th>Indice</th><th class="num">Valeur</th><th class="num">Variation</th><th>Source</th><th>Mise à jour</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="msg" id="quotesMsg" role="alert"></div>
+        </div>
+
+        <!-- Test / Qualité -->
+        <div class="panel" id="panel-quality" role="tabpanel" hidden>
+          <div class="p-head">
+            <div>
+              <h3>Test &amp; Qualité — VIGIE</h3>
+              <p class="sub">Vérifications réelles du serveur. Les appels passent maintenant par le nouveau serveur Cloudflare ; l'état de chaque capacité est lu en direct et le formulaire affiche l'erreur réelle si un appel échoue. Une évaluation, quand elle fonctionne, reste une estimation « non vérifiée », jamais un prix de vente.</p>
+            </div>
+            <span class="badge unknown" data-cap-badge="evaluations">statut…</span>
+          </div>
+          <div class="form-row">
+            <button class="btn primary" type="button" id="runTests">Lancer les tests de la passerelle</button>
+            <span class="hint">Santé, capacités, marchés — résultats réels, horodatés.</span>
+          </div>
+          <div class="tests" id="testsOut"></div>
+          <form id="evalForm" style="margin-top:20px">
+            <label class="flabel" for="evalInput">Produit à évaluer</label>
+            <div class="form-row">
+              <div class="grow"><input type="text" id="evalInput" placeholder="Ex. : OMEGA AI" required /></div>
+              <button class="btn" type="submit" id="evalBtn">Évaluer</button>
+            </div>
+          </form>
+          <div class="msg" id="evalMsg" role="alert"></div>
+          <div class="out" id="evalOut"></div>
+        </div>
+      </section>
+
+      <!-- Toutes les IA disponibles -->
+      <section aria-labelledby="allai-h" id="sec-caps" data-deferred="caps">
+        <div class="sec-head">
+          <h2 id="allai-h">Toutes les IA disponibles</h2>
+          <p class="sub">Chaque capacité de l'écosystème, son fournisseur, son endpoint et sa limite connue — état lu en direct sur <span class="mono">/api/omega/capabilities</span>.</p>
+        </div>
+        <div class="grid c3" id="capGrid"></div>
+        <div class="msg" id="capMsg" role="alert"></div>
+      </section>
+
+      <!-- Hub des 6 applications -->
+      <section aria-labelledby="hub-h" id="sec-hub" data-deferred="hub">
+        <div class="sec-head">
+          <h2 id="hub-h">Le hub Fame Software — les 6 applications sous gestion OMEGA</h2>
+          <p class="sub">Vue rapide des six applications gérées par OMEGA AI (le pilotage complet est dans le « Centre de gestion » en haut de page). OMEGA connecte les six applications et prépare leur accueil de clients réels (voir la section « Prêt pour les clients réels » ci-dessous). Quand une donnée en direct existe, elle s'affiche sur la carte ; sinon, le statut le dit franchement — aucune donnée simulée n'est affichée à la place.</p>
+        </div>
+        <div class="grid c3" id="hubGrid"></div>
+      </section>
+
+      <!-- Clients réels — MarketPulse + les 6 applications -->
+      <section aria-labelledby="clients-h" id="sec-clients" data-deferred="clients">
+        <div class="sec-head">
+          <h2 id="clients-h">Prêt pour les clients réels</h2>
+          <p class="sub">OMEGA AI est le centre de contrôle qui accueillera les futurs clients de tout l'écosystème — à commencer par les clients MarketPulse. Principe non négociable : <b>un client = un compte, des données cloisonnées, ses propres accès</b>. Aucun client ne voit les données d'un autre, et aucun solde du propriétaire n'est partagé ni affiché aux clients.</p>
+        </div>
+
+        <div class="lead" style="margin-bottom:12px">
+          <p class="lvl" style="font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:8px">Futurs clients MarketPulse × NDAX</p>
+          <h2 style="font-size:1.3rem">Chaque client MarketPulse connectera son propre compte NDAX</h2>
+          <p style="margin-top:8px">Le modèle préparé ici n'est pas « un compte pour tout le monde ». C'est un parcours par client, pensé pour du réel : le client garde son argent chez NDAX, MarketPulse ne détient pas ses fonds, et la connexion est limitée aux <b>ordres uniquement — retraits interdits</b>.</p>
+          <ol class="steps" style="margin-top:16px">
+            <li><p><b>Le client crée son propre compte NDAX</b> et y fait sa vérification d'identité, directement chez NDAX. Ni OMEGA ni MarketPulse ne créent ce compte à sa place.</p></li>
+            <li><p><b>Il alimente son compte lui-même</b> (CAD, BTC, etc.). Son solde affiché dans MarketPulse sera <b>le sien</b> — relevé de son compte, jamais celui d'un autre client ni celui du propriétaire.</p></li>
+            <li><p><b>Il crée sa clé API chez NDAX avec le périmètre minimal :</b> lecture du solde + passage d'ordres <b>activés</b>, <b>retraits désactivés</b>. C'est le réglage demandé pour l'écosystème : ordres oui, retraits non.</p></li>
+            <li><p><b>La clé ne passe jamais par cette page.</b> Une page web ne peut pas garder une clé API en sécurité — elle y serait visible dans le navigateur. La connexion réelle se fera côté serveur, dans un coffre sécurisé, quand le backend clients sera en service. Ne colle jamais une clé API ici, en chat ou dans un formulaire de cette page.</p></li>
+            <li><p><b>Il règle ses propres limites avant le premier ordre :</b> montant maximum par ordre, perte maximale acceptée, et objectif — l'objectif de <b>+20 % de profit visé n'est pas garanti</b>. Sans limites confirmées par le client, aucun ordre réel n'est préparé pour lui.</p></li>
+            <li><p><b>Interrupteur d'arrêt par client :</b> chaque client peut couper sa propre connexion et révoquer sa clé chez NDAX à tout moment. La révocation chez NDAX prime sur tout réglage dans MarketPulse.</p></li>
+          </ol>
+          <p class="honest"><b>État au 2 déc. 2026 :</b> ce parcours est <b>préparé et documenté</b>, pas encore branché en direct. Il n'existe aujourd'hui aucune connexion NDAX en direct depuis ces pages, aucun serveur clients pour recevoir les clés en sécurité, et aucun ordre réel n'est envoyé. Le relevé NDAX du propriétaire est personnel : il n'est pas affiché aux clients, ne sert pas de démonstration et ne sera pas réutilisé comme donnée client — chaque client ne verra que son propre relevé.</p>
+        </div>
+
+        <div class="sec-head" style="margin-top:22px">
+          <h3 style="font-size:1.1rem">Les 6 applications, préparées pour des clients réels</h3>
+          <p class="sub">Pour chaque application : ce qu'un vrai client recevra, et ce qui reste à brancher côté serveur avant d'ouvrir les inscriptions. Aucune inscription client n'est ouverte depuis cette page statique.</p>
+        </div>
+        <div class="grid c3">
+          <article class="card">
+            <div class="top"><h3>MarketPulse</h3><span class="badge manual">Parcours préparé</span></div>
+            <p class="client-tag" style="color:var(--accent)">Priorité clients</p>
+            <p class="detail"><b>Pour le client :</b> son compte NDAX, son solde, ses ordres (retraits interdits), ses limites et son interrupteur d'arrêt.</p>
+            <ul class="checklist">
+              <li>Périmètre fixé : ordres oui, retraits non, par client</li>
+              <li>Limites par client : montant max, perte max, objectif +20 % non garanti</li>
+              <li class="todo">À brancher : backend serveur + coffre à clés + exécution réelle chez NDAX</li>
+            </ul>
+          </article>
+          <article class="card">
+            <div class="top"><h3>OMEGA AI</h3><span class="badge unknown" id="omegaClientBadge">Vérification…</span></div>
+            <p class="client-tag" style="color:var(--accent)">Cette page — hub clients</p>
+            <p class="detail"><b>Pour le client :</b> un seul point d'entrée vers les 5 autres applications, avec l'état réel de chaque service affiché sans simulation.</p>
+            <ul class="checklist">
+              <li>Badge ci-dessus lu en direct sur la passerelle : « Injoignable » quand elle ne répond pas — jamais « En direct » par défaut</li>
+              <li>Statuts honnêtes : indisponible plutôt que simulé</li>
+              <li class="todo">À brancher : comptes clients OMEGA avec historique séparé par client</li>
+            </ul>
+          </article>
+          <article class="card">
+            <div class="top"><h3>Relay</h3><span class="badge manual">Structure prête</span></div>
+            <p class="client-tag" style="color:var(--accent)">Messagerie unifiée</p>
+            <p class="detail"><b>Pour le client :</b> ses propres boîtes connectées, ses fils à lui uniquement — jamais un accès partagé entre clients.</p>
+            <ul class="checklist">
+              <li>Modèle par client : une connexion = un propriétaire</li>
+              <li class="todo">À brancher : connexions réelles aux boîtes (Gmail, Messenger, etc.) côté serveur, avec consentement du client</li>
+              <li class="todo">À brancher : authentification client et cloisonnement des messages</li>
+            </ul>
+          </article>
+          <article class="card">
+            <div class="top"><h3>Business Ultimum</h3><span class="badge manual">Structure prête</span></div>
+            <p class="client-tag" style="color:var(--accent)">Gestion d'entreprise</p>
+            <p class="detail"><b>Pour le client :</b> son entreprise, ses clients, ses devis et factures (TPS / TVQ / TVA selon son contexte), séparés de toute autre entreprise.</p>
+            <ul class="checklist">
+              <li>Modèle par entreprise : données d'affaires isolées par client</li>
+              <li class="todo">À brancher : stockage serveur par entreprise, accès par rôle (propriétaire, employé, comptable)</li>
+              <li class="todo">À brancher : numérotation et conservation des factures conformes</li>
+            </ul>
+          </article>
+          <article class="card">
+            <div class="top"><h3>Bunkers OS</h3><span class="badge manual">Structure prête</span></div>
+            <p class="client-tag" style="color:var(--accent)">Navigation sécurisée</p>
+            <p class="detail"><b>Pour le client :</b> son espace de navigation protégé, ses réglages et son historique — sur son appareil et son compte, pas ceux d'un autre.</p>
+            <ul class="checklist">
+              <li>Principe fixé : session et données propres à chaque client</li>
+              <li class="todo">À brancher : réponse automatique via OMEGA AI fonctionnelle de bout en bout (l'appel Questions fonctionne maintenant via le nouveau serveur Cloudflare ; le branchement côté Bunkers reste à faire)</li>
+              <li class="todo">À brancher : comptes et synchronisation sécurisée entre appareils</li>
+            </ul>
+          </article>
+          <article class="card">
+            <div class="top"><h3>WB1</h3><span class="badge manual">Structure prête</span></div>
+            <p class="client-tag" style="color:var(--accent)">Banque numérique — ambition</p>
+            <p class="detail"><b>Pour le client :</b> l'objectif reste une banque numérique la plus sécuritaire possible, à but non lucratif, qui redistribue le plus possible à ses clients.</p>
+            <ul class="checklist">
+              <li>Position honnête : prototype, pas une banque autorisée</li>
+              <li class="todo">Bloquant avant tout client réel : licence bancaire / partenaire réglementé, conformité et fonds clients ségrégués — aucun dépôt réel ne peut être accepté avant ça</li>
+              <li class="todo">À brancher : aucun argent réel ne transite par une page statique</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="grid c2" style="margin-top:12px">
+          <article class="card">
+            <h3>Règles communes à tous les clients</h3>
+            <ul class="checklist">
+              <li><b>Cloisonnement total :</b> comptes, soldes, messages, factures et clés sont séparés par client. Aucune donnée croisée.</li>
+              <li><b>Aucun secret dans le navigateur :</b> clés API, mots de passe et accès bancaires ne sont jamais stockés dans une page ni dans le stockage local du navigateur pour un usage financier réel.</li>
+              <li><b>Consentement explicite :</b> chaque connexion (NDAX, boîte courriel, etc.) est créée par le client, pour son compte, et révocable par lui.</li>
+              <li><b>Réel ou rien, aussi pour les clients :</b> un service client n'ouvre que lorsqu'il fonctionne pour vrai. Pas de compte démo présenté comme réel.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Ce qui manque avant d'ouvrir les inscriptions</h3>
+            <ul class="checklist">
+              <li class="todo"><b>Un backend clients :</b> serveur d'authentification, base de données par client et coffre sécurisé pour les clés — une page statique ne peut pas le faire.</li>
+              <li class="todo"><b>Pour MarketPulse :</b> la connexion serveur à NDAX (ordres seulement), les contrôles de limites avant chaque ordre et le journal d'ordres par client.</li>
+              <li class="todo"><b>Pour WB1 :</b> un cadre réglementaire réel. Sans lui, WB1 reste un prototype et n'accepte aucun client ni dépôt.</li>
+              <li class="todo"><b>Support et conditions clients :</b> conditions d'utilisation, politique de confidentialité et procédure de révocation d'accès, publiés avant le premier client.</li>
+            </ul>
+            <p class="detail">Tant que ces éléments ne sont pas en service, cette page <b>ne propose aucun formulaire d'inscription, ne demande aucune clé API et ne promet aucune ouverture de compte</b>. Elle prépare le terrain — parcours, périmètres et garde-fous — pour que le branchement réel se fasse proprement, client par client.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Confidentialité -->
+      <section aria-labelledby="privacy-h">
+        <div class="sec-head">
+          <h2 id="privacy-h">Confidentialité — ce qui quitte ton navigateur</h2>
+          <p class="sub">Cette page n'a ni compte, ni publicité, ni traqueur. Mais les modules en direct ne fonctionnent pas par magie : ce que tu saisis est envoyé à la passerelle Fame Software, qui le transmet au fournisseur du module. Voici exactement quoi, module par module.</p>
+        </div>
+        <div class="limits">
+          <div class="limit"><span class="ic">?</span><p><b>Questions (ORACLE) :</b> le texte de ta question part vers le serveur Cloudflare (fame-server.thastevefame.workers.dev), qui génère la réponse en direct. En mode recherche, ta question sert aussi à chercher les sources citées. N'y mets pas de données personnelles sensibles.</p></div>
+          <div class="limit"><span class="ic">◐</span><p><b>Images (VISION) :</b> ta description d'image part vers la passerelle, puis vers <b>Pollinations</b>, qui génère l'image retournée dans la console.</p></div>
+          <div class="limit"><span class="ic">♪</span><p><b>Voix (ÉCHO) :</b> le texte à lire (200 caractères maximum) et le nom de la voix choisie partent vers la passerelle, puis vers <b>Google TTS</b> (la synthèse vocale de Google), qui renvoie le MP3.</p></div>
+          <div class="limit"><span class="ic">↗</span><p><b>Marchés, santé et diagnostics :</b> simples lectures vers la passerelle (requêtes GET) — aucun texte saisi par toi n'est transmis pour ces vérifications.</p></div>
+          <div class="limit"><span class="ic">✓</span><p><b>Ce qui reste chez toi :</b> les derniers cours reçus sont gardés dans le cache local de ton navigateur (localStorage) pour pouvoir afficher la « dernière valeur connue » si la passerelle tombe ; les images et voix générées restent en mémoire, le temps de la session seulement. Ces caches ne sont envoyés à personne, et tu peux les effacer en vidant les données du site dans ton navigateur.</p></div>
+          <div class="limit"><span class="ic">!</span><p><b>Jamais de secrets ici :</b> ne colle aucune clé API, aucun mot de passe et aucune donnée bancaire dans cette page — aucun module n'en a besoin, et une page web ne peut pas les garder en sécurité.</p></div>
+        </div>
+      </section>
+
+      <!-- Limites connues -->
+      <section aria-labelledby="limits-h">
+        <div class="sec-head">
+          <h2 id="limits-h">Limites connues, sans détour</h2>
+        </div>
+        <div class="limits">
+          <div class="limit"><span class="ic">✓</span><p><b>Réel ou rien — aucune simulation, aucune démo.</b> Tout mode simulé a été retiré de cette page. Si la passerelle annonce une capacité en mode démo, OMEGA l'affiche « Indisponible » et ne l'exécute pas. Un module revient seulement quand il fonctionne pour vrai.</p></div>
+          <div class="limit"><span class="ic">!</span><p><b>Vidéo MP4 côté serveur : indisponible.</b> Aucun fournisseur gratuit ne génère de vidéo MP4 (Runway, Veo, Kling, Pika sont payants). Ici : animation locale (canvas) + son enregistrement WebM dans ton navigateur, uniquement — pas une vidéo réelle générée.</p></div>
+          <div class="limit"><span class="ic">!</span><p><b>Chansons : retirées, pas remplacées par une démo.</b> Le chant IA (Suno/Udio) est payant et n'est pas branché, donc aucun module chanson n'est proposé. Seules les paroles écrites en direct par ORACLE restent disponibles.</p></div>
+          <div class="limit"><span class="ic">!</span><p><b>Images gratuites filigranées.</b> Pollinations ajoute un petit filigrane « pollinations.ai » aux images générées gratuitement.</p></div>
+          <div class="limit"><span class="ic">!</span><p><b>Voix limitée.</b> Synthèse MP3 via la passerelle (texte + nom de voix) : 200 caractères par synthèse, voix nova, orion, atlas ou aurora.</p></div>
+          <div class="limit"><span class="ic">!</span><p><b>Comptes et crédits locaux.</b> Ils vivent dans l'appareil de l'utilisateur (localStorage des applications), pas dans une base de données centrale. Le serveur calcule les prix ; l'app garde les compteurs. <b>Pour des clients réels, ce modèle ne suffit pas</b> — surtout pour l'argent : il faudra le backend clients décrit plus haut, et aucune clé NDAX ne doit être gardée dans le navigateur.</p></div>
+          <div class="limit"><span class="ic">!</span><p><b>Clients MarketPulse : préparé, pas branché.</b> Le parcours par client (compte NDAX personnel, ordres oui / retraits non, limites propres, interrupteur d'arrêt) est défini sur cette page, mais aucune connexion NDAX en direct, aucun coffre à clés serveur et aucun ordre réel n'existent encore. Aucune inscription client n'est ouverte ici.</p></div>
+          <div class="limit"><span class="ic">!</span><p><b>Paiements manuels.</b> PayPal uniquement, aucun traitement de carte côté serveur, aucune facturation automatique.</p></div>
+          <div class="limit"><span class="ic">!</span><p><b>Évaluations non vérifiées.</b> Les estimations de produits produites par OMEGA AI sont des estimations, jamais des prix de vente confirmés.</p></div>
+        </div>
+      </section>
+
+      <footer>
+        <p>Serveur : <a href="https://fame-server.thastevefame.workers.dev/api/omega/capabilities" target="_blank" rel="noopener">fame-server.thastevefame.workers.dev</a> — <span id="footerGw">état en cours de vérification…</span></p>
+        <p>OMEGA AI — assistante professionnelle de niveau doctorat (toutes les disciplines universitaires mondiales), tous les métiers terrestres, studio créatif vidéos · images — <b>gère les 6 applications de Fame Software</b> depuis son centre de gestion en haut de page : OMEGA AI, MarketPulse, Relay, Business Ultimum, Bunkers OS et WB1 sont supervisées, routées et diagnostiquées ici, et l'accueil de clients réels se prépare pour les six — pour MarketPulse, chaque futur client connectera son propre compte NDAX (ordres oui, retraits non, aucune clé dans la page). Politique de l'écosystème : réel ou rien, aucune simulation.</p>
+      </footer>
+    </div>
+
+    <script>
+      "use strict";
+      var GW = "https://fame-server.thastevefame.workers.dev";
+
+      var state = {
+        capabilities: null,
+        quotes: null,
+        quotesStale: false,
+        health: null,
+        lastCheck: null,
+        lastSuccess: null,
+        lastAttempt: null
+      };
+
+      /* Caches en mémoire (jamais d'erreur, de timeout ou d'invalid_* en cache) */
+      var QUOTES_TTL = 60000, CAPS_TTL = 5 * 60 * 1000, EVAL_TTL = 10 * 60 * 1000;
+      var cacheQuotes = { data: null, at: 0 };
+      var cacheCaps = { data: null, at: 0 };
+      /* Santé de la passerelle en cache (5 min) : le cycle de 60 s ne la
+         relit pas à chaque passage ; une actualisation manuelle la relit. */
+      var HEALTH_TTL = 5 * 60 * 1000;
+      var cacheHealth = { data: null, at: 0 };
+      /* Derniers cours connus, gardés dans le navigateur (localStorage) :
+         uniquement des cours publics, aucune donnée personnelle — ils
+         permettent d'afficher la « dernière valeur connue » horodatée
+         quand la passerelle tombe. */
+      var QUOTES_LS_KEY = "omega.lastQuotes.v1";
+      function persistQuotes(q) { try { localStorage.setItem(QUOTES_LS_KEY, JSON.stringify(q)); } catch (e) {} }
+      function readPersistedQuotes() {
+        try {
+          var raw = localStorage.getItem(QUOTES_LS_KEY);
+          if (!raw) return null;
+          var q = JSON.parse(raw);
+          if (q && Array.isArray(q.quotes) && q.quotes.length && q.fetchedAt) return q;
+        } catch (e) {}
+        return null;
+      }
+      var evalCache = new Map();
+      var mediaCacheImages = new Map();
+      var mediaCacheVoice = new Map();
+      var phase2Loaded = false, phase2Promise = null;
+      var deferredSeen = {};
+      function mediaCacheSet(map, key, entry) {
+        if (map.has(key)) map.delete(key);
+        map.set(key, entry);
+        while (map.size > 10) {
+          var firstKey = map.keys().next().value;
+          var old = map.get(firstKey);
+          if (old && old.objectUrl) { try { URL.revokeObjectURL(old.objectUrl); } catch (e) {} }
+          map.delete(firstKey);
+        }
+      }
+      function isCacheableResult(res) {
+        if (!res || !res.ok) return false;
+        if (res.data && typeof res.data.error === "string" && res.data.error.indexOf("invalid_") === 0) return false;
+        return true;
+      }
+
+      var STATUS_FR = {
+        live: "En direct",
+        unavailable: "Indisponible",
+        local: "Local",
+        manual: "Manuel",
+        unknown: "Inconnu"
+      };
+
+      /* Réel ou rien : tout statut non réel renvoyé par la passerelle
+         (démo, simulation, papier, mock…) est converti en « Indisponible ».
+         Il n'existe plus aucun statut « Démo » dans cette page. */
+      function normalizeStatus(s) {
+        if (!s) return "unknown";
+        var v = String(s).toLowerCase();
+        if (v === "demo" || v === "simulated" || v === "simulation" || v === "paper" || v === "paperonly" || v === "mock" || v === "fake") return "unavailable";
+        return STATUS_FR[v] ? v : "unknown";
+      }
+      function isRemovedStatus(s) {
+        if (!s) return false;
+        var v = String(s).toLowerCase();
+        return v === "demo" || v === "simulated" || v === "simulation" || v === "paper" || v === "paperonly" || v === "mock" || v === "fake";
+      }
+
+      var CAP_LIMITS = {
+        ask: "Réponses Gemini ; sources citées en mode recherche seulement.",
+        image: "Filigrane « pollinations.ai » sur le gratuit.",
+        voice: "200 caractères max, voix nova / orion / atlas / aurora (texte + nom de voix).",
+        songs: "Module retiré — réel ou rien : la version non chantée a été supprimée, le chant réel n'est pas branché.",
+        video: "Animation locale seulement : aucun MP4 serveur, canvas + enregistrement WebM côté client — pas une vidéo réelle générée.",
+        credits: "Compteurs gardés dans l'appareil (localStorage).",
+        accounts: "Compte local dans l'app, pas de base de données.",
+        evaluations: "Estimation « non vérifiée », jamais un prix de vente.",
+        payments: "PayPal manuel uniquement, aucune carte traitée."
+      };
+
+      var ASSISTANTS = [
+        { id: "oracle", glyph: "?", name: "ORACLE", role: "Recherche & Questions — niveau doctorat", provider: "Gemini, via Ask OMEGA", cap: "ask", tab: "ask",
+          desc: "Répond au niveau doctorat dans toutes les disciplines universitaires mondiales et assiste tous les métiers terrestres, avec sources citées en mode recherche." },
+        { id: "vision", glyph: "◐", name: "VISION", role: "Images", provider: "Pollinations", cap: "image", tab: "image",
+          desc: "Génère des images JPG à partir d'une description." },
+        { id: "echo", glyph: "♪", name: "ÉCHO", role: "Voix", provider: "Passerelle Fame — voix nova / orion / atlas / aurora", cap: "voice", tab: "voice",
+          desc: "Lit un texte à voix haute en MP3 réel (texte + nom de voix), 200 caractères max." },
+        { id: "pulse", glyph: "↗", name: "PULSE", role: "Marchés & données en direct", provider: "Stooq / Yahoo Finance via la passerelle", cap: null, tab: "markets",
+          desc: "S&P 500, NASDAQ, or, EUR/USD et plus, rafraîchis toutes les 60 s." },
+        { id: "vigie", glyph: "✓", name: "VIGIE", role: "Test & Qualité", provider: "Évaluations Gemini + tests passerelle", cap: "evaluations", tab: "quality",
+          desc: "Teste la passerelle en direct et évalue les produits." }
+      ];
+
+      var APPS = [
+        { name: "OMEGA AI", glyph: "Ω", role: "Intelligence centrale de l'écosystème — questions, images, voix, évaluations. C'est cette page.",
+          bestNote: "8,5/10", bestNoteSource: "Copilot et Perplexity, ronde R6",
+          statusKey: "gateway", action: { label: "Ouvrir la console", tab: "ask" } },
+        { name: "MarketPulse", glyph: "↗", role: "Le pouls des marchés : indices, devises et métaux en direct.",
+          statusKey: "quotes", action: { label: "Voir les marchés", tab: "markets" }, dataKey: "quotes" },
+        { name: "Relay", glyph: "⇄", role: "Le relais de communication de l'écosystème Fame Software.",
+          statusKey: "unverified", action: null },
+        { name: "Business Ultimum", glyph: "▦", role: "La suite business de Fame Software.",
+          statusKey: "unverified", action: null },
+        { name: "Bunkers OS", glyph: "▣", role: "Le système d'exploitation de l'écosystème Fame Software.",
+          statusKey: "unverified", action: null },
+        { name: "WB1", glyph: "◆", role: "Application de l'écosystème Fame Software.",
+          statusKey: "unverified", action: null }
+      ];
+
+      var FIGMA_URL = "https://www.figma.com/files";
+
+      function $(id) { return document.getElementById(id); }
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function fmtTime(iso) {
+        if (!iso) return "—";
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return "—";
+        return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      }
+      function fmtDateTime(iso) {
+        if (!iso) return "—";
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return "—";
+        return d.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      }
+      function badgeHTML(status) {
+        var s = normalizeStatus(status);
+        return '<span class="badge ' + s + '">' + esc(STATUS_FR[s]) + "</span>";
+      }
+      function capStatus(key) {
+        /* Faits vérifiés de bout en bout : les questions (ask) fonctionnent
+           maintenant en direct via le nouveau serveur Cloudflare — leur état
+           suit donc le statut réel lu sur le serveur. Image en 502 en amont
+           et evaluate rejeté — jamais présentés comme fonctionnels, quel que
+           soit le statut annoncé. Chansons : module retiré, aucun chant IA
+           branché. */
+        if (key === "songs" || key === "image" || key === "evaluations") return "unavailable";
+        if (!state.capabilities || !state.capabilities[key]) return "unknown";
+        return normalizeStatus(state.capabilities[key].status);
+      }
+      function showMsg(el, text, kind) {
+        el.textContent = text;
+        el.className = "msg show " + (kind || "info");
+      }
+      function hideMsg(el) { el.className = "msg"; el.textContent = ""; }
+
+      /* ---------- Onglets ---------- */
+      var TABS = [
+        { id: "ask", label: "Questions", cap: "ask" },
+        { id: "image", label: "Images", cap: "image" },
+        { id: "voice", label: "Voix", cap: "voice" },
+        { id: "song", label: "Chansons — retiré", cap: "songs" },
+        { id: "video", label: "Vidéo", cap: "video" },
+        { id: "markets", label: "Marchés", cap: null },
+        { id: "quality", label: "Test & Qualité", cap: "evaluations" }
+      ];
+      function buildTabs() {
+        var box = $("tabs");
+        box.innerHTML = "";
+        TABS.forEach(function (t, i) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "tab";
+          b.setAttribute("role", "tab");
+          b.setAttribute("aria-selected", i === 0 ? "true" : "false");
+          b.dataset.tab = t.id;
+          b.innerHTML = '<span class="dot" data-tab-dot="' + t.id + '"></span>' + esc(t.label);
+          b.addEventListener("click", function () { activateTab(t.id, true); });
+          box.appendChild(b);
+        });
+      }
+      function activateTab(id, scroll) {
+        if (id !== "video" && typeof stopVideoPreview === "function") stopVideoPreview();
+        TABS.forEach(function (t) {
+          var panel = $("panel-" + t.id);
+          if (panel) panel.hidden = t.id !== id;
+        });
+        var tabs = document.querySelectorAll(".tab");
+        tabs.forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === id ? "true" : "false"); });
+        if (id === "video") startVideoPreview();
+        if (scroll) {
+          var el = $("panel-" + id);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+      function refreshTabDots() {
+        TABS.forEach(function (t) {
+          var dot = document.querySelector('[data-tab-dot="' + t.id + '"]');
+          if (!dot) return;
+          var s = t.id === "markets" ? (state.quotes && !state.quotesStale ? "live" : "unknown") : capStatus(t.cap);
+          dot.className = "dot " + (s === "live" ? "live" : s === "unavailable" ? "off" : "");
+        });
+      }
+
+      /* ---------- Équipe ---------- */
+      function renderTeam() {
+        var grid = $("teamGrid");
+        grid.innerHTML = "";
+        ASSISTANTS.forEach(function (a) {
+          var status = a.id === "pulse" ? (state.quotes ? "live" : "unknown") : capStatus(a.cap);
+          var card = document.createElement("article");
+          card.className = "card";
+          card.innerHTML =
+            '<div class="top"><div class="avatar" aria-hidden="true">' + esc(a.glyph) + "</div>" + badgeHTML(status) + "</div>" +
+            "<div><h3>" + esc(a.name) + '</h3><p class="role">' + esc(a.role) + "</p></div>" +
+            '<p class="detail">' + esc(a.desc) + '</p><p class="endpoint">' + esc(a.provider) + "</p>" +
+            '<div class="foot"><button class="btn small primary" type="button">Utiliser</button></div>';
+          card.querySelector("button").addEventListener("click", function () { activateTab(a.tab, true); });
+          grid.appendChild(card);
+        });
+      }
+
+      /* ---------- Capacités ---------- */
+      function renderCaps() {
+        var grid = $("capGrid");
+        grid.innerHTML = "";
+        if (state.capabilities) Object.keys(state.capabilities).forEach(function (key) {
+          var c = state.capabilities[key];
+          var card = document.createElement("article");
+          card.className = "card";
+          var removed = key === "songs" || isRemovedStatus(c.status);
+          var limit = CAP_LIMITS[key] ? '<p class="detail"><b>Limite connue :</b> ' + esc(CAP_LIMITS[key]) + "</p>" : "";
+          var alt = !removed && c.alternative ? '<p class="detail"><b>Alternative :</b> ' + esc(c.alternative) + "</p>" : "";
+          var removedNote = removed ? '<p class="detail"><b>Réel ou rien :</b> mode non réel supprimé — cette capacité est fermée tant qu\'elle ne fonctionne pas pour vrai.</p>' : "";
+          var detail = removed && key === "songs" ? "Module chansons retiré : aucun service de chant réel n'est branché à la passerelle." : (c.detail || "");
+          card.innerHTML =
+            '<div class="top"><h3>' + esc(c.label || key) + "</h3>" + badgeHTML(capStatus(key)) + "</div>" +
+            '<p class="detail">' + esc(detail) + "</p>" + removedNote + limit + alt +
+            '<div class="foot"><span class="endpoint">' + esc(removed ? "Endpoint non utilisé — module fermé" : (c.endpoint || "Aucun endpoint serveur")) + "</span></div>";
+          grid.appendChild(card);
+        });
+        var badges = document.querySelectorAll("[data-cap-badge]");
+        badges.forEach(function (b) {
+          var key = b.getAttribute("data-cap-badge");
+          var s = capStatus(key);
+          b.className = "badge " + (STATUS_FR[s] ? s : "unknown");
+          b.textContent = STATUS_FR[s] || "Inconnu";
+        });
+      }
+
+      /* ---------- Hub ---------- */
+      function renderHub() {
+        var grid = $("hubGrid");
+        grid.innerHTML = "";
+        APPS.forEach(function (app) {
+          var status, statusLabel;
+          if (app.statusKey === "gateway") {
+            status = state.health ? "live" : (state.lastAttempt ? "unavailable" : "unknown");
+            statusLabel = state.health ? "En direct" : (state.lastAttempt ? "Injoignable" : "Vérification…");
+          } else if (app.statusKey === "quotes") {
+            if (state.quotes && !state.quotesStale) { status = "live"; statusLabel = "En direct"; }
+            else if (state.quotes) { status = "unknown"; statusLabel = "Dernière valeur connue"; }
+            else { status = state.lastAttempt ? "unavailable" : "unknown"; statusLabel = state.lastAttempt ? "Injoignable" : "Vérification…"; }
+          } else {
+            status = "unknown";
+            statusLabel = "Non connecté — aucune donnée simulée";
+          }
+          var card = document.createElement("article");
+          card.className = "card";
+          var html =
+            '<div class="top"><div style="display:flex;gap:10px;align-items:center"><div class="avatar" aria-hidden="true">' + esc(app.glyph) + "</div><h3>" + esc(app.name) + "</h3></div>" +
+            '<span class="badge ' + status + '">' + esc(statusLabel) + "</span></div>" +
+            '<p class="role">' + esc(app.role) + "</p>";
+          if (app.bestNote) {
+            html += '<p class="best-note"><b>Meilleure note reçue : ' + esc(app.bestNote) + "</b> — " + esc(app.bestNoteSource) + " (meilleure note individuelle, pas une moyenne)</p>";
+          }
+          if (app.dataKey === "quotes" && state.quotes) {
+            var picks = ["sp500", "nasdaq", "gold", "eurusd"];
+            html += '<div class="mini-data">';
+            picks.forEach(function (id) {
+              var q = state.quotes.quotes.filter(function (x) { return x.id === id; })[0];
+              if (q) html += '<div class="row"><span>' + esc(q.label) + '</span><span class="' + (q.changePercent >= 0 ? "up" : "down") + '">' + fmtQuoteVal(q) + " (" + fmtChange(q.changePercent) + ")</span></div>";
+            });
+            html += "</div>";
+            if (state.quotesStale) html += '<p class="detail">Dernière valeur connue (relevé du ' + fmtDateTime(state.quotes.fetchedAt) + ") — serveur Cloudflare injoignable, pas de direct.</p>";
+          }
+          if (app.name === "OMEGA AI" && state.capabilities) {
+            var liveCount = Object.keys(state.capabilities).filter(function (k) { return state.capabilities[k].status === "live"; }).length;
+            html += '<p class="detail">' + liveCount + " capacités en direct sur " + Object.keys(state.capabilities).length + " vérifiées à l'instant.</p>";
+          }
+          html += '<div class="foot">';
+          if (app.action) html += '<button class="btn small primary" type="button" data-app-tab="' + app.action.tab + '">' + esc(app.action.label) + "</button>";
+          html += '<a class="btn small" href="' + FIGMA_URL + '" target="_blank" rel="noopener">Ouvrir dans Figma</a></div>';
+          card.innerHTML = html;
+          var btn = card.querySelector("[data-app-tab]");
+          if (btn) btn.addEventListener("click", function () { activateTab(app.action.tab, true); });
+          grid.appendChild(card);
+        });
+      }
+
+      /* ---------- Marchés ---------- */
+      function fmtQuoteVal(q) {
+        var v = Number(q.value);
+        if (!isFinite(v)) return "—";
+        var dec = q.unit === "taux" ? 4 : 2;
+        return v.toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      }
+      function fmtChange(c) {
+        var v = Number(c);
+        if (!isFinite(v)) return "—";
+        return (v >= 0 ? "+" : "") + v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " %";
+      }
+      function renderTicker() {
+        var box = $("ticker");
+        box.innerHTML = "";
+        if (!state.quotes) {
+          $("tickerMeta").textContent = "Marchés : connexion à la passerelle…";
+          return;
+        }
+        var picks = ["sp500", "nasdaq", "gold", "eurusd"];
+        picks.forEach(function (id) {
+          var q = state.quotes.quotes.filter(function (x) { return x.id === id; })[0];
+          if (!q) return;
+          var d = document.createElement("div");
+          d.className = "tick";
+          d.innerHTML = '<div class="lbl">' + esc(q.label) + '</div><div class="val">' + fmtQuoteVal(q) +
+            '</div><div class="chg ' + (q.changePercent >= 0 ? "up" : "down") + '">' + (q.changePercent >= 0 ? "▲ " : "▼ ") + fmtChange(q.changePercent) + "</div>";
+          box.appendChild(d);
+        });
+        if (state.quotesStale) {
+          $("tickerMeta").textContent = "Dernière valeur connue — relevé du " + fmtDateTime(state.quotes.fetchedAt) + " (serveur Cloudflare injoignable ; ces cours ne sont plus en direct, nouvel essai automatique toutes les 60 s).";
+        } else {
+          $("tickerMeta").textContent = "Marchés mis à jour à " + fmtTime(state.quotes.fetchedAt) + " — sources : " + (state.quotes.sources || "passerelle Fame Software") + ".";
+        }
+      }
+      function renderQuotesTable() {
+        var tb = document.querySelector("#qtable tbody");
+        tb.innerHTML = "";
+        if (!state.quotes) return;
+        state.quotes.quotes.forEach(function (q) {
+          var tr = document.createElement("tr");
+          tr.innerHTML =
+            "<td><b>" + esc(q.label) + '</b> <span class="hint">' + esc(q.symbol || "") + "</span></td>" +
+            '<td class="num">' + fmtQuoteVal(q) + " " + esc(q.unit === "taux" ? "" : (q.currency || "")) + "</td>" +
+            '<td class="num ' + (q.changePercent >= 0 ? "up" : "down") + '">' + fmtChange(q.changePercent) + "</td>" +
+            "<td>" + esc(q.source || "—") + "</td>" +
+            "<td>" + fmtDateTime(q.timestamp) + "</td>";
+          tb.appendChild(tr);
+        });
+        $("quotesMeta").textContent = state.quotesStale
+          ? "Dernière valeur connue — relevé du " + fmtDateTime(state.quotes.fetchedAt) + " · " + state.quotes.quotes.length + " instruments. Serveur Cloudflare injoignable : ces cours ne sont pas en direct."
+          : "Dernier relevé : " + fmtDateTime(state.quotes.fetchedAt) + " — " + state.quotes.quotes.length + " instruments.";
+      }
+
+      /* ---------- Chargement en phases ----------
+         Phase 1 (après paint) : health + quotes seulement -> statut + ticker (4 quotes).
+         Phase 2 (différée) : capabilities -> team / caps / hub / banque. */
+      function fetchJSON(url) {
+        var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+        return fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function (r) {
+          if (timer) clearTimeout(timer);
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        }).catch(function (e) { if (timer) clearTimeout(timer); throw e; });
+      }
+      /* Fetch chronométré avec délai maximal (8 s par défaut) : un
+         diagnostic ne reste jamais bloqué indéfiniment sur une passerelle
+         qui accepte la connexion sans répondre. Utilisé par les tests
+         VIGIE et le diagnostic global du centre de gestion. */
+      function fetchTimed(url, timeoutMs) {
+        var s = Date.now();
+        var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 8000) : null;
+        return fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function (r) {
+          if (timer) clearTimeout(timer);
+          return r.json().catch(function () { return null; }).then(function (d) {
+            return { ok: r.ok, ms: Date.now() - s, data: d, status: r.status, timeout: false };
+          });
+        }).catch(function (e) {
+          if (timer) clearTimeout(timer);
+          return { ok: false, ms: Date.now() - s, data: null, status: 0, timeout: !!(e && e.name === "AbortError") };
+        });
+      }
+      function refreshPhase1(forceHealth) {
+        var okAny = false;
+        var jobs = [];
+        /* Santé en cache (5 min) : pas de refetch à chaque cycle de 60 s.
+           Une actualisation manuelle force la relecture. */
+        if (!forceHealth && cacheHealth.data && (Date.now() - cacheHealth.at) < HEALTH_TTL) {
+          state.health = cacheHealth.data; okAny = true;
+        } else {
+          jobs.push(fetchJSON(GW + "/api/health").then(function (h) {
+            state.health = h; cacheHealth = { data: h, at: Date.now() }; okAny = true;
+          }).catch(function () { state.health = null; }));
+        }
+        /* Derniers cours connus : relus depuis le cache local du navigateur
+           pour rester affichables (étiquetés, horodatés) si la passerelle tombe. */
+        if (!state.quotes) {
+          var persisted = readPersistedQuotes();
+          if (persisted) { state.quotes = persisted; state.quotesStale = true; }
+        }
+        if (cacheQuotes.data && (Date.now() - cacheQuotes.at) < QUOTES_TTL) {
+          state.quotes = cacheQuotes.data; state.quotesStale = false; okAny = true;
+        } else {
+          jobs.push(fetchJSON(GW + "/api/quotes").then(function (q) {
+            state.quotes = q; state.quotesStale = false;
+            cacheQuotes = { data: q, at: Date.now() }; persistQuotes(q); okAny = true;
+            hideMsg($("quotesMsg"));
+          }).catch(function () {
+            if (state.quotes) {
+              showMsg($("quotesMsg"), "Serveur Cloudflare injoignable : la dernière valeur connue est affichée (relevé du " + fmtDateTime(state.quotes.fetchedAt) + "). Nouvel essai automatique dans 60 s.", "info");
+            } else {
+              showMsg($("quotesMsg"), "Les marchés sont injoignables pour le moment et aucun relevé précédent n'est en cache. Nouvel essai automatique dans 60 s.", "err");
+            }
+          }));
+        }
+        return Promise.all(jobs).then(function () {
+          state.lastAttempt = new Date();
+          if (okAny) state.lastSuccess = state.lastAttempt;
+          state.lastCheck = state.lastAttempt;
+          renderStatusBar();
+          renderTicker();
+          renderQuotesTable();
+          refreshTabDots();
+          renderHub();
+          if (typeof renderManage === "function") renderManage();
+        });
+      }
+      function loadPhase2() {
+        if (phase2Promise) return phase2Promise;
+        if (phase2Loaded && cacheCaps.data && (Date.now() - cacheCaps.at) < CAPS_TTL) {
+          renderTeam(); renderCaps(); renderHub(); if (typeof renderBank === "function") renderBank(); refreshTabDots();
+          if (typeof renderManage === "function") renderManage();
+          return Promise.resolve();
+        }
+        phase2Promise = fetchJSON(GW + "/api/omega/capabilities").then(function (c) {
+          state.capabilities = c.capabilities || c;
+          cacheCaps = { data: state.capabilities, at: Date.now() };
+          phase2Loaded = true;
+          hideMsg($("capMsg"));
+        }).catch(function () {
+          showMsg($("capMsg"), "Impossible de lire l'état des capacités sur la passerelle pour le moment. Nouvel essai automatique dans 60 s.", "err");
+        }).then(function () {
+          phase2Promise = null;
+          renderTeam(); renderCaps(); renderHub(); if (typeof renderBank === "function") renderBank(); refreshTabDots();
+          if (typeof renderManage === "function") renderManage();
+        });
+        return phase2Promise;
+      }
+      function refreshAll(forceHealth) {
+        var p = refreshPhase1(forceHealth);
+        if (phase2Loaded) return p.then(function () { return loadPhase2(); });
+        return p;
+      }
+      function schedulePhase2() {
+        var done = false;
+        function go() { if (!done) { done = true; loadPhase2(); } }
+        if (typeof requestIdleCallback === "function") requestIdleCallback(go, { timeout: 2500 });
+        else setTimeout(go, 1200);
+        window.addEventListener("scroll", go, { once: true, passive: true });
+      }
+      function setupDeferredObserver() {
+        var secs = document.querySelectorAll("[data-deferred]");
+        if (!("IntersectionObserver" in window) || !secs.length) { loadPhase2(); return; }
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            if (en.isIntersecting) { deferredSeen[en.target.getAttribute("data-deferred")] = true; loadPhase2(); io.unobserve(en.target); }
+          });
+        }, { rootMargin: "300px 0px" });
+        secs.forEach(function (s) { io.observe(s); });
+      }
+      /* ---------- Expertise & Studio : boutons d'accès direct ---------- */
+      document.addEventListener("click", function (ev) {
+        var openBtn = ev.target.closest("[data-open-tab]");
+        if (openBtn) { activateTab(openBtn.getAttribute("data-open-tab"), true); return; }
+        var askBtn = ev.target.closest("[data-ask-prefill]");
+        if (askBtn) {
+          activateTab("ask", true);
+          var input = $("askInput");
+          if (input) { input.value = askBtn.getAttribute("data-ask-prefill") || ""; input.focus(); }
+        }
+      });
+
+      function renderStatusBar() {
+        var dot = $("gwDot"), st = $("gwState");
+        if (state.health) {
+          dot.className = "dot live";
+          st.textContent = "en ligne";
+        } else if (state.capabilities || state.quotes) {
+          dot.className = "dot";
+          st.textContent = "partiellement joignable";
+        } else {
+          dot.className = "dot off";
+          st.textContent = "injoignable";
+        }
+        if (state.lastSuccess) {
+          $("gwClock").textContent = "Vérifié à " + state.lastSuccess.toLocaleTimeString("fr-FR") +
+            (state.lastAttempt && state.lastAttempt > state.lastSuccess ? " · dernière tentative échouée à " + state.lastAttempt.toLocaleTimeString("fr-FR") : "");
+        } else if (state.lastAttempt) {
+          $("gwClock").textContent = "Dernière tentative à " + state.lastAttempt.toLocaleTimeString("fr-FR") + " — échec";
+        } else {
+          $("gwClock").textContent = "";
+        }
+        var fg = $("footerGw");
+        if (fg) {
+          if (state.lastSuccess) {
+            fg.textContent = "état vérifié en direct, dernier succès à " + state.lastSuccess.toLocaleTimeString("fr-FR") + ", rafraîchi toutes les 60 s.";
+          } else if (state.lastAttempt) {
+            fg.textContent = "état non vérifié : dernière tentative à " + state.lastAttempt.toLocaleTimeString("fr-FR") + " — échec, serveur Cloudflare injoignable ; nouvel essai toutes les 60 s.";
+          }
+        }
+        /* Bloc « État réel » en haut de page + badge de la carte OMEGA AI
+           (section clients) : même source de vérité que la barre d'état.
+           Aucun de ces deux affichages ne dit « En direct » tant que la
+           passerelle n'a pas réellement répondu. */
+        var rDot = $("realDot"), rState = $("realState"), rDetail = $("realDetail"), ocb = $("omegaClientBadge");
+        if (rDot || rState || rDetail || ocb) {
+          var rCls, rLabel, rText;
+          if (state.health) {
+            rCls = "live"; rLabel = "En ligne";
+            rText = "La passerelle répond à cet instant. Les modules annoncés « en direct » plus bas le sont réellement maintenant — chaque capacité reste vérifiée une à une dans la console.";
+          } else if (state.capabilities || state.quotes) {
+            rCls = ""; rLabel = "Partiellement joignable";
+            rText = "La passerelle répond partiellement : certaines capacités seulement. Chaque module affiche son propre état réel dans la console — rien n'est présenté comme fonctionnel sans vérification.";
+          } else if (state.lastAttempt) {
+            rCls = "unavailable"; rLabel = "injoignable";
+            rText = "La passerelle ne répond pas : questions, images, voix et marchés sont injoignables à cet instant. Les sections ci-dessous décrivent ce qu'OMEGA vise — pas ce qui fonctionne maintenant. Nouvel essai automatique toutes les 60 s.";
+          } else {
+            rCls = "unknown"; rLabel = "Vérification…";
+            rText = "Vérification de l'état réel en cours…";
+          }
+          if (rDot) rDot.className = "dot" + (rCls === "live" ? " live" : (rCls === "unavailable" ? " off" : ""));
+          if (rState) rState.textContent = rLabel;
+          if (rDetail) rDetail.textContent = rText;
+          if (ocb) {
+            ocb.className = "badge " + (rCls === "live" ? "live" : (rCls === "unavailable" ? "unavailable" : "unknown"));
+            ocb.textContent = rCls === "live" ? "En direct" : (rCls === "unavailable" ? "Injoignable" : (rCls === "" ? "Partiellement joignable" : "Vérification…"));
+          }
+        }
+      }
+    </script>
+
+    <script>
+      "use strict";
+      /* ---------- Utilitaires d'appel avec formats adaptatifs ----------
+         La passerelle valide strictement le format des requêtes. Pour les
+         endpoints dont le format exact n'est pas publié, on essaie une
+         courte liste de formats plausibles, du plus simple au plus riche,
+         jusqu'à ce que la passerelle accepte la requête. */
+      var inFlight = new Map();
+      function postJSON(url, body, signal) {
+        return fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: signal
+        });
+      }
+      function isInvalidFormat(data) {
+        return data && typeof data.error === "string" && data.error.indexOf("invalid_") === 0;
+      }
+      function tryShapes(url, shapes) {
+        var key = url + "|" + JSON.stringify(shapes);
+        if (inFlight.has(key)) return inFlight.get(key);
+        var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+        var lastData = null, lastStatus = 0;
+        function next(i) {
+          if (i >= shapes.length) return Promise.resolve({ ok: false, data: lastData, status: lastStatus });
+          return postJSON(url, shapes[i], ctrl ? ctrl.signal : undefined).then(function (r) {
+            lastStatus = r.status;
+            var ct = r.headers.get("content-type") || "";
+            if (ct.indexOf("audio") === 0 || ct.indexOf("image") === 0) {
+              return r.blob().then(function (b) { return { ok: r.ok, blob: b, status: r.status }; });
+            }
+            return r.json().catch(function () { return null; }).then(function (data) {
+              lastData = data;
+              if (isInvalidFormat(data)) return next(i + 1);
+              return { ok: r.ok, data: data, status: r.status };
+            });
+          });
+        }
+        var promise = next(0).then(function (res) {
+          if (timer) clearTimeout(timer); inFlight.delete(key); return res;
+        }, function (err) {
+          if (timer) clearTimeout(timer); inFlight.delete(key); throw err;
+        });
+        inFlight.set(key, promise);
+        return promise;
+      }
+      function pickAnswer(data) {
+        if (!data) return null;
+        if (typeof data === "string") return { text: data, sources: [] };
+        var fields = ["answer", "text", "response", "reply", "content", "output", "result", "message"];
+        for (var i = 0; i < fields.length; i++) {
+          var v = data[fields[i]];
+          if (typeof v === "string" && v.trim()) {
+            var src = data.sources || data.citations || data.links || [];
+            return { text: v, sources: Array.isArray(src) ? src : [] };
+          }
+          if (v && typeof v === "object") {
+            var inner = pickAnswer(v);
+            if (inner) return inner;
+          }
+        }
+        if (data.data) return pickAnswer(data.data);
+        return null;
+      }
+      function gwErrorText(data, fallback) {
+        if (data && data.error) return "La passerelle a répondu : " + data.error + ".";
+        return fallback;
+      }
+
+      /* ---------- Questions (ORACLE) ---------- */
+      function addBubble(who, text, sources) {
+        var log = $("chatlog");
+        var d = document.createElement("div");
+        d.className = "bubble " + (who === "Toi" ? "user" : "omega");
+        var html = '<div class="who">' + esc(who) + '</div><div class="body"></div>';
+        d.innerHTML = html;
+        d.querySelector(".body").textContent = text;
+        if (sources && sources.length) {
+          var s = document.createElement("div");
+          s.className = "sources";
+          s.innerHTML = "<b>Sources</b>";
+          sources.forEach(function (src) {
+            var url = typeof src === "string" ? src : (src.url || src.link || src.title || "");
+            if (!url) return;
+            var a = document.createElement("a");
+            a.href = /^https?:\/\//.test(url) ? url : "#";
+            a.target = "_blank"; a.rel = "noopener";
+            a.textContent = typeof src === "string" ? src : (src.title || src.url || src.link);
+            s.appendChild(a);
+          });
+          d.appendChild(s);
+        }
+        log.appendChild(d);
+        d.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return d;
+      }
+      $("askForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var q = $("askInput").value.trim();
+        if (!q) return;
+        var research = $("askResearch").checked;
+        hideMsg($("askMsg"));
+        addBubble("Toi", q, null);
+        $("askInput").value = "";
+        var btn = $("askBtn");
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spin"></span> OMEGA réfléchit…';
+        var thinking = addBubble("OMEGA", "…", null);
+        thinking.querySelector(".body").className = "body thinking";
+        var shapes = research
+          ? [ { prompt: q, mode: "research" }, { prompt: q, research: true }, { question: q, mode: "research" }, { prompt: q }, { question: q }, { messages: [{ role: "user", content: q }] } ]
+          : [ { prompt: q }, { question: q }, { prompt: q, mode: "chat" }, { messages: [{ role: "user", content: q }] }, { text: q } ];
+        tryShapes(GW + "/api/omega/ask", shapes).then(function (res) {
+          thinking.remove();
+          if (res.blob) { showMsg($("askMsg"), "Réponse inattendue de la passerelle (format binaire).", "err"); return; }
+          var ans = res.ok ? pickAnswer(res.data) : null;
+          if (ans) {
+            addBubble("OMEGA", ans.text, ans.sources);
+          } else {
+            showMsg($("askMsg"), gwErrorText(res.data, "OMEGA n'a pas pu répondre (HTTP " + res.status + "). Réessaie dans un instant — la passerelle redémarre parfois."), "err");
+          }
+        }).catch(function () {
+          thinking.remove();
+          showMsg($("askMsg"), "Serveur Cloudflare injoignable. Vérifie ta connexion, puis réessaie.", "err");
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = "Demander à OMEGA";
+        });
+      });
+
+      /* ---------- Images (VISION) ---------- */
+      $("imageForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var p = $("imageInput").value.trim();
+        if (!p) return;
+        hideMsg($("imageMsg"));
+        var cachedImg = mediaCacheImages.get(p);
+        if (cachedImg && cachedImg.url) {
+          var outC = $("imageOut"); outC.innerHTML = "";
+          var imgC = document.createElement("img"); imgC.src = cachedImg.url;
+          imgC.alt = "Image générée par OMEGA AI (VISION) : " + p; outC.appendChild(imgC);
+          showMsg($("imageMsg"), "Image servie depuis le cache de cette session (même description, aucun nouvel appel).", "info");
+          return;
+        }
+        var btn = $("imageBtn");
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spin"></span> Génération…';
+        tryShapes(GW + "/api/omega/image/generate", [ { prompt: p } ]).then(function (res) {
+          var out = $("imageOut");
+          out.innerHTML = "";
+          if (res.blob && res.blob.type.indexOf("image") === 0) {
+            var url = URL.createObjectURL(res.blob);
+            mediaCacheSet(mediaCacheImages, p, { url: url, objectUrl: url });
+            var img = document.createElement("img");
+            img.src = url;
+            img.alt = "Image générée par OMEGA AI (VISION / Pollinations) : " + p;
+            out.appendChild(img);
+            var a = document.createElement("a");
+            a.className = "btn small"; a.href = url; a.download = "omega-image.jpg"; a.textContent = "Télécharger l'image (JPG)";
+            out.appendChild(a);
+            return;
+          }
+          var d = res.data || {};
+          var imgUrl = d.url || d.image || d.imageUrl || (d.data && (d.data.url || d.data.image));
+          if (imgUrl && typeof imgUrl === "string") {
+            mediaCacheSet(mediaCacheImages, p, { url: imgUrl, objectUrl: null });
+            var img2 = document.createElement("img");
+            img2.src = imgUrl;
+            img2.alt = "Image générée par OMEGA AI (VISION / Pollinations) : " + p;
+            out.appendChild(img2);
+            return;
+          }
+          showMsg($("imageMsg"), gwErrorText(d, "La génération d'image a échoué (HTTP " + res.status + "). Le fournisseur gratuit est parfois saturé — réessaie dans un instant."), "err");
+        }).catch(function () {
+          showMsg($("imageMsg"), "Serveur Cloudflare injoignable. Vérifie ta connexion, puis réessaie.", "err");
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = "Générer";
+        });
+      });
+
+      /* ---------- Voix (ÉCHO) ---------- */
+      $("voiceInput").addEventListener("input", function () {
+        $("voiceCount").textContent = String($("voiceInput").value.length);
+      });
+      $("voiceForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var text = $("voiceInput").value.trim();
+        if (!text) return;
+        if (text.length > 200) { showMsg($("voiceMsg"), "Texte trop long : 200 caractères maximum pour la voix.", "err"); return; }
+        hideMsg($("voiceMsg"));
+        var voice = $("voiceVoice").value;
+        var vKey = text + "|" + voice;
+        var cachedVoice = mediaCacheVoice.get(vKey);
+        if (cachedVoice && cachedVoice.url) {
+          var outV = $("voiceOut"); outV.innerHTML = "";
+          var auC = document.createElement("audio"); auC.controls = true; auC.src = cachedVoice.url; auC.autoplay = true; outV.appendChild(auC);
+          showMsg($("voiceMsg"), "Voix servie depuis le cache de cette session (même texte et même voix, aucun nouvel appel).", "info");
+          return;
+        }
+        var btn = $("voiceBtn");
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spin"></span> Synthèse…';
+        var shapes = [ { text: text, voice: voice } ];
+        tryShapes(GW + "/api/omega/voice/synthesize", shapes).then(function (res) {
+          var out = $("voiceOut");
+          out.innerHTML = "";
+          var blob = res.blob;
+          if (!blob && res.data && typeof res.data.audio === "string") {
+            try {
+              var bin = atob(res.data.audio);
+              var bytes = new Uint8Array(bin.length);
+              for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+              blob = new Blob([bytes], { type: "audio/mpeg" });
+            } catch (e) { blob = null; }
+          }
+          if (!blob && res.data && typeof res.data.url === "string") {
+            var au = document.createElement("audio");
+            au.controls = true; au.src = res.data.url; au.autoplay = true;
+            out.appendChild(au);
+            return;
+          }
+          if (blob && blob.type.indexOf("audio") === 0) {
+            var url = URL.createObjectURL(blob);
+            mediaCacheSet(mediaCacheVoice, vKey, { url: url, objectUrl: url });
+            var audio = document.createElement("audio");
+            audio.controls = true; audio.src = url; audio.autoplay = true;
+            out.appendChild(audio);
+            var a = document.createElement("a");
+            a.className = "btn small"; a.href = url; a.download = "omega-voix.mp3"; a.textContent = "Télécharger le MP3";
+            out.appendChild(a);
+            return;
+          }
+          showMsg($("voiceMsg"), gwErrorText(res.data, "La synthèse vocale a échoué (HTTP " + res.status + "). Réessaie dans un instant."), "err");
+        }).catch(function () {
+          showMsg($("voiceMsg"), "Serveur Cloudflare injoignable. Vérifie ta connexion, puis réessaie.", "err");
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = "Écouter";
+        });
+      });
+
+      /* ---------- Chansons : module retiré (réel ou rien) ----------
+         Aucun appel à l'endpoint de composition n'est plus émis depuis
+         cette page : la version non chantée a été supprimée et aucun
+         service de chant réel n'est branché. Le panneau Chansons est
+         purement informatif et ne contient aucun formulaire. */
+
+      /* ---------- Vidéo (canvas + WebM, côté client) ---------- */
+      var vAnim = null;
+      function drawVideoFrame(t) {
+        var cv = $("vcanvas");
+        var ctx = cv.getContext("2d");
+        var W = cv.width, H = cv.height;
+        var hue = 28 + 10 * Math.sin(t / 1600);
+        var grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, "#0a0e13");
+        grad.addColorStop(1, "hsl(" + hue + ", 55%, 14%)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = "hsla(" + hue + ", 80%, 60%, .35)";
+        ctx.lineWidth = 2;
+        for (var i = 0; i < 5; i++) {
+          ctx.beginPath();
+          var r = 60 + i * 46 + 12 * Math.sin(t / 700 + i);
+          ctx.arc(W / 2, H / 2, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "hsl(" + hue + ", 90%, 65%)";
+        ctx.font = "600 150px ui-monospace, monospace";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("Ω", W / 2, H / 2 - 30);
+        ctx.fillStyle = "#e8edf2";
+        ctx.font = "600 44px system-ui, sans-serif";
+        var txt = $("videoInput").value.trim() || "OMEGA AI";
+        ctx.fillText(txt, W / 2, H - 88);
+        ctx.fillStyle = "rgba(232,237,242,.65)";
+        ctx.font = "24px ui-monospace, monospace";
+        ctx.fillText("FAME SOFTWARE", W / 2, H - 44);
+      }
+      function startVideoPreview() {
+        if (vAnim) return;
+        var loop = function (t) { drawVideoFrame(t || 0); vAnim = requestAnimationFrame(loop); };
+        vAnim = requestAnimationFrame(loop);
+      }
+      function stopVideoPreview() {
+        if (vAnim) { cancelAnimationFrame(vAnim); vAnim = null; }
+      }
+      $("videoPlay").addEventListener("click", startVideoPreview);
+      $("videoRec").addEventListener("click", function () {
+        hideMsg($("videoMsg"));
+        var cv = $("vcanvas");
+        if (!window.MediaRecorder || !cv.captureStream) {
+          showMsg($("videoMsg"), "Ton navigateur ne permet pas l'enregistrement WebM du canvas. L'aperçu animé reste disponible.", "err");
+          return;
+        }
+        startVideoPreview();
+        var btn = $("videoRec");
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spin"></span> Enregistrement… 6 s';
+        var stream = cv.captureStream(30);
+        var rec;
+        try { rec = new MediaRecorder(stream, { mimeType: "video/webm" }); }
+        catch (e) { rec = new MediaRecorder(stream); }
+        var chunks = [];
+        rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          btn.disabled = false;
+          btn.textContent = "Enregistrer (6 s)";
+          var blob = new Blob(chunks, { type: "video/webm" });
+          var url = URL.createObjectURL(blob);
+          var out = $("videoOut");
+          out.innerHTML = "";
+          var v = document.createElement("video");
+          v.controls = true; v.src = url;
+          out.appendChild(v);
+          var a = document.createElement("a");
+          a.className = "btn small"; a.href = url; a.download = "omega-animation.webm"; a.textContent = "Télécharger l'animation locale (WebM)";
+          out.appendChild(a);
+          showMsg($("videoMsg"), "Animation enregistrée dans ton navigateur, en WebM. Aucun MP4 serveur n'existe — c'est la limite annoncée.", "ok");
+        };
+        rec.start();
+        setTimeout(function () { if (rec.state !== "inactive") rec.stop(); }, 6000);
+      });
+
+      /* ---------- Test & Qualité (VIGIE) ---------- */
+      function testRow(name, ok, detail) {
+        var d = document.createElement("div");
+        d.className = "test";
+        d.innerHTML = (ok ? '<span class="badge live">Réussi</span>' : '<span class="badge unavailable">Échec</span>') +
+          '<span class="name">' + esc(name) + '</span><span class="res">' + esc(detail) + "</span>";
+        return d;
+      }
+      $("runTests").addEventListener("click", function () {
+        var out = $("testsOut");
+        out.innerHTML = "";
+        var btn = this;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spin"></span> Tests en cours…';
+        var t0 = Date.now();
+        function timed(url) { return fetchTimed(url, 8000); }
+        Promise.all([
+          timed(GW + "/api/health"),
+          timed(GW + "/api/omega/capabilities"),
+          timed(GW + "/api/quotes")
+        ]).then(function (res) {
+          var when = new Date().toLocaleTimeString("fr-FR");
+          out.appendChild(testRow("Santé de la passerelle", res[0].ok, res[0].ok ? "HTTP " + res[0].status + " · " + res[0].ms + " ms · " + when : (res[0].timeout ? "Délai dépassé (8 s) · " + when : "HTTP " + res[0].status + " · " + when)));
+          var ncaps = res[1].data && res[1].data.capabilities ? Object.keys(res[1].data.capabilities).length : 0;
+          out.appendChild(testRow("Capacités OMEGA", res[1].ok && ncaps > 0, res[1].ok ? ncaps + " capacités lues · " + res[1].ms + " ms" : (res[1].timeout ? "Délai dépassé (8 s)" : "HTTP " + res[1].status)));
+          var nq = res[2].data && res[2].data.quotes ? res[2].data.quotes.length : 0;
+          out.appendChild(testRow("Marchés en direct", res[2].ok && nq > 0, res[2].ok ? nq + " instruments reçus · " + res[2].ms + " ms" : (res[2].timeout ? "Délai dépassé (8 s)" : "HTTP " + res[2].status)));
+          btn.disabled = false;
+          btn.textContent = "Lancer les tests de la passerelle";
+        });
+      });
+      function renderEvalResult(data) {
+        var out = $("evalOut"); out.innerHTML = "";
+        var ans = pickAnswer(data);
+        if (ans) {
+          var pp = document.createElement("p"); pp.style.whiteSpace = "pre-wrap"; pp.textContent = ans.text; out.appendChild(pp);
+        } else {
+          var kv = document.createElement("div"); kv.className = "kv";
+          var obj = data.evaluation || data;
+          Object.keys(obj).forEach(function (k) {
+            var v = obj[k]; if (v && typeof v === "object") v = JSON.stringify(v);
+            var row = document.createElement("div"); row.className = "row";
+            row.innerHTML = "<span>" + esc(k) + "</span><b></b>"; row.querySelector("b").textContent = String(v); kv.appendChild(row);
+          });
+          out.appendChild(kv);
+        }
+        var note = document.createElement("p"); note.className = "hint";
+        note.textContent = "Estimation OMEGA AI — non vérifiée, jamais un prix de vente."; out.appendChild(note);
+      }
+      $("evalForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var name = $("evalInput").value.trim();
+        if (!name) return;
+        hideMsg($("evalMsg"));
+        var eKey = name.toLowerCase();
+        var eHit = evalCache.get(eKey);
+        if (eHit && (Date.now() - eHit.at) < EVAL_TTL) { renderEvalResult(eHit.data); showMsg($("evalMsg"), "Évaluation servie depuis le cache (10 min, même produit).", "info"); return; }
+        var btn = $("evalBtn");
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spin"></span> Évaluation…';
+        var shapes = [ { product: name }, { productName: name }, { name: name }, { prompt: "Évalue ce produit : " + name } ];
+        tryShapes(GW + "/api/omega/evaluate", shapes).then(function (res) {
+          if (res.ok && res.data && !isInvalidFormat(res.data)) {
+            evalCache.set(eKey, { at: Date.now(), data: res.data });
+            renderEvalResult(res.data);
+            return;
+          }
+          showMsg($("evalMsg"), gwErrorText(res.data, "L'évaluation a échoué (HTTP " + res.status + "). Réessaie dans un instant."), "err");
+        }).catch(function () {
+          showMsg($("evalMsg"), "Serveur Cloudflare injoignable. Vérifie ta connexion, puis réessaie.", "err");
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = "Évaluer";
+        });
+      });
+      /* ---------- Banque de données auto-actualisée ---------- */
+      var BANK_CATEGORIES = [
+        { name: "Sciences", glyph: "Σ", kind: "ask", desc: "Physique, chimie, biologie, mathématiques — réponses et explications à la demande.", sample: "Explique la photosynthèse simplement, en quelques phrases." },
+        { name: "Technologie", glyph: "⌘", kind: "engines", desc: "IA, logiciels et les moteurs mêmes d'OMEGA : leur état réel, vérifié en direct sur la passerelle.", sample: "Quels modèles d'IA utilise OMEGA AI et pour quoi faire ?" },
+        { name: "Finance & Marchés", glyph: "↗", kind: "quotes", desc: "Indices mondiaux, devises et or en flux direct — la seule catégorie alimentée en continu, toutes les 60 s.", sample: "Comment se portent le S&P 500 et l'or aujourd'hui ?" },
+        { name: "Santé", glyph: "+", kind: "ask", desc: "Corps humain, nutrition, prévention — informations générales à la demande, jamais un diagnostic.", sample: "Quels sont les bienfaits démontrés de la marche quotidienne ?" },
+        { name: "Histoire", glyph: "↺", kind: "ask", desc: "Événements, civilisations, personnages — récits et synthèses à la demande.", sample: "Résume les causes de la Révolution française." },
+        { name: "Géographie", glyph: "◎", kind: "ask", desc: "Pays, capitales, reliefs, climats et populations — à la demande.", sample: "Quelles sont les capitales des pays d'Amérique du Sud ?" },
+        { name: "Culture", glyph: "♫", kind: "ask", desc: "Arts, musique, cinéma, littérature — et illustrations générées par VISION quand tu en veux une.", sample: "Qui a peint La Nuit étoilée, et dans quel contexte ?" },
+        { name: "Sport", glyph: "★", kind: "ask", desc: "Règles, disciplines, records et histoire du sport — à la demande.", sample: "Explique la règle du hors-jeu au football." },
+        { name: "Droit", glyph: "§", kind: "ask", desc: "Notions juridiques générales et vocabulaire du droit — information, pas conseil juridique.", sample: "Quelle est la différence entre le droit civil et le droit pénal ?" },
+        { name: "Éducation", glyph: "✎", kind: "ask", desc: "Méthodes d'apprentissage, révisions, explications pas à pas — à la demande.", sample: "Donne-moi une méthode efficace pour mémoriser du vocabulaire." },
+        { name: "Environnement", glyph: "↻", kind: "ask", desc: "Climat, écosystèmes, énergie et transition — à la demande.", sample: "Comment fonctionne l'effet de serre ?" },
+        { name: "Espace", glyph: "✦", kind: "ask", desc: "Astronomie, système solaire, exploration spatiale — à la demande.", sample: "Pourquoi la Lune a-t-elle des phases ?" }
+      ];
+      var cycleStartedAt = Date.now();
+      function askCategory(sample) {
+        activateTab("ask", true);
+        var input = $("askInput");
+        input.value = sample;
+        input.focus();
+      }
+      function renderBank() {
+        var grid = $("bankGrid");
+        if (!grid) return;
+        grid.innerHTML = "";
+        BANK_CATEGORIES.forEach(function (cat) {
+          var card = document.createElement("article");
+          card.className = "card";
+          var badge, source, fresh, extra = "", btnLabel = "Poser une question", btnTab = null;
+          if (cat.kind === "quotes") {
+            badge = state.quotes && !state.quotesStale ? badgeHTML("live") : badgeHTML("unknown");
+            source = "Passerelle · GET /api/quotes (Stooq / Yahoo Finance)";
+            fresh = state.quotes ? (state.quotesStale ? "Dernière valeur connue — relevé du " + fmtDateTime(state.quotes.fetchedAt) : "Relevé du " + fmtDateTime(state.quotes.fetchedAt)) : "En attente du premier relevé…";
+            btnLabel = "Voir les marchés"; btnTab = "markets";
+            if (state.quotes) {
+              extra = '<div class="mini-data">';
+              ["sp500", "gold", "eurusd"].forEach(function (id) {
+                var q = state.quotes.quotes.filter(function (x) { return x.id === id; })[0];
+                if (q) extra += '<div class="row"><span>' + esc(q.label) + '</span><span class="' + (q.changePercent >= 0 ? "up" : "down") + '">' + fmtQuoteVal(q) + " (" + fmtChange(q.changePercent) + ")</span></div>";
+              });
+              extra += "</div>";
+            }
+          } else if (cat.kind === "engines") {
+            badge = badgeHTML(capStatus("ask"));
+            source = "Passerelle · GET /api/omega/capabilities";
+            fresh = state.capabilities && state.lastSuccess ? "État vérifié à " + state.lastSuccess.toLocaleTimeString("fr-FR") : (state.lastAttempt ? "Dernière tentative à " + state.lastAttempt.toLocaleTimeString("fr-FR") + " — échec" : "Vérification en cours…");
+            if (state.capabilities) {
+              extra = '<div class="mini-data">';
+              [["ask", "Questions (Gemini)"], ["image", "Images (Pollinations)"], ["voice", "Voix (nova / orion / atlas / aurora)"]].forEach(function (pair) {
+                var c = state.capabilities[pair[0]];
+                if (c) extra += '<div class="row"><span>' + esc(pair[1]) + "</span><span>" + esc(STATUS_FR[capStatus(pair[0])] || "Inconnu") + "</span></div>";
+              });
+              extra += "</div>";
+            }
+          } else {
+            badge = badgeHTML(capStatus("ask"));
+            source = "À la demande · ORACLE (Gemini via Ask OMEGA)";
+            fresh = "Réponse générée en direct à chaque question — pas de flux stocké.";
+          }
+          card.innerHTML =
+            '<div class="top"><div class="avatar" aria-hidden="true">' + esc(cat.glyph) + "</div>" + badge + "</div>" +
+            "<div><h3>" + esc(cat.name) + '</h3><p class="role">' + esc(cat.desc) + "</p></div>" +
+            extra +
+            '<p class="endpoint">' + esc(source) + '</p><p class="fresh">' + esc(fresh) + "</p>" +
+            '<div class="foot"><button class="btn small primary" type="button">' + esc(btnLabel) + "</button></div>";
+          card.querySelector("button").addEventListener("click", function () {
+            if (btnTab) activateTab(btnTab, true);
+            else askCategory(cat.sample);
+          });
+          grid.appendChild(card);
+        });
+        var line = $("bankUpdatedLine");
+        if (line) {
+          var fmtFull = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" };
+          if (state.lastSuccess) {
+            var html = "<b>Dernière mise à jour :</b> " + esc(state.lastSuccess.toLocaleString("fr-FR", fmtFull));
+            if (state.lastAttempt && state.lastAttempt > state.lastSuccess) {
+              html += ' <span class="hint">· dernière tentative à ' + esc(state.lastAttempt.toLocaleTimeString("fr-FR")) + " — échec</span>";
+            }
+            line.innerHTML = html;
+          } else if (state.lastAttempt) {
+            line.innerHTML = "<b>Dernière tentative :</b> " + esc(state.lastAttempt.toLocaleString("fr-FR", fmtFull)) + " — échec, serveur Cloudflare injoignable. Aucune donnée reçue pour l'instant.";
+          } else {
+            line.innerHTML = "<b>Dernière mise à jour :</b> en cours…";
+          }
+        }
+      }
+      function cycle(forceHealth) {
+        cycleStartedAt = Date.now();
+        var el = $("bankCountdown");
+        if (el) el.textContent = "Rafraîchissement automatique toutes les 60 s (en pause quand l'onglet est caché) — dernier cycle lancé à " + new Date(cycleStartedAt).toLocaleTimeString("fr-FR") + ".";
+        return refreshAll(forceHealth).then(function () { if (phase2Loaded && deferredSeen.bank) renderBank(); });
+      }
+      $("bankRefresh").addEventListener("click", function () { cycle(true); });
+
+      $("quotesRefresh").addEventListener("click", function () { cycle(true); });
+
+      /* ---------- Démarrage en phases ---------- */
+      buildTabs();
+      setupDeferredObserver();
+      cycle();
+      schedulePhase2();
+      /* Cycle de 60 s en pause quand l'onglet est caché ; dès que l'onglet
+         redevient visible, un cycle repart immédiatement. */
+      setInterval(function () { if (!document.hidden) cycle(); }, 60000);
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) cycle(); });
+    </script>
+
+    <script>
+      "use strict";
+      /* ---------- Centre de gestion : OMEGA AI gère les 6 applications ---------- */
+      var MANAGED_APPS = [
+        { id: "omega", glyph: "Ω", name: "OMEGA AI", tag: "Intelligence centrale — cette page",
+          bestNote: "8,5/10", bestNoteSource: "Copilot et Perplexity, ronde R6",
+          role: "Le cerveau de l'écosystème : questions, images, voix, vidéo locale, évaluations et supervision de tout le reste.",
+          manages: ["Pilote les 5 assistantes : ORACLE, VISION, ÉCHO, PULSE, VIGIE", "Route chaque ordre du centre de commande vers la bonne application", "Supervise la passerelle et affiche l'état réel, sans simulation"],
+          data: "Capacités lues en direct sur /api/omega/capabilities",
+          statusKind: "gateway", tab: "ask", tabLabel: "Ouvrir la console",
+          keywords: ["omega", "question", "explique", "rédige", "ecris", "écris", "analyse générale"] },
+        { id: "marketpulse", glyph: "↗", name: "MarketPulse", tag: "Marchés & trading",
+          role: "Le pouls des marchés : indices, devises et or en direct, et le parcours client NDAX (ordres oui, retraits non).",
+          manages: ["Affiche les cours en direct via PULSE, rafraîchis toutes les 60 s", "Prépare l'analyse d'un instrument dans la console ORACLE", "Applique les garde-fous clients : limites par client, aucun retrait, interrupteur d'arrêt"],
+          data: "S&P 500, NASDAQ, or, EUR/USD via /api/quotes",
+          statusKind: "quotes", tab: "markets", tabLabel: "Voir les marchés",
+          keywords: ["marketpulse", "market", "marché", "marche", "bourse", "trading", "ndax", "s&p", "nasdaq", "cours", "indice", "invest", "ordre", "btc", "bitcoin", "or ", "eur/usd"] },
+        { id: "relay", glyph: "⇄", name: "Relay", tag: "Messagerie unifiée",
+          role: "Le relais de communication : toutes les boîtes du client au même endroit, chacune cloisonnée par propriétaire.",
+          manages: ["Prépare résumés, brouillons et réponses via ORACLE dans la console", "Peut faire lire un message à voix haute par ÉCHO", "Supervise l'état de connexion : boîtes réelles à brancher côté serveur, aucun message simulé"],
+          data: "Aucune boîte connectée côté serveur pour le moment — statut affiché tel quel",
+          statusKind: "pending", tab: "ask", tabLabel: "Préparer dans la console",
+          keywords: ["relay", "message", "messagerie", "courriel", "email", "mail", "boîte", "boite", "inbox", "réponds au", "reponds"] },
+        { id: "business", glyph: "▦", name: "Business Ultimum", tag: "Gestion d'entreprise",
+          role: "La suite business : clients, projets, devis et factures (TPS / TVQ / TVA), données isolées par entreprise.",
+          manages: ["Aide à préparer devis, factures et textes d'entreprise via ORACLE", "Structure l'accueil client : une entreprise = ses propres données", "Supervise ce qui reste à brancher : stockage serveur par entreprise, accès par rôle"],
+          data: "Structure prête — stockage serveur par entreprise à brancher",
+          statusKind: "pending", tab: "ask", tabLabel: "Préparer dans la console",
+          keywords: ["business", "ultimum", "entreprise", "devis", "facture", "client", "projet", "tps", "tvq", "tva", "comptab"] },
+        { id: "bunkers", glyph: "▣", name: "Bunkers OS", tag: "Navigation sécurisée",
+          role: "Le navigateur sécurisé de l'écosystème, pensé pour la recherche et la réponse automatique via OMEGA AI.",
+          manages: ["Fournit le moteur de réponse : les questions de Bunkers passent par ORACLE", "Donne conseils de sécurité et de navigation via la console", "Supervise l'état réel : l'appel Questions fonctionne maintenant en direct via le nouveau serveur Cloudflare"],
+          data: "Session propre à chaque client — comptes et synchronisation à brancher",
+          statusKind: "pending", tab: "ask", tabLabel: "Préparer dans la console",
+          keywords: ["bunkers", "bunker", "navigateur", "navigation", "sécurité", "securite", "browser", "recherche web"] },
+        { id: "wb1", glyph: "◆", name: "WB1", tag: "Banque numérique — ambition",
+          role: "L'objectif : la banque numérique la plus sécuritaire, à but non lucratif, qui redistribue le plus possible à ses clients.",
+          manages: ["Informe et éduque sur les sujets d'argent via ORACLE, sans conseil financier personnalisé déguisé", "Supervise le statut honnête : prototype, pas une banque autorisée", "Bloque tout usage réel tant qu'il n'y a ni licence ni partenaire réglementé : aucun dépôt accepté ici"],
+          data: "Aucun argent réel ne transite par cette page — cadre réglementaire requis avant tout client",
+          statusKind: "pending", tab: "ask", tabLabel: "Préparer dans la console",
+          keywords: ["wb1", "banque", "bank", "dépôt", "depot", "compte bancaire", "épargne", "epargne", "redistribution"] }
+      ];
+
+      function managedStatus(app) {
+        if (app.statusKind === "gateway") {
+          return state.health ? { cls: "live", label: "En direct — gérée par OMEGA" } : (state.lastAttempt ? { cls: "unavailable", label: "Serveur Cloudflare : injoignable" } : { cls: "unknown", label: "Vérification…" });
+        }
+        if (app.statusKind === "quotes") {
+          if (state.quotes && !state.quotesStale) return { cls: "live", label: "En direct — cours supervisés" };
+          if (state.quotes) return { cls: "unknown", label: "Dernière valeur connue — marchés injoignables" };
+          return state.lastAttempt ? { cls: "unavailable", label: "Marchés injoignables" } : { cls: "unknown", label: "Vérification…" };
+        }
+        return { cls: "manual", label: "Sous supervision OMEGA — branchement serveur à faire" };
+      }
+
+      function renderManage() {
+        var stats = $("manageStats");
+        if (stats) {
+          var liveCaps = 0, totalCaps = 0;
+          if (state.capabilities) {
+            totalCaps = Object.keys(state.capabilities).length;
+            liveCaps = Object.keys(state.capabilities).filter(function (k) { return capStatus(k) === "live"; }).length;
+          }
+          var liveApps = MANAGED_APPS.filter(function (a) { return managedStatus(a).cls === "live"; }).length;
+          var items = [
+            { v: "6", l: "Applications gérées par OMEGA AI — 2 seulement ont un branchement en direct (OMEGA AI et MarketPulse) ; les 4 autres sont supervisées, branchement serveur à faire" },
+            { v: liveApps + " / 6", l: "Applications avec données en direct" },
+            { v: state.health ? "En ligne" : (state.lastAttempt ? "Injoignable" : "…"), l: "Serveur Cloudflare" },
+            { v: state.lastSuccess ? state.lastSuccess.toLocaleTimeString("fr-FR") : "—", l: "Dernière supervision réussie" + (totalCaps ? " · " + liveCaps + "/" + totalCaps + " capacités en direct" : "") }
+          ];
+          stats.innerHTML = "";
+          items.forEach(function (it) {
+            var d = document.createElement("div");
+            d.className = "mstat";
+            d.innerHTML = '<div class="v"></div><div class="l"></div>';
+            d.querySelector(".v").textContent = it.v;
+            d.querySelector(".l").textContent = it.l;
+            stats.appendChild(d);
+          });
+        }
+        var grid = $("manageGrid");
+        if (!grid) return;
+        grid.innerHTML = "";
+        MANAGED_APPS.forEach(function (app) {
+          var st = managedStatus(app);
+          var card = document.createElement("article");
+          card.className = "card";
+          var list = app.manages.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("");
+          card.innerHTML =
+            '<div class="top"><div style="display:flex;gap:10px;align-items:center"><div class="avatar" aria-hidden="true">' + esc(app.glyph) + "</div>" +
+            '<div><h3>' + esc(app.name) + '</h3><p class="client-tag" style="color:var(--accent)">' + esc(app.tag) + "</p></div></div>" +
+            '<span class="badge ' + st.cls + '">' + esc(st.label) + "</span></div>" +
+            '<p class="role">' + esc(app.role) + "</p>" +
+            (app.bestNote ? '<p class="best-note"><b>Meilleure note reçue : ' + esc(app.bestNote) + "</b> — " + esc(app.bestNoteSource) + " (meilleure note individuelle, pas une moyenne)</p>" : "") +
+            '<div><p class="flabel" style="margin-bottom:5px">Ce qu\'OMEGA gère pour cette application</p><ul class="manage-list">' + list + "</ul></div>" +
+            '<p class="endpoint">' + esc(app.data) + "</p>" +
+            '<div class="foot">' +
+              '<button class="btn small primary" type="button" data-manage-open>' + esc(app.tabLabel) + "</button>" +
+              '<button class="btn small" type="button" data-manage-ask>Demander à OMEGA</button>' +
+            "</div>";
+          card.querySelector("[data-manage-open]").addEventListener("click", function () {
+            if (app.id === "marketpulse") { activateTab("markets", true); return; }
+            if (app.id === "omega") { activateTab("ask", true); return; }
+            activateTab("ask", true);
+            var input = $("askInput");
+            if (input) { input.value = "Pour " + app.name + " (" + app.tag + ") : "; input.focus(); }
+          });
+          card.querySelector("[data-manage-ask]").addEventListener("click", function () {
+            var sel = $("dispatchApp"), inp = $("dispatchInput");
+            if (sel) sel.value = app.id;
+            if (inp) { inp.value = ""; inp.placeholder = "Ton ordre pour " + app.name + "…"; inp.focus(); inp.scrollIntoView({ behavior: "smooth", block: "center" }); }
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function detectApp(text) {
+        var t = " " + String(text || "").toLowerCase() + " ";
+        var best = null, bestHits = 0;
+        MANAGED_APPS.forEach(function (app) {
+          var hits = 0;
+          app.keywords.forEach(function (k) { if (t.indexOf(k) !== -1) hits++; });
+          if (hits > bestHits) { bestHits = hits; best = app; }
+        });
+        return bestHits ? best : MANAGED_APPS[0];
+      }
+
+      var dispatchForm = $("dispatchForm");
+      if (dispatchForm) {
+        dispatchForm.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var text = $("dispatchInput").value.trim();
+          var msg = $("dispatchMsg");
+          if (!text) { showMsg(msg, "Écris d'abord ton ordre pour OMEGA.", "err"); return; }
+          var choice = $("dispatchApp").value;
+          var app = choice === "auto" ? detectApp(text) : MANAGED_APPS.filter(function (a) { return a.id === choice; })[0] || MANAGED_APPS[0];
+          var low = text.toLowerCase();
+          /* Routage fin à l'intérieur d'OMEGA AI : image, voix, vidéo, marchés */
+          if (app.id === "omega" && /(image|dessin|illustration|affiche|portrait)/.test(low)) {
+            activateTab("image", true);
+            var ii = $("imageInput"); if (ii) { ii.value = text; ii.focus(); }
+            showMsg(msg, "OMEGA a routé ta demande vers OMEGA AI · VISION (Images). La description est prête dans le module Images — lance la génération là-bas.", "ok");
+            return;
+          }
+          if (app.id === "omega" && /(voix|lis |lecture|audio|mp3|à voix haute)/.test(low)) {
+            activateTab("voice", true);
+            showMsg(msg, "OMEGA a routé ta demande vers OMEGA AI · ÉCHO (Voix). Colle le texte à lire dans le module Voix (200 caractères max).", "ok");
+            return;
+          }
+          if (app.id === "marketpulse" && /(voir|affiche|montre|consulter)/.test(low) && /(cours|marché|marche|bourse|indice)/.test(low)) {
+            activateTab("markets", true);
+            /* Le message reflète l'état réel des cours, jamais « en direct » par défaut. */
+            if (state.quotes && !state.quotesStale) {
+              showMsg(msg, "OMEGA a routé ta demande vers MarketPulse · PULSE (Marchés) : les cours en direct sont ouverts — dernier relevé à " + fmtTime(state.quotes.fetchedAt) + ".", "ok");
+            } else if (state.quotes) {
+              showMsg(msg, "OMEGA a routé ta demande vers MarketPulse · PULSE (Marchés), mais la passerelle est injoignable : seule la dernière valeur connue est affichée (relevé du " + fmtDateTime(state.quotes.fetchedAt) + ") — ce n'est pas du direct.", "info");
+            } else {
+              showMsg(msg, "OMEGA a routé ta demande vers MarketPulse · PULSE (Marchés), mais les marchés sont injoignables à cet instant et aucun relevé n'est en cache : le module affiche cet état réel, pas des cours inventés.", "err");
+            }
+            return;
+          }
+          activateTab("ask", true);
+          var input = $("askInput");
+          if (input) {
+            input.value = "[Gestion OMEGA — application : " + app.name + " · " + app.tag + "] " + text;
+            input.focus();
+          }
+          showMsg(msg, "OMEGA a routé ta demande vers " + app.name + " (" + app.tag + "). Elle est préparée dans la console ORACLE, étiquetée pour cette application — appuie sur « Demander à OMEGA » pour l'envoyer. État actuel de l'application : " + managedStatus(app).label + ".", "ok");
+        });
+      }
+
+      function diagRow(name, ok, detail) {
+        var d = document.createElement("div");
+        d.className = "test";
+        d.innerHTML = (ok ? '<span class="badge live">OK</span>' : '<span class="badge unavailable">À vérifier</span>') +
+          '<span class="name">' + esc(name) + '</span><span class="res">' + esc(detail) + "</span>";
+        return d;
+      }
+      var runDiagBtn = $("runDiagnostic");
+      if (runDiagBtn) {
+        runDiagBtn.addEventListener("click", function () {
+          var out = $("diagOut");
+          out.innerHTML = "";
+          var badge = $("supervisionBadge");
+          badge.className = "badge unknown"; badge.textContent = "Diagnostic en cours…";
+          runDiagBtn.disabled = true;
+          runDiagBtn.innerHTML = '<span class="spin"></span> Diagnostic en cours…';
+          function timed(url) { return fetchTimed(url, 8000); }
+          Promise.all([timed(GW + "/api/health"), timed(GW + "/api/omega/capabilities"), timed(GW + "/api/quotes")]).then(function (res) {
+            var when = new Date().toLocaleTimeString("fr-FR");
+            if (res[0].ok) { state.health = res[0].data; cacheHealth = { data: res[0].data, at: Date.now() }; }
+            if (res[1].ok && res[1].data) { state.capabilities = res[1].data.capabilities || res[1].data; }
+            if (res[2].ok && res[2].data) { state.quotes = res[2].data; state.quotesStale = false; cacheQuotes = { data: res[2].data, at: Date.now() }; persistQuotes(res[2].data); }
+            state.lastAttempt = new Date();
+            if (res[0].ok || res[1].ok || res[2].ok) state.lastSuccess = state.lastAttempt;
+            out.appendChild(diagRow("Passerelle Fame Software", res[0].ok, res[0].ok ? "HTTP " + res[0].status + " · " + res[0].ms + " ms · " + when : (res[0].timeout ? "Délai dépassé (8 s) · " + when : "Injoignable · HTTP " + res[0].status + " · " + when)));
+            MANAGED_APPS.forEach(function (app) {
+              var st = managedStatus(app);
+              if (app.id === "omega") {
+                var nc = res[1].data && (res[1].data.capabilities || res[1].data) ? Object.keys(res[1].data.capabilities || res[1].data).length : 0;
+                out.appendChild(diagRow("OMEGA AI", res[1].ok && nc > 0, res[1].ok ? nc + " capacités lues · " + res[1].ms + " ms" : (res[1].timeout ? "Délai dépassé (8 s)" : "Capacités illisibles · HTTP " + res[1].status)));
+              } else if (app.id === "marketpulse") {
+                var nq = res[2].data && res[2].data.quotes ? res[2].data.quotes.length : 0;
+                out.appendChild(diagRow("MarketPulse", res[2].ok && nq > 0, res[2].ok ? nq + " instruments en direct · " + res[2].ms + " ms" : (res[2].timeout ? "Délai dépassé (8 s)" : "Marchés injoignables · HTTP " + res[2].status)));
+              } else {
+                out.appendChild(diagRow(app.name, false, st.label + " — aucun faux « OK » : le branchement serveur n'existe pas encore"));
+              }
+            });
+            badge.className = "badge " + (res[0].ok ? "live" : "unavailable");
+            badge.textContent = "Dernier diagnostic : " + when;
+            renderStatusBar(); renderTicker(); renderQuotesTable(); renderManage(); refreshTabDots();
+            runDiagBtn.disabled = false;
+            runDiagBtn.textContent = "Lancer le diagnostic des 6 applications";
+          });
+        });
+      }
+      var refreshAllBtn = $("refreshAllBtn");
+      if (refreshAllBtn) {
+        refreshAllBtn.addEventListener("click", function () {
+          refreshAllBtn.disabled = true;
+          cycle(true).then(function () { renderManage(); refreshAllBtn.disabled = false; });
+        });
+      }
+      var reportBtn = $("reportBtn");
+      if (reportBtn) {
+        reportBtn.addEventListener("click", function () {
+          var now = new Date();
+          var lines = [];
+          lines.push("RAPPORT DE GESTION OMEGA AI — Fame Software");
+          lines.push("Généré le " + now.toLocaleString("fr-FR"));
+          lines.push("");
+          lines.push("Passerelle : " + (state.health ? "en ligne" : (state.lastAttempt ? "injoignable (dernière tentative " + state.lastAttempt.toLocaleTimeString("fr-FR") + ")" : "non vérifiée")));
+          lines.push("Marchés : " + (state.quotes ? state.quotes.quotes.length + " instruments, relevé du " + fmtDateTime(state.quotes.fetchedAt) + (state.quotesStale ? " (dernière valeur connue — serveur Cloudflare injoignable au moment du rapport)" : "") : "aucun relevé reçu"));
+          if (state.capabilities) {
+            lines.push("Capacités : " + Object.keys(state.capabilities).map(function (k) { return k + " = " + (STATUS_FR[capStatus(k)] || "Inconnu"); }).join(" · "));
+          } else {
+            lines.push("Capacités : non lues (serveur Cloudflare injoignable au moment du rapport)");
+          }
+          lines.push("");
+          lines.push("LES 6 APPLICATIONS GÉRÉES PAR OMEGA AI");
+          MANAGED_APPS.forEach(function (app, i) {
+            lines.push((i + 1) + ". " + app.name + " — " + app.tag + " : " + managedStatus(app).label + ". " + app.data + "." + (app.bestNote ? " Meilleure note reçue : " + app.bestNote + " (" + app.bestNoteSource + " ; meilleure note individuelle, pas une moyenne)." : ""));
+          });
+          lines.push("");
+          lines.push("Politique : réel ou rien — aucune simulation, aucun statut inventé dans ce rapport.");
+          var text = lines.join("\n");
+          var out = $("reportOut");
+          out.innerHTML = "";
+          var pre = document.createElement("pre");
+          pre.style.cssText = "white-space:pre-wrap;word-break:break-word;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:13px 15px;font-size:.88rem;margin:0";
+          pre.textContent = text;
+          out.appendChild(pre);
+          var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.className = "btn small primary"; a.href = url; a.download = "omega-rapport-gestion.txt"; a.textContent = "Télécharger le rapport (.txt)";
+          out.appendChild(a);
+          showMsg($("reportMsg"), "Rapport de gestion généré à " + now.toLocaleTimeString("fr-FR") + " à partir de l'état réel lu à cet instant.", "ok");
+        });
+      }
+
+      renderManage();
+    </script>
+  </body>
+</html>
