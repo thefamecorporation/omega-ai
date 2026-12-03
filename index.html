@@ -350,6 +350,19 @@
       .scope-list li span:first-child { color: var(--ink-2); }
       .scope-list li span:first-child b { color: var(--ink); }
 
+      /* Panneau Multi-connecteurs */
+      .mc-active { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .92rem; margin-bottom: 12px; }
+      .mc-active .who { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
+      .mc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      @media (max-width: 700px) { .mc-grid { grid-template-columns: 1fr; } }
+      .mc-conn { border: 1px solid var(--line); border-radius: 8px; padding: 11px 13px; background: var(--panel-2); display: grid; gap: 5px; font-size: .9rem; }
+      .mc-conn .ch { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+      .mc-conn .cname { font-weight: 700; }
+      .mc-conn .curl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; color: var(--ink-2); word-break: break-all; }
+      .mc-conn .cmeta { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: .84rem; color: var(--ink-2); }
+      .mc-conn .cmeta b { color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; }
+      .mc-conn .cnote { font-size: .84rem; color: var(--ink-2); }
+
       /* Blocs repliés : détails et options avancées, à découvrir */
       details.fold > summary, details.foldbox > summary {
         cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--ink-2);
@@ -559,6 +572,30 @@
           <div class="tests" id="diagOut"></div>
           <div class="msg" id="reportMsg" role="status"></div>
           <div class="out" id="reportOut"></div>
+        </div>
+
+        <div class="panel" style="margin-top:12px" aria-labelledby="mc-h">
+          <div class="p-head">
+            <div>
+              <h3 id="mc-h">Multi-connecteurs — stabilité des 6 applications</h3>
+              <p class="sub">Chaque connecteur est vérifié en direct : statut, temps de réponse et dernière vérification. Les appels publics (santé, cours, statut des applications, capacités) essaient d'abord le serveur principal, puis basculent automatiquement sur le serveur de secours si le principal ne répond pas.</p>
+            </div>
+            <span class="badge unknown" id="mcBadge">Non vérifié</span>
+          </div>
+          <div class="mc-active" role="status">
+            <span>Serveur utilisé pour les appels publics :</span>
+            <span class="who" id="mcActiveServer">vérification…</span>
+            <span class="badge unknown" id="mcActiveBadge">…</span>
+          </div>
+          <div class="mc-grid" id="mcGrid" aria-label="Connecteurs surveillés en direct"></div>
+          <div class="form-row" style="margin-top:12px">
+            <button class="btn primary" type="button" id="mcRefreshBtn">Vérifier les connecteurs</button>
+          </div>
+          <p class="hint" id="mcMeta" style="margin-top:8px">Aucune vérification des connecteurs lancée pour le moment — elle démarre quand cette section s'affiche, puis se relance toutes les 60 s.</p>
+          <div class="limits" style="margin-top:12px">
+            <div class="limit"><span class="ic">!</span><p><b>PayPal et fonctions admin : serveur principal uniquement.</b> Le serveur de secours n'a pas ces secrets — son <span class="mono">/api/health</span> annonce <span class="mono">paypal_configured : false</span> et <span class="mono">admin_configured : false</span> (lu en direct ci-dessus). Si le principal tombe, les appels publics basculent sur le secours, mais PayPal et l'administration restent indisponibles jusqu'au retour du principal.</p></div>
+            <div class="limit"><span class="ic">?</span><p><b>NDAX, Google Flow, MusicFX (Google Flow Music) et Spotify :</b> seule la joignabilité du site public est vérifiée depuis ton navigateur — aucune connexion à un compte n'est testée ici, et aucun de ces services n'est piloté par OMEGA.</p></div>
+          </div>
         </div>
 
         <div class="panel" style="margin-top:12px" aria-labelledby="scope-h">
@@ -1366,6 +1403,12 @@
     <script>
       "use strict";
       var GW = "https://fame-server.thastevefame.workers.dev";
+      /* Serveur de secours (multi-connecteurs) : copie du serveur principal
+         sur Cloudflare Workers. Il sert UNIQUEMENT de repli pour les appels
+         publics (santé, cours, statut des applications, capacités) — il n'a
+         ni les secrets PayPal ni les secrets admin, qui restent sur le
+         serveur principal seulement. */
+      var GW_BACKUP = "https://fame-server-backup.thastevefame.workers.dev";
 
       var state = {
         capabilities: null,
@@ -1376,8 +1419,20 @@
         appsStatusAt: null,
         lastCheck: null,
         lastSuccess: null,
-        lastAttempt: null
+        lastAttempt: null,
+        activeServer: "primary"
       };
+      /* Serveur qui a réellement répondu au dernier appel public :
+         "primary" (principal) ou "backup" (secours, après bascule). */
+      function setActiveServer(which) {
+        state.activeServer = which;
+        if (typeof renderConnectors === "function") renderConnectors();
+      }
+      function activeServerLabel() {
+        return state.activeServer === "backup"
+          ? "serveur de secours (fame-server-backup)"
+          : "serveur principal (fame-server)";
+      }
 
       /* Caches en mémoire (jamais d'erreur, de timeout ou d'invalid_* en cache) */
       var QUOTES_TTL = 60000, CAPS_TTL = 5 * 60 * 1000, EVAL_TTL = 10 * 60 * 1000;
@@ -1775,7 +1830,7 @@
       /* ---------- Chargement en phases ----------
          Phase 1 (après paint) : health + quotes seulement -> statut + ticker (4 quotes).
          Phase 2 (différée) : capabilities -> team / caps / hub / banque. */
-      function fetchJSON(url) {
+      function fetchJSONOnce(url) {
         var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
         var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
         return fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function (r) {
@@ -1783,6 +1838,26 @@
           if (!r.ok) throw new Error("HTTP " + r.status);
           return r.json();
         }).catch(function (e) { if (timer) clearTimeout(timer); throw e; });
+      }
+      /* Bascule automatique (multi-connecteurs) : les appels publics GET
+         vers le serveur principal (santé, cours, statut des applications,
+         capacités) sont réessayés sur le serveur de secours si le
+         principal ne répond pas. Le serveur qui a répondu est mémorisé
+         (state.activeServer) et affiché. Les appels POST (questions,
+         images, voix, évaluations) et tout ce qui touche PayPal / admin
+         ne passent JAMAIS par le secours : ils restent sur le principal. */
+      function fetchJSON(url) {
+        if (url.indexOf(GW + "/") !== 0) return fetchJSONOnce(url);
+        var path = url.slice(GW.length);
+        return fetchJSONOnce(url).then(function (d) {
+          setActiveServer("primary");
+          return d;
+        }, function (primaryErr) {
+          return fetchJSONOnce(GW_BACKUP + path).then(function (d) {
+            setActiveServer("backup");
+            return d;
+          }, function () { throw primaryErr; });
+        });
       }
       /* Fetch chronométré avec délai maximal (8 s par défaut) : un
          diagnostic ne reste jamais bloqué indéfiniment sur un serveur Cloudflare
@@ -1800,6 +1875,19 @@
         }).catch(function (e) {
           if (timer) clearTimeout(timer);
           return { ok: false, ms: Date.now() - s, data: null, status: 0, timeout: !!(e && e.name === "AbortError") };
+        });
+      }
+      /* Version chronométrée de la bascule : essaie le serveur principal,
+         puis le serveur de secours si le principal échoue. Utilisée par
+         les tests VIGIE et le diagnostic du centre de gestion, pour les
+         mêmes appels publics que fetchJSON. */
+      function fetchTimedFailover(path, timeoutMs) {
+        return fetchTimed(GW + path, timeoutMs).then(function (r) {
+          if (r.ok) { setActiveServer("primary"); return r; }
+          return fetchTimed(GW_BACKUP + path, timeoutMs).then(function (r2) {
+            if (r2.ok) setActiveServer("backup");
+            return r2.ok ? r2 : r;
+          });
         });
       }
       /* Rendu de la phase 1, protégé par une empreinte des données :
@@ -1971,6 +2059,7 @@
         }
         if (state.lastSuccess) {
           $("gwClock").textContent = "Vérifié à " + state.lastSuccess.toLocaleTimeString("fr-FR") +
+            " · via le " + activeServerLabel() +
             (state.lastAttempt && state.lastAttempt > state.lastSuccess ? " · dernière tentative échouée à " + state.lastAttempt.toLocaleTimeString("fr-FR") : "");
         } else if (state.lastAttempt) {
           $("gwClock").textContent = "Dernière tentative à " + state.lastAttempt.toLocaleTimeString("fr-FR") + " — échec";
@@ -1980,7 +2069,7 @@
         var fg = $("footerGw");
         if (fg) {
           if (state.lastSuccess) {
-            fg.textContent = "état vérifié en direct, dernier succès à " + state.lastSuccess.toLocaleTimeString("fr-FR") + ", rafraîchi toutes les 60 s.";
+            fg.textContent = "état vérifié en direct, dernier succès à " + state.lastSuccess.toLocaleTimeString("fr-FR") + ", rafraîchi toutes les 60 s · via le " + activeServerLabel() + ".";
           } else if (state.lastAttempt) {
             fg.textContent = "état non vérifié : dernière tentative à " + state.lastAttempt.toLocaleTimeString("fr-FR") + " — échec, serveur Cloudflare injoignable ; nouvel essai toutes les 60 s.";
           }
@@ -2361,9 +2450,9 @@
         var t0 = Date.now();
         function timed(url) { return fetchTimed(url, 8000); }
         Promise.all([
-          timed(GW + "/api/health"),
-          timed(GW + "/api/omega/capabilities"),
-          timed(GW + "/api/quotes")
+          fetchTimedFailover("/api/health", 8000),
+          fetchTimedFailover("/api/omega/capabilities", 8000),
+          fetchTimedFailover("/api/quotes", 8000)
         ]).then(function (res) {
           var when = new Date().toLocaleTimeString("fr-FR");
           out.appendChild(testRow("Santé du serveur Cloudflare", res[0].ok, res[0].ok ? "HTTP " + res[0].status + " · " + res[0].ms + " ms · " + when : (res[0].timeout ? "Délai dépassé (8 s) · " + when : "HTTP " + res[0].status + " · " + when)));
@@ -2894,7 +2983,7 @@
           runDiagBtn.disabled = true;
           runDiagBtn.innerHTML = '<span class="spin"></span> Diagnostic en cours…';
           function timed(url) { return fetchTimed(url, 8000); }
-          Promise.all([timed(GW + "/api/health"), timed(GW + "/api/omega/capabilities"), timed(GW + "/api/quotes"), timed(GW + "/api/apps/status")]).then(function (res) {
+          Promise.all([fetchTimedFailover("/api/health", 8000), fetchTimedFailover("/api/omega/capabilities", 8000), fetchTimedFailover("/api/quotes", 8000), fetchTimedFailover("/api/apps/status", 8000)]).then(function (res) {
             var when = new Date().toLocaleTimeString("fr-FR");
             if (res[0].ok) { state.health = res[0].data; cacheHealth = { data: res[0].data, at: Date.now() }; }
             if (res[1].ok && res[1].data) { state.capabilities = res[1].data.capabilities || res[1].data; }
@@ -2949,6 +3038,7 @@
           lines.push("Généré le " + now.toLocaleString("fr-FR"));
           lines.push("");
           lines.push("Serveur Cloudflare : " + (state.health ? "en ligne" : (state.lastAttempt ? "injoignable (dernière tentative " + state.lastAttempt.toLocaleTimeString("fr-FR") + ")" : "non vérifiée")) + (serverVersion() ? " — fame-server v" + serverVersion() : ""));
+          lines.push("Serveur utilisé pour les appels publics : " + (state.activeServer === "backup" ? "serveur de secours (fame-server-backup) — bascule automatique, le principal n'a pas répondu" : "serveur principal (fame-server)") + ". PayPal et admin : serveur principal uniquement, le secours n'a pas ces secrets.");
           lines.push("État des applications (/api/apps/status) : " + (state.appsStatus ? (state.appsStatus.online_count != null ? state.appsStatus.online_count : "?") + " / " + (state.appsStatus.total || 6) + " en ligne — vérifié par le serveur le " + fmtDateTime(state.appsStatus.checked_at) + (state.appsStatusAt ? ", lu à " + state.appsStatusAt.toLocaleTimeString("fr-FR") : "") : "non lu (serveur injoignable au moment du rapport)"));
           lines.push("Marchés : " + (state.quotes ? state.quotes.quotes.length + " instruments, relevé du " + fmtDateTime(state.quotes.fetchedAt) + (state.quotesStale ? " (dernière valeur connue — serveur Cloudflare injoignable au moment du rapport)" : "") : "aucun relevé reçu"));
           if (state.capabilities) {
@@ -2974,6 +3064,15 @@
           lines.push("OMEGA supervise : santé et version du serveur Cloudflare, disponibilité des 6 applications (en ligne / hors ligne, temps de réponse, dernière vérification), diagnostic par application et routage des commandes.");
           lines.push("OMEGA ne peut pas créer les connexions réelles manquantes — elles restent indisponibles : messagerie Relay, ordres NDAX de MarketPulse, banque WB1, stockage serveur de Business Ultimum, comptes et synchronisation de Bunkers OS Zeta.");
           lines.push("");
+          if (typeof MC_DEFS !== "undefined" && typeof mcResults !== "undefined") {
+            lines.push("");
+            lines.push("MULTI-CONNECTEURS (dernière vérification du panneau)");
+            MC_DEFS.forEach(function (c) {
+              var r = mcResults[c.id];
+              lines.push("   " + c.name + " : " + (r ? (r.ok ? "joignable" : "injoignable") + " · " + r.ms + " ms · vérifié à " + r.at.toLocaleTimeString("fr-FR") + (r.detail ? " · " + r.detail : "") : "non vérifié"));
+            });
+          }
+          lines.push("");
           lines.push("Politique : réel ou rien — aucune simulation, aucun statut inventé dans ce rapport.");
           var text = lines.join("\n");
           var out = $("reportOut");
@@ -2991,11 +3090,142 @@
         });
       }
 
+      /* ---------- Multi-connecteurs : surveillance en direct ----------
+         Chaque connecteur est sondé depuis le navigateur : statut,
+         temps de réponse, dernière vérification. Les deux serveurs
+         Cloudflare sont lus via leur /api/health (JSON) ; les sites
+         externes (passerelle Fly.dev, GitHub Pages, NDAX, Google Flow,
+         MusicFX, Spotify) sont sondés en mode no-cors : seule leur
+         joignabilité est mesurable ainsi, jamais un état de compte.
+         PayPal est lu dans le /api/health du serveur principal — le
+         seul qui a les secrets ; le secours ne le portera jamais. */
+      var MC_DEFS = [
+        { id: "primary", name: "Serveur principal", host: "fame-server.thastevefame.workers.dev", note: "Cloudflare Workers — c'est lui qui porte PayPal et les fonctions admin." },
+        { id: "backup", name: "Serveur de secours", host: "fame-server-backup.thastevefame.workers.dev", note: "Copie du principal — prend le relais des appels publics si le principal tombe. Aucun secret PayPal / admin." },
+        { id: "gateway", name: "Passerelle Fame (Fly.dev)", host: "fame-gateway.fly.dev", note: "Passerelle historique, relais de la voix ÉCHO. Crédit gratuit Fly.io épuisé : arrêtée tant qu'aucun plan payant n'est activé — le serveur Cloudflare assure le reste." },
+        { id: "github", name: "GitHub Pages", host: "thefamecorporation.github.io", note: "Héberge les pages publiques des 6 applications." },
+        { id: "paypal", name: "PayPal (via le serveur)", host: "fame-server.thastevefame.workers.dev/api/health", note: "Configuré sur le serveur principal seulement — lu en direct dans son /api/health (paypal_configured). Jamais sur le secours." },
+        { id: "ndax", name: "NDAX", host: "www.ndax.io", note: "Joignabilité du site public seulement — aucune connexion de compte testée ici." },
+        { id: "flow", name: "Google Flow", host: "labs.google/fx/tools/flow", note: "Joignabilité du site public seulement — OMEGA prépare les prompts, la génération se fait dans ton compte Google." },
+        { id: "musicfx", name: "MusicFX — Google Flow Music", host: "flowmusic.app", note: "Joignabilité du site public seulement — même limite que Google Flow." },
+        { id: "spotify", name: "Spotify", host: "open.spotify.com", note: "Joignabilité du site public seulement — source d'analyse de la banque de sons, aucun compte testé ici." }
+      ];
+      var mcResults = {};
+      var mcRunning = false;
+      var mcStarted = false;
+
+      function mcProbeReach(url, timeoutMs) {
+        var s = Date.now();
+        var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 8000) : null;
+        return fetch(url, ctrl ? { mode: "no-cors", signal: ctrl.signal } : { mode: "no-cors" }).then(function () {
+          if (timer) clearTimeout(timer);
+          return { ok: true, ms: Date.now() - s, timeout: false };
+        }).catch(function (e) {
+          if (timer) clearTimeout(timer);
+          return { ok: false, ms: Date.now() - s, timeout: !!(e && e.name === "AbortError") };
+        });
+      }
+      function mcHealthDetail(data) {
+        if (!data) return "Aucune donnée de santé reçue";
+        var parts = [];
+        if (data.version) parts.push("fame-server v" + data.version);
+        parts.push("PayPal " + (data.paypal_configured ? "configuré" : "NON configuré"));
+        parts.push("admin " + (data.admin_configured ? "configuré" : "NON configuré"));
+        return parts.join(" · ");
+      }
+      function renderConnectors() {
+        var grid = $("mcGrid");
+        if (!grid) return;
+        var activeEl = $("mcActiveServer"), activeBadge = $("mcActiveBadge"), badge = $("mcBadge"), meta = $("mcMeta");
+        var p = mcResults.primary, b = mcResults.backup;
+        if (activeEl && activeBadge) {
+          if (p && !p.ok && b && !b.ok) {
+            activeEl.textContent = "Aucun — les deux serveurs Cloudflare sont injoignables";
+            activeBadge.className = "badge unavailable"; activeBadge.textContent = "Injoignable";
+          } else if (state.activeServer === "backup") {
+            activeEl.textContent = "Serveur de secours — fame-server-backup.thastevefame.workers.dev";
+            activeBadge.className = "badge live"; activeBadge.textContent = "Bascule active : secours";
+          } else {
+            activeEl.textContent = "Serveur principal — fame-server.thastevefame.workers.dev";
+            activeBadge.className = "badge " + (p ? "live" : "unknown"); activeBadge.textContent = p ? "Principal actif" : "…";
+          }
+        }
+        grid.innerHTML = "";
+        MC_DEFS.forEach(function (c) {
+          var r = mcResults[c.id];
+          var card = document.createElement("div");
+          card.className = "mc-conn";
+          var badgeCls = !r ? "unknown" : r.ok ? "live" : "unavailable";
+          var badgeTxt = !r ? "Non vérifié" : r.ok ? "Joignable" : "Injoignable";
+          card.innerHTML =
+            '<div class="ch"><span class="cname">' + esc(c.name) + '</span><span class="badge ' + badgeCls + '">' + badgeTxt + "</span></div>" +
+            '<div class="curl">' + esc(c.host) + "</div>" +
+            '<div class="cmeta"><span>Temps de réponse : <b>' + (r ? r.ms + " ms" : "—") + '</b></span><span>Dernière vérification : <b>' + (r ? esc(r.at.toLocaleTimeString("fr-FR")) : "—") + "</b></span></div>" +
+            (r && r.detail ? '<div class="cmeta"><span>' + esc(r.detail) + "</span></div>" : "") +
+            '<div class="cnote">' + esc(c.note) + "</div>";
+          grid.appendChild(card);
+        });
+        var checked = MC_DEFS.filter(function (c) { return mcResults[c.id]; });
+        var okCount = checked.filter(function (c) { return mcResults[c.id].ok; }).length;
+        if (badge && checked.length) {
+          badge.className = "badge " + (okCount === checked.length ? "live" : okCount === 0 ? "unavailable" : "unknown");
+          badge.textContent = okCount + " / " + checked.length + " connecteurs joignables";
+        }
+        if (meta && checked.length) {
+          var last = checked.map(function (c) { return mcResults[c.id].at.getTime(); }).sort(function (x, y) { return y - x; })[0];
+          meta.textContent = "Dernière vérification des connecteurs : " + new Date(last).toLocaleTimeString("fr-FR") + " — revérification automatique toutes les 60 s.";
+        }
+      }
+      function mcCheckAll() {
+        if (mcRunning) return Promise.resolve();
+        mcRunning = true;
+        var btn = $("mcRefreshBtn");
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Vérification des connecteurs…'; }
+        var jobs = [];
+        jobs.push(fetchTimed(GW + "/api/health", 8000).then(function (r) {
+          mcResults.primary = { ok: r.ok, ms: r.ms, at: new Date(), detail: r.ok ? mcHealthDetail(r.data) : (r.timeout ? "Délai dépassé (8 s)" : "Injoignable (HTTP " + r.status + ")") };
+          mcResults.paypal = r.ok
+            ? { ok: !!(r.data && r.data.paypal_configured), ms: r.ms, at: new Date(), detail: r.data ? "paypal_configured : " + (r.data.paypal_configured ? "oui" : "non") + " · admin_configured : " + (r.data.admin_configured ? "oui" : "non") + " — lus sur /api/health du serveur principal" : "Santé reçue sans détail PayPal" }
+            : { ok: false, ms: r.ms, at: new Date(), detail: "Non vérifiable : le serveur principal ne répond pas — et PayPal n'existe pas sur le serveur de secours" };
+        }));
+        jobs.push(fetchTimed(GW_BACKUP + "/api/health", 8000).then(function (r) {
+          mcResults.backup = { ok: r.ok, ms: r.ms, at: new Date(), detail: r.ok ? mcHealthDetail(r.data) : (r.timeout ? "Délai dépassé (8 s)" : "Injoignable (HTTP " + r.status + ")") };
+        }));
+        var reach = [
+          ["gateway", "https://fame-gateway.fly.dev/"],
+          ["github", "https://thefamecorporation.github.io/"],
+          ["ndax", "https://www.ndax.io/"],
+          ["flow", "https://labs.google/fx/tools/flow"],
+          ["musicfx", "https://flowmusic.app/"],
+          ["spotify", "https://open.spotify.com/"]
+        ];
+        reach.forEach(function (pair) {
+          jobs.push(mcProbeReach(pair[1], 8000).then(function (r) {
+            mcResults[pair[0]] = { ok: r.ok, ms: r.ms, at: new Date(), detail: r.ok ? "Site public joignable (joignabilité seulement, aucun compte testé)" : (r.timeout ? "Délai dépassé (8 s)" : "Site injoignable depuis ce navigateur") };
+          }));
+        });
+        return Promise.all(jobs).then(function () {
+          mcRunning = false;
+          if (btn) { btn.disabled = false; btn.textContent = "Vérifier les connecteurs"; }
+          renderConnectors();
+        });
+      }
+      function mcStart() {
+        renderConnectors();
+        if (mcStarted) return;
+        mcStarted = true;
+        mcCheckAll();
+        setInterval(function () { if (!document.hidden) mcCheckAll(); }, 60000);
+      }
+      var mcBtn = $("mcRefreshBtn");
+      if (mcBtn) mcBtn.addEventListener("click", function () { mcCheckAll(); });
+
       /* Démarrage différé : le centre de gestion ne se construit que
          lorsque sa section approche de l'écran. */
       if (typeof omegaLazy === "function") {
-        omegaLazy("manage", function () { manageReady = true; renderManage(); }, document.getElementById("sec-gestion"));
-      } else { manageReady = true; renderManage(); }
+        omegaLazy("manage", function () { manageReady = true; renderManage(); mcStart(); }, document.getElementById("sec-gestion"));
+      } else { manageReady = true; renderManage(); mcStart(); }
     </script>
 
     <script>
