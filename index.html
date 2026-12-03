@@ -355,6 +355,24 @@
       .lyrics-display.show { display: block; }
       .lyrics-display .ltitle { font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
 
+      /* --- Multi-pages simplifiées par application --- */
+      .app-nav{position:sticky;top:8px;z-index:20;display:flex;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:var(--shadow);margin-top:16px}
+      .app-nav button{appearance:none;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font:inherit;font-weight:700;font-size:.92rem;border-radius:999px;padding:9px 14px;cursor:pointer;min-height:42px}
+      .app-nav button[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+      .app-nav button small{display:block;font-weight:500;font-size:.72rem;opacity:.75}
+      .app-page{display:none;margin-top:18px}
+      .app-page.active{display:block}
+      .app-page .hero-simple{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:var(--shadow)}
+      .app-page .hero-simple h2{font-size:1.5rem;margin-bottom:6px}
+      .app-page .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+      .stepper{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+      @media(max-width:640px){.stepper{grid-template-columns:repeat(2,1fr)}}
+      .stepper div{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+      .stepper b{display:block;font-size:1.3rem;color:var(--accent)}
+      .stepper span{font-size:.85rem;font-weight:600}
+      body[data-app-page="omega"] .extra-section{display:none!important}
+      .simple-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+      @media(max-width:640px){.simple-grid{grid-template-columns:1fr}}
       footer { margin-top: 40px; color: var(--ink-2); font-size: .85rem; display: grid; gap: 4px; }
       footer a { color: var(--accent); }
       .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: sp 0.8s linear infinite; vertical-align: -2px; }
@@ -365,7 +383,7 @@
       }
     </style>
   </head>
-  <body>
+  <body data-app-page="omega">
     <noscript>
       <div style="max-width:1180px;margin:16px auto 0;padding:0 16px">
         <div style="border:1px solid #b96a00;border-radius:10px;padding:14px 16px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:.95rem;line-height:1.5">
@@ -389,6 +407,36 @@
       <!-- Bandeau marchés -->
       <div class="ticker" id="ticker" aria-label="Marchés en direct"></div>
       <p class="hint" id="tickerMeta" style="margin-top:6px"></p>
+
+      <!-- Navigation multi-pages simplifiée : 1 page = 1 application, l'essentiel seulement -->
+      <nav class="app-nav" aria-label="Pages des applications">
+        <button type="button" data-app-nav="omega" aria-current="page">Ω OMEGA AI<small>Créer une chanson</small></button>
+        <button type="button" data-app-nav="marketpulse">↗ MarketPulse<small>Marchés</small></button>
+        <button type="button" data-app-nav="relay">⇄ Relay<small>Messages</small></button>
+        <button type="button" data-app-nav="business">▦ Business Ultimum<small>Entreprise</small></button>
+        <button type="button" data-app-nav="bunkers">▣ Bunkers OS Zeta<small>Navigation</small></button>
+        <button type="button" data-app-nav="wb1">◆ WB1<small>Argent · PayPal</small></button>
+      </nav>
+
+      <!-- Pages simples des 5 autres applications (l'essentiel, sans superflu) -->
+      <div id="simple-pages">
+        <section class="app-page" id="page-marketpulse" aria-labelledby="sp-mp-h"><div class="hero-simple"><h2 id="sp-mp-h">↗ MarketPulse — les marchés, simplement</h2><p class="sub">Indices, or et devises en direct. C'est tout ce qu'il faut ici : les cours ci-dessus, mis à jour toutes les 60 s.</p><div class="actions"><button class="btn primary" type="button" onclick="document.getElementById('ticker').scrollIntoView({behavior:'smooth'})">Voir les cours en haut</button><a class="btn" href="https://thefamecorporation.github.io/marketpulse/" target="_blank" rel="noopener">Ouvrir MarketPulse</a></div><p class="honest"><b>Honnête :</b> aucun ordre réel n'est envoyé depuis cette page. La connexion NDAX par client (ordres oui, retraits non) est préparée, pas branchée en direct.</p></div></section>
+        <section class="app-page" id="page-relay" aria-labelledby="sp-r-h"><div class="hero-simple"><h2 id="sp-r-h">⇄ Relay — tes messages, au même endroit</h2><p class="sub">Le but : toutes tes boîtes au même endroit, résumés et réponses préparés par OMEGA.</p><div class="simple-grid"><article class="card"><h3>Ce que tu peux faire</h3><p class="detail">Demander un résumé ou un brouillon de réponse à OMEGA dans la page OMEGA AI.</p></article><article class="card"><h3>État</h3><p class="detail">Boîtes réelles pas encore branchées côté serveur — aucun message simulé.</p></article></div><div class="actions"><a class="btn primary" href="https://thefamecorporation.github.io/relay/" target="_blank" rel="noopener">Ouvrir Relay</a><button class="btn" type="button" data-goto-omega>Préparer dans OMEGA</button></div></div></section>
+        <section class="app-page" id="page-business" aria-labelledby="sp-b-h"><div class="hero-simple"><h2 id="sp-b-h">▦ Business Ultimum — ton entreprise</h2><p class="sub">Clients, projets, devis et factures (TPS / TVQ / TVA). L'essentiel pour gérer Fame Software et R3R Production.</p><div class="simple-grid"><article class="card"><h3>Ce que tu peux faire</h3><p class="detail">Suivre tes clients et projets, préparer devis et factures dans l'application dédiée.</p></article><article class="card"><h3>État</h3><p class="detail">Données par entreprise, séparées. Abonnements lus via le serveur quand il répond.</p></article></div><div class="actions"><a class="btn primary" href="https://thefamecorporation.github.io/business-ultimum/" target="_blank" rel="noopener">Ouvrir Business Ultimum</a><button class="btn" type="button" data-goto-omega>Demander à OMEGA</button></div></div></section>
+        <section class="app-page" id="page-bunkers" aria-labelledby="sp-bk-h"><div class="hero-simple"><h2 id="sp-bk-h">▣ Bunkers OS Zeta — naviguer en sécurité</h2><p class="sub">Navigateur sécurisé, recherche et réponse via OMEGA AI.</p><div class="simple-grid"><article class="card"><h3>Ce que tu peux faire</h3><p class="detail">Naviguer avec une session propre à toi, et poser tes questions à OMEGA.</p></article><article class="card"><h3>État</h3><p class="detail">Comptes et synchronisation restent à brancher côté serveur.</p></article></div><div class="actions"><a class="btn primary" href="https://thefamecorporation.github.io/bunkers-os-zeta/" target="_blank" rel="noopener">Ouvrir Bunkers OS Zeta</a><button class="btn" type="button" data-goto-omega>Poser une question</button></div></div></section>
+        <section class="app-page" id="page-wb1" aria-labelledby="sp-w-h"><div class="hero-simple"><h2 id="sp-w-h">◆ WB1 — ton argent via PayPal</h2><p class="sub">WB1 ne détient pas d'argent : tout passe par ton PayPal. Dépôts en attente jusqu'à confirmation dans PayPal.</p><div class="simple-grid"><article class="card"><h3>Ce que tu peux faire</h3><p class="detail">Voir ton solde PayPal et tes dépôts en attente dans l'application WB1.</p></article><article class="card"><h3>Limite honnête</h3><p class="detail">WB1 n'est pas une banque autorisée et n'accepte aucun dépôt direct sur cette page.</p></article></div><div class="actions"><a class="btn primary" href="https://thefamecorporation.github.io/wb1/" target="_blank" rel="noopener">Ouvrir WB1</a></div></div></section>
+      </div>
+      <div id="omega-main">
+      <section class="hero-simple" style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:var(--shadow);margin-top:18px" aria-labelledby="active-song-h">
+        <h2 id="active-song-h" style="font-size:1.4rem">🎤 Création de chant — active maintenant</h2>
+        <p class="sub" style="margin-top:6px">Utilisable dès l'ouverture, sans attendre : ta voix enregistrée + tes paroles + instrumental choisi automatiquement → mastering → MP3 téléchargeable.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+          <a class="btn primary" href="#sec-myvoice">1 · Enregistrer ma voix</a>
+          <a class="btn primary" href="#sec-songmaker">2-4 · Paroles → Créer → MP3</a>
+          <a class="btn" href="#sec-mymusic">Importer un instrumental</a>
+        </div>
+        <p class="hint" style="margin-top:8px">La voix reste la tienne : si tu chantes dans l'enregistrement, le chant est ton enregistrement posé sur l'instrumental.</p>
+      </section>
 
       <!-- État réel — avant les promesses -->
       <section aria-labelledby="realstate-h" style="margin-top:22px">
@@ -508,7 +556,7 @@
       </section>
 
       <!-- Études universitaires — niveau doctorat -->
-      <section aria-labelledby="studies-h">
+      <section aria-labelledby="studies-h" class="extra-section">
         <div class="sec-head">
           <h2 id="studies-h">Études universitaires mondiales — niveau doctorat</h2>
           <p class="sub">Chaque grande famille de disciplines universitaires, traitée au plus haut niveau académique. Clique sur un domaine pour poser directement ta question à ce niveau dans la console.</p>
@@ -527,7 +575,7 @@
       </section>
 
       <!-- Tous les métiers terrestres -->
-      <section aria-labelledby="jobs-h">
+      <section aria-labelledby="jobs-h" class="extra-section">
         <div class="sec-head">
           <h2 id="jobs-h">Tous les emplois terrestres</h2>
           <p class="sub">OMEGA AI assiste chaque profession — conseil métier, procédures, vocabulaire technique, calculs, documents et décisions du quotidien professionnel.</p>
@@ -631,6 +679,7 @@
             <p class="detail">Chante, rappe ou parle : ta prise est capturée telle quelle, avec ta vraie voix. Tu peux la réécouter tout de suite, la recommencer, ou la garder dans ta banque de voix pour l'utiliser dans une chanson.</p>
             <div class="form-row" style="align-items:center">
               <button class="btn primary" type="button" id="voiceRecBtn">● Enregistrer ma voix</button>
+              <label class="btn" for="voiceFileInput" style="cursor:pointer">Importer un fichier de voix</label><input class="visually-hidden" type="file" id="voiceFileInput" accept="audio/*" />
               <span class="rec-dot" id="voiceRecDot" aria-hidden="true"></span>
               <span class="hint" id="voiceRecStatus">Prêt. Appuie sur « Enregistrer » et autorise le micro.</span>
               <span class="mono" id="voiceRecTimer" style="font-size:.9rem;color:var(--ink-2)"></span>
@@ -674,19 +723,25 @@
       <!-- Créer une chanson complète — assemblage local : voix + instrumental + paroles -->
       <section aria-labelledby="songmaker-h" id="sec-songmaker">
         <div class="sec-head">
-          <h2 id="songmaker-h">Créer une chanson complète</h2>
-          <p class="sub">Choisis ta voix enregistrée, un instrumental et tes paroles : OMEGA AI assemble la chanson complète <b>dans ton navigateur</b> et la joue, paroles affichées.</p>
+          <h2 id="songmaker-h">Créer une chanson — parcours guidé <span class="badge live">Actif — utilisable dès l'ouverture</span></h2>
+          <p class="sub">Actif dès l'ouverture : enregistre ta voix (micro ou fichier), écris tes paroles, OMEGA crée le chant, le masterise et te donne le MP3. Un seul parcours, dans l'ordre.</p>
         </div>
-        <p class="honest" style="margin:0 0 12px"><b>Comment c'est fait, honnêtement :</b> la chanson est <b>assemblée dans ton navigateur, à partir de ce que tu fournis</b> — ta voix enregistrée au micro, un instrumental que tu as importé ou de la banque de sons, et des paroles (les tiennes, ou écrites par ORACLE). OMEGA AI écrit les paroles et <b>mélange voix et instrumental localement</b>, sur ton appareil. Elle <b>ne génère pas de nouvel instrumental audio</b> et <b>ne clone aucune voix</b> : ce que tu entends, c'est ta vraie voix posée sur l'instrumental choisi. Rien n'est envoyé à un serveur pour cet assemblage. La chanson assemblée peut être <b>téléchargée en MP3, encodé dans ton navigateur</b> — c'est l'export du mixage (ta voix + l'instrumental), pas un nouvel audio généré.</p>
+        <div class="stepper" aria-label="Étapes de création"><div><b>1</b><span>Enregistrer ta voix</span></div><div><b>2</b><span>Paroles + ambiance</span></div><div><b>3</b><span>Créer la chanson</span></div><div><b>4</b><span>Mastering → MP3</span></div></div>
+        <p class="honest" style="margin:0 0 12px"><b>Honnête :</b> la voix est <b>celle que tu as enregistrée</b> — si tu chantes, l'enregistrement chante ; OMEGA AI ne fait pas chanter une voix et ne clone rien. L'instrumental est <b>choisi automatiquement parmi ceux qui existent</b> (tes imports + banque de sons), selon tes artistes d'inspiration et l'ambiance. Le <b>mastering est un traitement de base dans ton navigateur</b> (normalisation, compression, limiteur) avant l'encodage MP3. Rien n'est envoyé à un serveur.</p>
         <div class="panel">
           <div class="form-row">
-            <div class="grow" style="flex:1 1 220px">
-              <label class="flabel" for="songVoiceSelect">1 · Ta voix (banque de voix)</label>
+            <div class="grow" style="flex:1 1 200px">
+              <label class="flabel" for="songVoiceSelect">1 · Ta voix enregistrée</label>
               <select id="songVoiceSelect"></select>
             </div>
+            <div class="grow" style="flex:1 1 200px">
+              <label class="flabel" for="songMood">2 · Ambiance</label>
+              <select id="songMood"><option value="energique">Énergique</option><option value="fete">Fête / entraînant</option><option value="calme">Calme</option><option value="melancolique">Mélancolique</option><option value="sombre">Sombre / intense</option></select>
+            </div>
             <div class="grow" style="flex:1 1 220px">
-              <label class="flabel" for="songInstSelect">2 · L'instrumental (Ma musique / banque de sons)</label>
+              <label class="flabel" for="songInstSelect">Instrumental — sélection automatique</label>
               <select id="songInstSelect"></select>
+              <p class="hint" id="autoInstHint" style="margin-top:6px">OMEGA choisira automatiquement le meilleur instrumental disponible.</p>
             </div>
           </div>
           <div style="margin-top:14px">
@@ -709,11 +764,11 @@
             </div>
           </div>
           <div class="form-row" style="margin-top:12px">
-            <button class="btn primary" type="button" id="songPlayBtn">▶ Jouer la chanson complète</button>
-            <button class="btn" type="button" id="songMp3Btn">Télécharger la chanson assemblée en MP3</button>
+            <button class="btn primary" type="button" id="songPlayBtn">▶ 3 · Créer et jouer la chanson</button>
+            <button class="btn primary" type="button" id="songMp3Btn">⬇ 4 · Masteriser et télécharger en MP3</button>
             <button class="btn" type="button" id="songStopBtn" disabled>■ Arrêter</button>
           </div>
-          <p class="hint" style="margin-top:8px">« Télécharger en MP3 » mélange ta voix et l'instrumental <b>dans ton navigateur</b> (aux volumes réglés ci-dessus) et encode le résultat en <b>MP3</b> sur ton appareil, sans envoi serveur. Ce MP3 est <b>l'export de la chanson assemblée</b> (ta voix + l'instrumental choisi), encodé dans le navigateur : OMEGA AI assemble et exporte — elle <b>ne génère pas de nouvel audio</b>.</p>
+          <p class="hint" style="margin-top:8px">Étape 4 : le mix voix + instrumental passe d'abord par le <b>mastering de base dans ton navigateur</b> — normalisation du volume, compression, limiteur anti-saturation — puis il est encodé en <b>MP3</b> et téléchargé. Aucun envoi serveur, aucun nouvel audio généré.</p>
           <div class="msg" id="songMsg" role="status"></div>
           <div class="out" id="songRecOut"></div>
           <div class="lyrics-display" id="songLyricsDisplay" aria-label="Paroles de la chanson en cours de lecture"><div class="ltitle">Paroles</div><div id="songLyricsText"></div></div>
@@ -746,7 +801,7 @@
       </section>
 
       <!-- Banque de données auto-actualisée -->
-      <section aria-labelledby="bank-h" id="sec-bank" data-deferred="bank">
+      <section class="extra-section" aria-labelledby="bank-h" id="sec-bank" data-deferred="bank">
         <div class="sec-head">
           <h2 id="bank-h">Banque de données OMEGA</h2>
           <p class="sub">Une taxonomie large — sciences, technologie, finance, santé, histoire, géographie, culture, sport, droit, éducation, environnement, espace — alimentée par les sources en direct disponibles et rafraîchie automatiquement toutes les 60 secondes.</p>
@@ -763,7 +818,7 @@
       </section>
 
       <!-- L'équipe des 5 assistantes -->
-      <section aria-labelledby="team-h" id="sec-team" data-deferred="team">
+      <section class="extra-section" aria-labelledby="team-h" id="sec-team" data-deferred="team">
         <div class="sec-head">
           <h2 id="team-h">L'équipe OMEGA</h2>
           <p class="sub">Cinq IA assistantes sous OMEGA AI, chacune avec son rôle et son statut en direct. « Utiliser » ouvre son module dans la console, plus bas.</p>
@@ -937,7 +992,7 @@
       </section>
 
       <!-- Toutes les IA disponibles -->
-      <section aria-labelledby="allai-h" id="sec-caps" data-deferred="caps">
+      <section class="extra-section" aria-labelledby="allai-h" id="sec-caps" data-deferred="caps">
         <div class="sec-head">
           <h2 id="allai-h">Toutes les IA disponibles</h2>
           <p class="sub">Chaque capacité de l'écosystème, son fournisseur, son endpoint et sa limite connue — état lu en direct sur <span class="mono">/api/omega/capabilities</span>.</p>
@@ -947,7 +1002,7 @@
       </section>
 
       <!-- Hub des 6 applications -->
-      <section aria-labelledby="hub-h" id="sec-hub" data-deferred="hub">
+      <section class="extra-section" aria-labelledby="hub-h" id="sec-hub" data-deferred="hub">
         <div class="sec-head">
           <h2 id="hub-h">Le hub Fame Software — les 6 applications sous gestion OMEGA</h2>
           <p class="sub">Vue rapide des six applications gérées par OMEGA AI (le pilotage complet est dans le « Centre de gestion » en haut de page). OMEGA connecte les six applications et prépare leur accueil de clients réels (voir la section « Prêt pour les clients réels » ci-dessous). Quand une donnée en direct existe, elle s'affiche sur la carte ; sinon, le statut le dit franchement — aucune donnée simulée n'est affichée à la place.</p>
@@ -956,7 +1011,7 @@
       </section>
 
       <!-- Clients réels — MarketPulse + les 6 applications -->
-      <section aria-labelledby="clients-h" id="sec-clients" data-deferred="clients">
+      <section class="extra-section" aria-labelledby="clients-h" id="sec-clients" data-deferred="clients">
         <div class="sec-head">
           <h2 id="clients-h">Prêt pour les clients réels</h2>
           <p class="sub">OMEGA AI est le centre de contrôle qui accueillera les futurs clients de tout l'écosystème — à commencer par les clients MarketPulse. Principe non négociable : <b>un client = un compte, des données cloisonnées, ses propres accès</b>. Aucun client ne voit les données d'un autre, et aucun solde du propriétaire n'est partagé ni affiché aux clients.</p>
@@ -1103,6 +1158,7 @@
         </div>
       </section>
 
+      </div><!-- /omega-main -->
       <footer>
         <p>Serveur : <a href="https://fame-server.thastevefame.workers.dev/api/omega/capabilities" target="_blank" rel="noopener">fame-server.thastevefame.workers.dev</a> — <span id="footerGw">état en cours de vérification…</span></p>
         <p>OMEGA AI supervise l’état des 6 applications — état lu en direct sur le serveur Cloudflare (/api/apps/status), affiché dans le centre de gestion. OMEGA AI — assistante professionnelle de niveau doctorat (toutes les disciplines universitaires mondiales), tous les métiers terrestres, studio créatif vidéos · images — <b>gère les 6 applications de Fame Software</b> depuis son centre de gestion en haut de page : OMEGA AI, MarketPulse, Relay, Business Ultimum, Bunkers OS et WB1 sont supervisées, routées et diagnostiquées ici, et l'accueil de clients réels se prépare pour les six — pour MarketPulse, chaque futur client connectera son propre compte NDAX (ordres oui, retraits non, aucune clé dans la page). Politique de l'écosystème : réel ou rien, aucune simulation.</p>
@@ -2718,18 +2774,20 @@
             oi.value = ""; oi.textContent = "Aucun instrumental — importe un morceau dans « Ma musique » ci-dessus";
             is.appendChild(oi);
           } else {
+            var oa=document.createElement("option"); oa.value="auto"; oa.textContent="✦ Automatique — OMEGA choisit selon artistes + ambiance"; is.appendChild(oa);
             myTracks.forEach(function (t, i) {
               var o = document.createElement("option");
               o.value = String(i); o.textContent = t.name + " (" + fmtDuration(t.duration) + ")";
               is.appendChild(o);
             });
-            if (iCur && is.querySelector('option[value="' + iCur + '"]')) is.value = iCur;
+            if (iCur && is.querySelector('option[value="' + iCur + '"]')) is.value = iCur; else is.value="auto";
+            if(typeof updateAutoHint==="function") updateAutoHint();
           }
         }
         var play = $("songPlayBtn");
-        if (play) play.disabled = !(myVoices.length && myTracks.length);
+        if (play) play.disabled = false;
         var mp3B = $("songMp3Btn");
-        if (mp3B) mp3B.disabled = !(myVoices.length && myTracks.length);
+        if (mp3B) mp3B.disabled = false;
         var vidB = $("vidRecBtn");
         if (vidB) vidB.disabled = !(myVoices.length && myTracks.length);
       }
@@ -2854,6 +2912,8 @@
           $("voicePreviewAudio").removeAttribute("src");
           $("voiceNameInput").value = "";
           $("voiceRecStatus").textContent = "Prise jetée. Prêt pour un nouvel enregistrement.";
+      var voiceFileInput=$("voiceFileInput");
+      if(voiceFileInput){ voiceFileInput.addEventListener("change",function(){ var f=voiceFileInput.files&&voiceFileInput.files[0]; if(!f) return; var entry={name:f.name,url:URL.createObjectURL(f),duration:null}; myVoices.push(entry); var pr=new Audio(); pr.preload="metadata"; pr.addEventListener("loadedmetadata",function(){entry.duration=pr.duration; renderMyVoices(); pr.src="";}); pr.src=entry.url; renderMyVoices(); showMsg($("myVoiceMsg"),"Voix importée et active : « "+f.name+" » est dans ta banque de voix, prête pour la création de chant ci-dessous.","ok"); var sm=$("sec-songmaker"); if(sm) sm.scrollIntoView({behavior:"smooth",block:"start"}); voiceFileInput.value=""; }); }
         });
       }
 
@@ -2882,9 +2942,8 @@
           if (a) { try { a.pause(); a.currentTime = 0; } catch (e) {} }
         });
         var play = $("songPlayBtn"), stop = $("songStopBtn"), mp3B = $("songMp3Btn"), vidB = $("vidRecBtn");
-        var ready = !!(myVoices.length && myTracks.length);
-        if (play) play.disabled = !ready;
-        if (mp3B) mp3B.disabled = !ready;
+        if (play) play.disabled = false;
+        if (mp3B) mp3B.disabled = false;
         if (vidB) vidB.disabled = !ready;
         if (stop) stop.disabled = true;
       }
@@ -2909,11 +2968,21 @@
           return true;
         } catch (e) { return false; }
       }
+      function autoPickInstrumental(){
+        if(!myTracks.length) return -1;
+        var mood=($("songMood")?$("songMood").value:"").toLowerCase();
+        var moodWords={energique:["energy","energique","beat","rap","hip","fort","power"],fete:["fete","party","dance","fun","ete"],calme:["calme","chill","soft","piano","doux"],melancolique:["melancolique","sad","triste","ballad"],sombre:["sombre","dark","intense","deep"]};
+        var words=(moodWords[mood]||[]).concat((typeof myArtists!=="undefined"?myArtists:[]).map(function(a){return a.toLowerCase();}));
+        var best=0,bestScore=-1;
+        myTracks.forEach(function(tr,i){var n=tr.name.toLowerCase();var s=0;words.forEach(function(w){if(w&&n.indexOf(w)!==-1)s+=3;}); if(tr.duration) s+=Math.min(2,tr.duration/60); if(s>bestScore){bestScore=s;best=i;}});
+        return best;
+      }
+      function updateAutoHint(){var h=$("autoInstHint"); if(!h) return; var i=autoPickInstrumental(); if(i>=0&&myTracks[i]) h.textContent="Choix automatique actuel : « "+myTracks[i].name+" » — selon tes artistes d'inspiration et l'ambiance choisie, parmi les instrumentaux existants."; else h.textContent="Importe un instrumental : OMEGA le choisira automatiquement.";}
       function selectedSong() {
         var vi = parseInt($("songVoiceSelect").value, 10);
-        var ii = parseInt($("songInstSelect").value, 10);
+        var raw=$("songInstSelect").value; var ii = raw==="auto" ? autoPickInstrumental() : parseInt(raw,10);
         if (isNaN(vi) || !myVoices[vi] || isNaN(ii) || !myTracks[ii]) return null;
-        return { voice: myVoices[vi], inst: myTracks[ii] };
+        return { voice: myVoices[vi], inst: myTracks[ii], auto: raw==="auto" };
       }
       function startSong() {
         var msg = $("songMsg");
@@ -2994,7 +3063,7 @@
         var btn = $("songMp3Btn");
         btn.disabled = true;
         btn.innerHTML = '<span class="spin"></span> Encodage MP3…';
-        showMsg(msg, "Mixage et encodage MP3 en cours dans ton navigateur — quelques secondes pour une chanson complète…", "info");
+        showMsg(msg, "Mastering (normalisation, compression, limiteur) puis encodage MP3 en cours dans ton navigateur — quelques secondes pour une chanson complète…", "info");
         function fetchBuf(url) {
           return fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (ab) { return songCtx.decodeAudioData(ab); });
         }
@@ -3002,12 +3071,22 @@
           var sr = 44100;
           var dur = Math.max(bufs[0].duration, bufs[1].duration);
           var off = new OfflineAudioContext(2, Math.ceil(dur * sr), sr);
+          // Mastering de base (navigateur) : compression -> limiteur -> normalisation
+          var comp = off.createDynamicsCompressor(); comp.threshold.value=-18; comp.knee.value=18; comp.ratio.value=4; comp.attack.value=0.01; comp.release.value=0.24;
+          var limiter = off.createDynamicsCompressor(); limiter.threshold.value=-1.5; limiter.knee.value=0; limiter.ratio.value=20; limiter.attack.value=0.002; limiter.release.value=0.18;
+          var master = off.createGain(); master.gain.value=0.95;
+          comp.connect(limiter); limiter.connect(master); master.connect(off.destination);
           [[bufs[0], $("songVoiceVol").value / 100], [bufs[1], $("songInstVol").value / 100]].forEach(function (pair) {
             var src = off.createBufferSource(); src.buffer = pair[0];
             var g = off.createGain(); g.gain.value = pair[1];
-            src.connect(g); g.connect(off.destination); src.start(0);
+            src.connect(g); g.connect(comp); src.start(0);
           });
-          return off.startRendering();
+          return off.startRendering().then(function(r){
+            // Normalisation : ramener le pic a 0.95 (-0.45 dBFS)
+            var peak=0; for(var ch=0;ch<r.numberOfChannels;ch++){var d=r.getChannelData(ch); for(var i=0;i<d.length;i++){var a=Math.abs(d[i]); if(a>peak)peak=a;}}
+            if(peak>0.01 && Math.abs(peak-0.95)>0.01){var k=0.95/peak; for(var ch2=0;ch2<r.numberOfChannels;ch2++){var d2=r.getChannelData(ch2); for(var j=0;j<d2.length;j++) d2[j]*=k;}}
+            return r;
+          });
         }).then(function (rendered) {
           var blob = encodeMp3(rendered);
           var url = URL.createObjectURL(blob);
@@ -3025,8 +3104,8 @@
         }).catch(function () {
           showMsg(msg, "L'encodage MP3 a échoué (fichier illisible ou format non décodable par ton navigateur). Essaie avec d'autres fichiers de ta banque.", "err");
         }).then(function () {
-          btn.disabled = !(myVoices.length && myTracks.length);
-          btn.textContent = "Télécharger la chanson assemblée en MP3";
+          btn.disabled = false;
+          btn.textContent = "⬇ 4 · Masteriser et télécharger en MP3";
         });
       }
       /* ---------- La vidéo de la chanson : assemblage local ----------
@@ -3293,8 +3372,24 @@
       }
       /* Les listes « Ma musique » évoluent sans recharger la page :
          on resynchronise les choix d'instrumental périodiquement. */
-      setInterval(refreshSongSelects, 1500);
+      setInterval(refreshSongSelects, 1500); setTimeout(function(){ var m=$("songMsg"); if(m&&!myVoices.length) showMsg(m,"Création de chant active : 1) enregistre ou importe ta voix ci-dessus, 2) importe un instrumental dans « Ma musique », 3) écris tes paroles ici, 4) Créer puis Masteriser → MP3.","info"); if(typeof updateAutoHint==="function") updateAutoHint(); },600);
+      var moodEl=$("songMood"); if(moodEl) moodEl.addEventListener("change",updateAutoHint);
       renderMyVoices();
+    </script>
+    <script>
+      "use strict";
+      function switchAppPage(id){
+        document.body.setAttribute("data-app-page",id);
+        document.querySelectorAll("[data-app-nav]").forEach(function(b){ if(b.getAttribute("data-app-nav")===id) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+        var omegaMain=document.getElementById("omega-main");
+        var isOmega=id==="omega";
+        if(omegaMain) omegaMain.style.display=isOmega?"":"none";
+        document.querySelectorAll(".app-page").forEach(function(s){ s.classList.toggle("active", s.id==="page-"+id); });
+        var ticker=document.getElementById("ticker"); if(ticker) ticker.style.display=(isOmega||id==="marketpulse")?"":"none";
+        window.scrollTo({top:0,behavior:"smooth"});
+      }
+      document.querySelectorAll("[data-app-nav]").forEach(function(b){ b.addEventListener("click",function(){ switchAppPage(b.getAttribute("data-app-nav")); }); });
+      document.querySelectorAll("[data-goto-omega]").forEach(function(b){ b.addEventListener("click",function(){ switchAppPage("omega"); }); });
     </script>
   </body>
 </html>
