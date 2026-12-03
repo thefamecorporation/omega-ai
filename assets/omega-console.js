@@ -394,7 +394,6 @@
         btn.disabled = true;
         btn.innerHTML = '<span class="spin"></span> Tests en cours…';
         var t0 = Date.now();
-        function timed(url) { return fetchTimed(url, 8000); }
         Promise.all([
           fetchTimedFailover("/api/health", 8000),
           fetchTimedFailover("/api/omega/capabilities", 8000),

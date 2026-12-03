@@ -355,7 +355,6 @@
           badge.className = "badge unknown"; badge.textContent = "Diagnostic en cours…";
           runDiagBtn.disabled = true;
           runDiagBtn.innerHTML = '<span class="spin"></span> Diagnostic en cours…';
-          function timed(url) { return fetchTimed(url, 8000); }
           Promise.all([fetchTimedFailover("/api/health", 8000), fetchTimedFailover("/api/omega/capabilities", 8000), fetchTimedFailover("/api/quotes", 8000), fetchTimedFailover("/api/apps/status", 8000)]).then(function (res) {
             var when = new Date().toLocaleTimeString("fr-FR");
             if (res[0].ok) { state.health = res[0].data; cacheHealth = { data: res[0].data, at: Date.now() }; }

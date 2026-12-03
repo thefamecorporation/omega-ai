@@ -1479,12 +1479,6 @@
           map.delete(firstKey);
         }
       }
-      function isCacheableResult(res) {
-        if (!res || !res.ok) return false;
-        if (res.data && typeof res.data.error === "string" && res.data.error.indexOf("invalid_") === 0) return false;
-        return true;
-      }
-
       var STATUS_FR = {
         live: "En direct",
         unavailable: "Indisponible",
@@ -1894,6 +1888,9 @@
           return { ok: false, ms: Date.now() - s, data: null, status: 0, timeout: !!(e && e.name === "AbortError") };
         });
       }
+      /* Raccourci partagé : fetch chronométré avec le délai standard de 8 s.
+         Définition unique, visible des modules différés (console et gestion). */
+      function timed(url) { return fetchTimed(url, 8000); }
       /* Version chronométrée de la bascule : essaie le serveur principal,
          puis le serveur de secours si le principal échoue. Utilisée par
          les tests VIGIE et le diagnostic du centre de gestion, pour les
