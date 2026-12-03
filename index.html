@@ -318,6 +318,53 @@
       .flow .node.omega { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
       .flow .arr { color: var(--ink-2); }
 
+      /* Détails de statut par carte (état, réponse, vérification, version) */
+      .app-status { display: grid; gap: 3px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: .85rem; }
+      .app-status .row { display: flex; justify-content: space-between; gap: 12px; }
+      .app-status .k { color: var(--ink-2); font-weight: 500; flex: none; }
+      .app-status .v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; text-align: right; word-break: break-word; }
+      .app-status .v.ok { color: var(--live); }
+      .app-status .v.ko { color: var(--off); }
+      .app-link { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .85rem; }
+      .app-link .lk { color: var(--ink-2); font-weight: 600; }
+
+      /* Diagnostic par application : fonctionne / en panne / action */
+      .diag-app { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--panel-2); display: grid; gap: 7px; font-size: .9rem; }
+      .diag-app .dh { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .diag-app .dh .name { font-weight: 700; }
+      .diag-app .dh .meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; color: var(--ink-2); }
+      .diag-app .dl { display: grid; gap: 4px; }
+      .diag-app .dl .row { display: flex; gap: 8px; align-items: flex-start; }
+      .diag-app .dl .k { font-weight: 700; flex: none; min-width: 148px; }
+      @media (max-width: 620px) { .diag-app .dl .k { min-width: 0; } .diag-app .dl .row { flex-direction: column; gap: 1px; } }
+      .diag-app .dl .ok { color: var(--live); }
+      .diag-app .dl .ko { color: var(--off); }
+      .diag-app .dl .act { color: var(--ink); }
+
+      /* Portée réelle de la supervision */
+      .scope-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      @media (max-width: 700px) { .scope-cols { grid-template-columns: 1fr; } }
+      .scope-cols h4 { margin: 0 0 8px; font-size: .95rem; }
+      .scope-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: .9rem; }
+      .scope-list li { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
+      .scope-list li span:first-child { color: var(--ink-2); }
+      .scope-list li span:first-child b { color: var(--ink); }
+
+      /* Blocs repliés : détails et options avancées, à découvrir */
+      details.fold > summary, details.foldbox > summary {
+        cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--ink-2);
+        display: flex; align-items: center; gap: 8px; list-style: none;
+      }
+      details.fold > summary::-webkit-details-marker, details.foldbox > summary::-webkit-details-marker { display: none; }
+      details.fold > summary::before, details.foldbox > summary::before { content: "▸"; color: var(--accent); font-weight: 700; }
+      details.fold[open] > summary::before, details.foldbox[open] > summary::before { content: "▾"; }
+      details.fold { border-top: 1px dashed var(--line); padding-top: 6px; }
+      details.foldbox {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        padding: 13px 16px; box-shadow: var(--shadow); margin-top: 12px;
+      }
+      details.foldbox > summary { font-size: .98rem; color: var(--ink); }
+
       /* Ma musique & artistes d'inspiration (données du client, navigateur seulement) */
       .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       .track-list { display: grid; gap: 8px; margin-top: 12px; }
@@ -403,7 +450,7 @@
         <div class="omega-mark" aria-hidden="true">Ω</div>
         <div class="grow">
           <h1 class="t1">OMEGA AI — centre de gestion des 6 applications Fame Software</h1>
-          <div class="t2">OMEGA AI supervise l’état des 6 applications — état réel lu en direct sur le serveur Cloudflare (<span class="mono">/api/apps/status</span>), affiché avec la date de vérification dans le centre de gestion ci-dessous. OMEGA AI <b>gère les 6 applications</b> depuis cette page : elle affiche leur état réel tel qu'il est vérifié — en direct seulement quand le serveur Cloudflare répond — route chaque demande vers la bonne application, lance le diagnostic global et coordonne les 5 assistantes (ORACLE, VISION, ÉCHO, PULSE, VIGIE). <b>Préparé pour les clients réels</b> : chaque client aura son propre compte, ses propres données cloisonnées et — pour MarketPulse — sa propre connexion NDAX. <b>Réel ou rien : aucune simulation, aucune démo</b> — un module n'est actif que s'il fonctionne pour vrai, sinon il est affiché indisponible. L'état réel du serveur Cloudflare est affiché juste ci-dessous, avant toute promesse.</div>
+          <div class="t2">OMEGA AI <b>gère les 6 applications</b> de Fame Software : état réel lu en direct sur le serveur Cloudflare, commandes routées vers la bonne application, diagnostic global. <b>Réel ou rien</b> — ce qui ne fonctionne pas pour vrai est affiché indisponible.</div>
         </div>
         <div class="item"><span class="dot" id="gwDot"></span><span>Serveur Cloudflare : <b id="gwState">vérification…</b></span></div>
         <div class="item mono" id="gwClock" style="font-size:.85rem;color:var(--ink-2)"></div>
@@ -448,27 +495,27 @@
       <section aria-labelledby="realstate-h" style="margin-top:22px">
         <div class="sec-head">
           <h2 id="realstate-h">État réel — d'abord les faits</h2>
-          <p class="sub">Avant les sections qui décrivent ce qu'OMEGA vise (niveau doctorat, tous les métiers, studio créatif), voici ce qui fonctionne <b>à cet instant</b>, lu en direct sur le serveur Cloudflare. Si elle ne répond pas, l'état affiché est « Injoignable » — jamais « En direct » par défaut.</p>
+          <p class="sub">Ce qui fonctionne <b>à cet instant</b>, lu en direct sur le serveur Cloudflare.</p>
         </div>
         <div class="statusbar" role="status">
           <div class="item"><span class="dot" id="realDot"></span><span>Serveur Cloudflare : <b id="realState">vérification…</b></span></div>
           <div class="grow"><p class="sub" id="realDetail">Vérification de l'état réel en cours…</p></div>
         </div>
-        <p class="honest"><b>Note d'honnêteté, avant les grands mots :</b> OMEGA AI ne détient aucun diplôme et n'est pas « la meilleure » par magie — c'est un cadrage de question envoyé à llama-3.3-70b (Workers AI) via le serveur Cloudflare. Le « niveau doctorat » est le niveau demandé au moteur, pas un titre détenu, et les réponses peuvent contenir des erreurs : vérifie ce qui compte, surtout en santé, en droit et en argent, et ne remplace jamais un professionnel réglementé quand la loi l'exige.</p>
+        <details class="foldbox"><summary>Note d'honnêteté</summary><p style="margin-top:8px">OMEGA AI ne détient aucun diplôme et n'est pas « la meilleure » par magie — c'est un cadrage de question envoyé à llama-3.3-70b (Workers AI) via le serveur Cloudflare. Le « niveau doctorat » est le niveau demandé au moteur, pas un titre détenu, et les réponses peuvent contenir des erreurs : vérifie ce qui compte, surtout en santé, en droit et en argent, et ne remplace jamais un professionnel réglementé quand la loi l'exige.</p></details>
       </section>
 
       <!-- Centre de gestion — OMEGA AI gère les 6 applications -->
       <section aria-labelledby="gestion-h" id="sec-gestion">
         <div class="sec-head">
           <h2 id="gestion-h">OMEGA AI gère les 6 applications</h2>
-          <p class="sub">C'est ici que tout se pilote. OMEGA AI supervise l’état des 6 applications — état réel lu en direct sur le serveur Cloudflare (/api/apps/status), avec la date de vérification affichée sur chaque carte. OMEGA AI supervise les six applications de Fame Software, reçoit tes ordres, les route vers la bonne application et rapporte l'état réel de chacune — en direct du serveur Cloudflare, sans donnée simulée.</p>
+          <p class="sub">État réel des 6 applications, lu en direct sur le serveur Cloudflare (<span class="mono">/api/apps/status</span>) — chaque carte affiche l'état, le temps de réponse, la dernière vérification et la version.</p>
         </div>
 
         <div class="manage-stats" id="manageStats" aria-label="Vue d'ensemble de la gestion"></div>
 
         <div class="dispatch">
           <h3>Centre de commande — donne un ordre à OMEGA</h3>
-          <p class="sub">Écris ce que tu veux faire. OMEGA détecte l'application concernée (ou choisis-la toi-même), prépare la demande dans le bon module et te dit où elle l'a envoyée.</p>
+          <p class="sub">Écris ce que tu veux faire : OMEGA route la demande vers la bonne application.</p>
           <form id="dispatchForm">
             <div class="form-row">
               <div style="flex:0 1 210px">
@@ -499,25 +546,54 @@
           <div class="p-head">
             <div>
               <h3>Supervision globale</h3>
-              <p class="sub">Un seul endroit pour vérifier les 6 applications d'un coup : serveur Cloudflare, capacités, marchés — puis le rapport de gestion horodaté, téléchargeable.</p>
+              <p class="sub">Un seul endroit pour vérifier les 6 applications d'un coup : « Vérifier maintenant » relance le contrôle des 6 applications à la demande (état relu en direct sur <span class="mono">/api/apps/status</span>), le diagnostic détaille pour chacune ce qui fonctionne, ce qui est en panne et l'action à faire, et le rapport de statut horodaté se télécharge.</p>
             </div>
             <span class="badge unknown" id="supervisionBadge">Non lancé</span>
           </div>
           <div class="form-row">
-            <button class="btn primary" type="button" id="runDiagnostic">Lancer le diagnostic des 6 applications</button>
-            <button class="btn" type="button" id="refreshAllBtn">Tout actualiser</button>
-            <button class="btn" type="button" id="reportBtn">Générer le rapport de gestion</button>
+            <button class="btn primary" type="button" id="refreshAllBtn">Vérifier maintenant</button>
+            <button class="btn" type="button" id="runDiagnostic">Lancer le diagnostic des 6 applications</button>
+            <button class="btn" type="button" id="reportBtn">Générer le rapport de statut</button>
           </div>
+          <p class="hint" id="verifyMeta" style="margin-top:8px">Aucune vérification manuelle lancée pour le moment — l'état des cartes se rafraîchit aussi automatiquement toutes les 60 s.</p>
           <div class="tests" id="diagOut"></div>
           <div class="msg" id="reportMsg" role="status"></div>
           <div class="out" id="reportOut"></div>
         </div>
 
-        <div class="sec-head" style="margin-top:22px">
-          <h3 style="font-size:1.1rem">Comment OMEGA coordonne les applications</h3>
-          <p class="sub">Les enchaînements que le centre de commande prépare pour toi, d'une application à l'autre, toujours via OMEGA au centre.</p>
+        <div class="panel" style="margin-top:12px" aria-labelledby="scope-h">
+          <div class="p-head">
+            <div>
+              <h3 id="scope-h">Ce qu'OMEGA supervise vraiment — et ce qu'elle ne peut pas créer</h3>
+              <p class="sub">OMEGA supervise la santé et la disponibilité des 6 applications et pose un diagnostic. Elle ne crée pas les connexions réelles qui n'existent pas encore côté serveur : elles restent affichées <b>indisponibles</b>, sans rien inventer.</p>
+            </div>
+          </div>
+          <div class="scope-cols">
+            <div>
+              <h4>OMEGA supervise, pour vrai</h4>
+              <ul class="scope-list">
+                <li><span><b>Santé du serveur</b> — Cloudflare (fame-server) joignable ou non, avec sa version</span><span class="badge live">Supervisé</span></li>
+                <li><span><b>Disponibilité</b> — page de chacune des 6 applications joignable, temps de réponse, dernière vérification (via <span class="mono">/api/apps/status</span>)</span><span class="badge live">Supervisé</span></li>
+                <li><span><b>Diagnostic</b> — pour chaque application : ce qui fonctionne, ce qui est en panne, l'action à faire</span><span class="badge live">Supervisé</span></li>
+                <li><span><b>Routage des commandes</b> — chaque ordre du centre de commande est préparé dans la bonne application</span><span class="badge live">Supervisé</span></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Connexions réelles manquantes — indisponibles</h4>
+              <ul class="scope-list">
+                <li><span><b>Relay</b> — messagerie réelle : aucune boîte branchée côté serveur</span><span class="badge unavailable">Indisponible</span></li>
+                <li><span><b>MarketPulse</b> — ordres NDAX réels : connexion par client préparée, pas branchée en direct</span><span class="badge unavailable">Indisponible</span></li>
+                <li><span><b>WB1</b> — banque : pas une banque autorisée, aucun dépôt accepté ici</span><span class="badge unavailable">Indisponible</span></li>
+                <li><span><b>Business Ultimum</b> — stockage serveur par entreprise : pas encore branché</span><span class="badge unavailable">Indisponible</span></li>
+                <li><span><b>Bunkers OS Zeta</b> — comptes clients et synchronisation : pas encore branchés</span><span class="badge unavailable">Indisponible</span></li>
+              </ul>
+            </div>
+          </div>
         </div>
-        <div class="grid c2">
+
+        <details class="foldbox">
+          <summary>Comment OMEGA coordonne les applications</summary>
+        <div class="grid c2" style="margin-top:12px">
           <article class="card">
             <h3>Marchés → analyse → décision</h3>
             <div class="flow"><span class="node">MarketPulse · PULSE</span><span class="arr">→</span><span class="node omega">OMEGA · ORACLE</span><span class="arr">→</span><span class="node">Business Ultimum</span></div>
@@ -539,17 +615,18 @@
             <p class="detail">Pour WB1 et MarketPulse, OMEGA applique les mêmes garde-fous : information claire, limites par client, ordres seulement chez NDAX (retraits interdits) et aucun dépôt réel tant que le cadre légal n'est pas en place.</p>
           </article>
         </div>
+        </details>
       </section>
 
       <!-- Note d'honnêteté — avant les titres « niveau doctorat » -->
-      <p class="honest" style="margin-top:34px"><b>Portée réelle, avant les titres « niveau doctorat » :</b> l'expertise passe par ORACLE (llama-3.3-70b (Workers AI)) en direct via le serveur Cloudflare — c'est le moteur qui répond, au niveau demandé. OMEGA AI cadre la question (discipline, niveau doctorat, métier), llama-3.3-70b (Workers AI) fournit la réponse. Aucun diplôme n'est délivré et aucune réponse ne remplace un professionnel réglementé (médecin, avocat, ingénieur signataire) quand la loi l'exige.</p>
+      <details class="foldbox" style="margin-top:34px"><summary>Portée réelle de l'expertise</summary><p style="margin-top:8px">L'expertise passe par ORACLE (llama-3.3-70b (Workers AI)) en direct via le serveur Cloudflare — c'est le moteur qui répond, au niveau demandé. OMEGA AI cadre la question (discipline, niveau doctorat, métier), llama-3.3-70b (Workers AI) fournit la réponse. Aucun diplôme n'est délivré et aucune réponse ne remplace un professionnel réglementé (médecin, avocat, ingénieur signataire) quand la loi l'exige.</p></details>
 
       <!-- Assistante professionnelle universelle -->
       <section aria-labelledby="pro-h">
         <div class="lead">
           <p class="lvl" style="font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:8px">Assistante professionnelle — niveau doctorat</p>
           <h2 id="pro-h">Toutes les études universitaires du monde. Tous les métiers de la Terre. Une seule assistante.</h2>
-          <p>OMEGA AI est positionnée comme <b>l'assistante professionnelle de référence</b> : elle répond avec la rigueur d'un <b>niveau doctorat</b> dans chaque discipline enseignée à l'université — des mathématiques à la médecine, du droit à l'astrophysique — et elle couvre <b>l'ensemble des emplois terrestres</b>, du chirurgien à l'artisan, de l'agriculteur au pilote de ligne. Pose ta question dans la console : ORACLE (llama-3.3-70b (Workers AI)) répond en direct en mode recherche.</p>
+          <p>OMEGA AI répond au <b>niveau doctorat</b> dans chaque discipline universitaire et couvre <b>tous les métiers terrestres</b>. Pose ta question dans la console : ORACLE (llama-3.3-70b (Workers AI)) répond en direct en mode recherche.</p>
           <div class="chips" aria-label="Domaines couverts">
             <span class="chip hot">Niveau doctorat</span>
             <span class="chip">Toutes universités du monde</span>
@@ -1282,7 +1359,7 @@
       </div><!-- /omega-main -->
       <footer>
         <p>Serveur : <a href="https://fame-server.thastevefame.workers.dev/api/omega/capabilities" target="_blank" rel="noopener">fame-server.thastevefame.workers.dev</a> — <span id="footerGw">état en cours de vérification…</span></p>
-        <p>OMEGA AI supervise l’état des 6 applications — état lu en direct sur le serveur Cloudflare (/api/apps/status), affiché dans le centre de gestion. OMEGA AI — assistante professionnelle de niveau doctorat (toutes les disciplines universitaires mondiales), tous les métiers terrestres, studio créatif vidéos · images — <b>gère les 6 applications de Fame Software</b> depuis son centre de gestion en haut de page : OMEGA AI, MarketPulse, Relay, Business Ultimum, Bunkers OS et WB1 sont supervisées, routées et diagnostiquées ici, et l'accueil de clients réels se prépare pour les six — pour MarketPulse, chaque futur client connectera son propre compte NDAX (ordres oui, retraits non, aucune clé dans la page). Politique de l'écosystème : réel ou rien, aucune simulation.</p>
+        <p>OMEGA AI <b>gère les 6 applications de Fame Software</b> depuis son centre de gestion en haut de page : supervisées, routées et diagnostiquées ici, état réel lu sur le serveur Cloudflare (<span class="mono">/api/apps/status</span>). Réel ou rien, aucune simulation.</p>
       </footer>
     </div>
 
@@ -2469,36 +2546,42 @@
           role: "Le cerveau de l'écosystème : questions, images, voix, vidéo locale, évaluations et supervision de tout le reste.",
           manages: ["Pilote les 5 assistantes : ORACLE, VISION, ÉCHO, PULSE, VIGIE", "Route chaque ordre du centre de commande vers la bonne application", "Supervise le serveur Cloudflare et affiche l'état réel, sans simulation"],
           data: "Capacités lues en direct sur /api/omega/capabilities",
+          link: { label: "Supervision du serveur", state: "live", detail: "Santé, capacités et état des 6 applications lus en direct sur le serveur Cloudflare" },
           statusKind: "gateway", tab: "ask", tabLabel: "Ouvrir la console",
           keywords: ["omega", "question", "explique", "rédige", "ecris", "écris", "analyse générale"] },
         { id: "marketpulse", slug: "marketpulse", glyph: "↗", name: "MarketPulse", tag: "Marchés & trading",
           role: "Le pouls des marchés : indices, devises et or en direct, et le parcours client NDAX (ordres oui, retraits non).",
           manages: ["Affiche les cours en direct via PULSE, rafraîchis toutes les 60 s", "Prépare l'analyse d'un instrument dans la console ORACLE", "Applique les garde-fous clients : limites par client, aucun retrait, interrupteur d'arrêt"],
           data: "S&P 500, NASDAQ, or, EUR/USD via /api/quotes",
+          link: { label: "Ordres NDAX réels", state: "unavailable", detail: "Connexion par client préparée (ordres oui, retraits non), pas branchée en direct — aucun ordre réel envoyé" },
           statusKind: "quotes", tab: "markets", tabLabel: "Voir les marchés",
           keywords: ["marketpulse", "market", "marché", "marche", "bourse", "trading", "ndax", "s&p", "nasdaq", "cours", "indice", "invest", "ordre", "btc", "bitcoin", "or ", "eur/usd"] },
         { id: "relay", slug: "relay", glyph: "⇄", name: "Relay", tag: "Messagerie unifiée",
           role: "Le relais de communication : toutes les boîtes du client au même endroit, chacune cloisonnée par propriétaire.",
           manages: ["Prépare résumés, brouillons et réponses via ORACLE dans la console", "Peut faire lire un message à voix haute par ÉCHO", "Supervise l'état de connexion : boîtes réelles à brancher côté serveur, aucun message simulé"],
           data: "Aucune boîte connectée côté serveur pour le moment — statut affiché tel quel",
+          link: { label: "Messagerie réelle", state: "unavailable", detail: "Aucune boîte branchée côté serveur — OMEGA prépare résumés et réponses dans la console, elle ne lit aucun message réel" },
           statusKind: "pending", tab: "ask", tabLabel: "Préparer dans la console",
           keywords: ["relay", "message", "messagerie", "courriel", "email", "mail", "boîte", "boite", "inbox", "réponds au", "reponds"] },
         { id: "business", slug: "business-ultimum", glyph: "▦", name: "Business Ultimum", tag: "Gestion d'entreprise",
           role: "La suite business : clients, projets, devis et factures (TPS / TVQ / TVA), données isolées par entreprise.",
           manages: ["Aide à préparer devis, factures et textes d'entreprise via ORACLE", "Structure l'accueil client : une entreprise = ses propres données", "Supervise ce qui reste à brancher : stockage serveur par entreprise, accès par rôle"],
           data: "Structure prête — stockage serveur par entreprise à brancher",
+          link: { label: "Stockage serveur par entreprise", state: "unavailable", detail: "Pas encore branché — OMEGA prépare devis et factures dans la console, rien n'est enregistré côté serveur" },
           statusKind: "pending", tab: "ask", tabLabel: "Préparer dans la console",
           keywords: ["business", "ultimum", "entreprise", "devis", "facture", "client", "projet", "tps", "tvq", "tva", "comptab"] },
         { id: "bunkers", slug: "bunkers-os-zeta", glyph: "▣", name: "Bunkers OS", tag: "Navigation sécurisée",
           role: "Le navigateur sécurisé de l'écosystème, pensé pour la recherche et la réponse automatique via OMEGA AI.",
           manages: ["Fournit le moteur de réponse : les questions de Bunkers passent par ORACLE", "Donne conseils de sécurité et de navigation via la console", "Supervise l'état réel : l'appel Questions fonctionne maintenant en direct via le nouveau serveur Cloudflare"],
           data: "Session propre à chaque client — comptes et synchronisation à brancher",
+          link: { label: "Comptes et synchronisation", state: "unavailable", detail: "Pas encore branchés côté serveur — les réponses passent par la console OMEGA AI" },
           statusKind: "pending", tab: "ask", tabLabel: "Préparer dans la console",
           keywords: ["bunkers", "bunker", "navigateur", "navigation", "sécurité", "securite", "browser", "recherche web"] },
         { id: "wb1", slug: "wb1", glyph: "◆", name: "WB1", tag: "Banque numérique — ambition",
           role: "L'objectif : la banque numérique la plus sécuritaire, à but non lucratif, qui redistribue le plus possible à ses clients.",
           manages: ["Informe et éduque sur les sujets d'argent via ORACLE, sans conseil financier personnalisé déguisé", "Supervise le statut honnête : prototype, pas une banque autorisée", "Bloque tout usage réel tant qu'il n'y a ni licence ni partenaire réglementé : aucun dépôt accepté ici"],
           data: "Aucun argent réel ne transite par cette page — cadre réglementaire requis avant tout client",
+          link: { label: "Banque et dépôts", state: "unavailable", detail: "WB1 n'est pas une banque autorisée : aucun dépôt accepté ici, l'argent passe par PayPal dans l'application WB1" },
           statusKind: "pending", tab: "ask", tabLabel: "Préparer dans la console",
           keywords: ["wb1", "banque", "bank", "dépôt", "depot", "compte bancaire", "épargne", "epargne", "redistribution"] }
       ];
@@ -2532,11 +2615,110 @@
         return { cls: "unknown", label: "État non encore lu sur le serveur — vérification en cours" };
       }
 
+      function serverVersion() {
+        if (state.health && state.health.version) return String(state.health.version);
+        if (state.appsStatus && state.appsStatus.server && state.appsStatus.server.version) return String(state.appsStatus.server.version);
+        return null;
+      }
+      /* Détails de statut affichés sur chaque carte : état en ligne /
+         hors ligne, temps de réponse, dernière vérification, version —
+         tous lus sur l'entrée /api/apps/status de l'application.
+         La version d'une application n'est publiée par le serveur que
+         si l'entrée la contient : sinon c'est écrit tel quel, jamais
+         inventé. */
+      function appStatusRows(app) {
+        var entry = appStatusEntry(app);
+        var rows = [];
+        if (entry) {
+          rows.push({ k: "État", v: entry.online ? "En ligne" : "Hors ligne", cls: entry.online ? "ok" : "ko" });
+          rows.push({ k: "Code HTTP", v: String(entry.status || (entry.online ? 200 : "—")) });
+          rows.push({ k: "Temps de réponse", v: entry.response_ms != null ? entry.response_ms + " ms" : "Non mesuré" });
+          rows.push({ k: "Dernière vérification", v: fmtDateTime(entry.checked_at || (state.appsStatus && state.appsStatus.checked_at)) });
+          rows.push({ k: "Version", v: entry.version ? String(entry.version) : "Non publiée par le serveur" });
+        } else if (app.statusKind === "gateway") {
+          rows.push({ k: "État", v: state.health ? "En ligne" : (state.lastAttempt ? "Hors ligne" : "Vérification…"), cls: state.health ? "ok" : (state.lastAttempt ? "ko" : "") });
+          rows.push({ k: "Temps de réponse", v: "Voir le diagnostic du serveur" });
+          rows.push({ k: "Dernière vérification", v: state.lastAttempt ? fmtDateTime(state.lastAttempt) : "Pas encore vérifiée" });
+          rows.push({ k: "Version", v: serverVersion() ? "Serveur fame-server v" + serverVersion() : "Non publiée par le serveur" });
+        } else if (app.statusKind === "quotes") {
+          var qok = hasDisplayableQuotes() && !state.quotesStale;
+          rows.push({ k: "État", v: qok ? "En ligne" : (state.quotes ? "Dernière valeur connue" : (state.lastAttempt ? "Hors ligne" : "Vérification…")), cls: qok ? "ok" : (state.lastAttempt && !state.quotes ? "ko" : "") });
+          rows.push({ k: "Temps de réponse", v: "Voir le diagnostic des marchés" });
+          rows.push({ k: "Dernière vérification", v: state.quotes ? fmtDateTime(state.quotes.fetchedAt) : (state.lastAttempt ? fmtDateTime(state.lastAttempt) : "Pas encore vérifiée") });
+          rows.push({ k: "Version", v: "Non publiée par le serveur" });
+        } else {
+          rows.push({ k: "État", v: "Non encore lu sur le serveur", cls: "" });
+          rows.push({ k: "Temps de réponse", v: "—" });
+          rows.push({ k: "Dernière vérification", v: "En attente de la lecture du serveur" });
+          rows.push({ k: "Version", v: "Non publiée par le serveur" });
+        }
+        return rows;
+      }
+      function shortBadge(app) {
+        var entry = appStatusEntry(app);
+        if (entry) return entry.online ? { cls: "live", label: "En ligne" } : { cls: "unavailable", label: "Hors ligne" };
+        var st = managedStatus(app);
+        if (st.cls === "live") return { cls: "live", label: "En ligne" };
+        if (st.cls === "unavailable") return { cls: "unavailable", label: "Hors ligne" };
+        return { cls: "unknown", label: "Vérification…" };
+      }
+      /* Diagnostic par application : ce qui fonctionne (état réel lu),
+         ce qui est en panne ou manquant (connexion réelle non branchée
+         ou page hors ligne), et l'action à faire. Rien n'est inventé :
+         les parties « manquant » sont les limites déjà affichées. */
+      function appDiag(app) {
+        var entry = appStatusEntry(app);
+        var works = [], broken = [], action = "";
+        if (entry) {
+          if (entry.online) works.push("Page de l'application joignable — HTTP " + (entry.status || 200) + (entry.response_ms != null ? ", " + entry.response_ms + " ms" : "") + ", vérifié le " + fmtDateTime(entry.checked_at));
+          else broken.push("Page de l'application hors ligne selon le serveur — vérifié le " + fmtDateTime(entry.checked_at) + (entry.error ? " (" + entry.error + ")" : ""));
+        } else {
+          broken.push("État de la page non lu sur /api/apps/status pendant ce contrôle");
+        }
+        if (app.id === "omega") {
+          var caps = state.capabilities ? Object.keys(state.capabilities) : [];
+          var liveCaps = caps.filter(function (k) { return capStatus(k) === "live"; });
+          if (caps.length) works.push("Capacités du serveur lues : " + liveCaps.length + " / " + caps.length + " en direct" + (liveCaps.length ? " (" + liveCaps.join(", ") + ")" : ""));
+          else broken.push("Capacités du serveur non lues pendant ce contrôle");
+          var downCaps = caps.filter(function (k) { return capStatus(k) !== "live"; });
+          if (downCaps.length) broken.push("Capacités non disponibles : " + downCaps.join(", "));
+          action = entry && !entry.online ? "Vérifier l'hébergement de la page OMEGA AI, puis relancer « Vérifier maintenant »." : (downCaps.length ? "Les capacités non disponibles dépendent du serveur Cloudflare : vérifier son état, puis relancer le diagnostic." : "Aucune action requise — supervision à poursuivre.");
+        } else if (app.id === "marketpulse") {
+          var nq = state.quotes && state.quotes.quotes ? state.quotes.quotes.length : 0;
+          if (nq && !state.quotesStale) works.push("Cours en direct : " + nq + " instruments reçus du serveur (relevé du " + fmtDateTime(state.quotes.fetchedAt) + ")");
+          else if (state.quotes) broken.push("Marchés non relus en direct — dernière valeur connue du " + fmtDateTime(state.quotes.fetchedAt) + " affichée, étiquetée comme telle");
+          else broken.push("Marchés injoignables pendant ce contrôle — aucun relevé reçu");
+          broken.push("Ordres NDAX réels : connexion par client non branchée en direct — aucun ordre réel ne peut être envoyé");
+          action = "Brancher la connexion NDAX par client côté serveur (ordres oui, retraits non) ; d'ici là, MarketPulse reste en lecture des cours seulement.";
+        } else if (app.id === "relay") {
+          works.push("Résumés et brouillons préparés par ORACLE dans la console OMEGA AI");
+          broken.push("Messagerie réelle : aucune boîte branchée côté serveur — aucun message réel lu ni envoyé");
+          action = "Brancher les boîtes de messagerie côté serveur ; d'ici là, Relay reste en préparation dans la console.";
+        } else if (app.id === "business") {
+          works.push("Devis et factures préparés par ORACLE dans la console OMEGA AI");
+          broken.push("Stockage serveur par entreprise non branché — aucune donnée d'entreprise enregistrée côté serveur");
+          action = "Brancher le stockage serveur par entreprise ; d'ici là, la préparation se fait dans la console et dans l'application.";
+        } else if (app.id === "bunkers") {
+          works.push("Recherche-réponse via la console OMEGA AI (ORACLE)");
+          broken.push("Comptes clients et synchronisation non branchés côté serveur");
+          action = "Brancher les comptes et la synchronisation côté serveur ; d'ici là, les réponses passent par la console OMEGA AI.";
+        } else if (app.id === "wb1") {
+          works.push("Information sur les dépôts via PayPal expliquée par ORACLE dans la console");
+          broken.push("Banque et dépôts : WB1 n'est pas une banque autorisée — aucun dépôt accepté ici, aucun argent ne transite par cette page");
+          action = "Aucune activation possible sans cadre réglementaire ni partenaire autorisé ; l'argent continue de passer par PayPal dans l'application WB1.";
+        }
+        if (entry && !entry.online && app.id !== "omega") action = "Vérifier l'hébergement de la page de " + app.name + ", puis relancer « Vérifier maintenant ». " + action;
+        return { works: works, broken: broken, action: action };
+      }
+
       /* Le centre de gestion est un module lourd : ses cartes ne sont
          construites que lorsque sa section est ouverte (enregistrement
          omegaLazy en fin de bloc). Tant qu'elle ne l'a pas été, les
          appels du cycle de 60 s sont simplement ignorés. */
       var manageReady = false;
+      /* État ouvert/fermé des « Détails » de chaque carte, conservé
+         d'un rafraîchissement à l'autre (cycle de 60 s). */
+      var manageOpenFolds = {};
       function renderManage() {
         if (!manageReady) return;
         var stats = $("manageStats");
@@ -2551,9 +2733,9 @@
             ? { v: (state.appsStatus.online_count != null ? state.appsStatus.online_count : liveApps) + " / " + (state.appsStatus.total || 6), l: "Applications en ligne selon le serveur (/api/apps/status) — vérifié le " + fmtDateTime(state.appsStatus.checked_at) + (state.appsStatusAt ? " · lu à " + state.appsStatusAt.toLocaleTimeString("fr-FR") : "") }
             : { v: "…", l: "État des applications : lecture en cours sur /api/apps/status" };
           var items = [
-            { v: "6", l: "Applications gérées par OMEGA AI — état réel de chacune lu en direct sur le serveur, affiché sur les cartes ci-dessous" },
+            { v: "6", l: "Applications gérées par OMEGA AI" },
             appsLine,
-            { v: state.health ? "En ligne" : (state.lastAttempt ? "Injoignable" : "…"), l: "Serveur Cloudflare" },
+            { v: state.health ? "En ligne" : (state.lastAttempt ? "Injoignable" : "…"), l: "Serveur Cloudflare" + (serverVersion() ? " — fame-server v" + serverVersion() : "") },
             { v: state.lastSuccess ? state.lastSuccess.toLocaleTimeString("fr-FR") : "—", l: "Dernière supervision réussie" + (totalCaps ? " · " + liveCaps + "/" + totalCaps + " capacités en direct" : "") }
           ];
           stats.innerHTML = "";
@@ -2570,24 +2752,36 @@
         if (!grid) return;
         grid.innerHTML = "";
         MANAGED_APPS.forEach(function (app) {
-          var st = managedStatus(app);
+          var badge = shortBadge(app);
           var card = document.createElement("article");
           card.className = "card";
           var list = app.manages.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("");
+          var rows = appStatusRows(app).map(function (r) {
+            return '<div class="row"><span class="k">' + esc(r.k) + '</span><span class="v' + (r.cls ? " " + r.cls : "") + '">' + esc(r.v) + "</span></div>";
+          }).join("");
+          var linkBadge = app.link.state === "live"
+            ? '<span class="badge live">Active</span>'
+            : '<span class="badge unavailable">Indisponible</span>';
           card.innerHTML =
             '<div class="top"><div style="display:flex;gap:10px;align-items:center"><div class="avatar" aria-hidden="true">' + esc(app.glyph) + "</div>" +
             '<div><h3>' + esc(app.name) + '</h3><p class="client-tag" style="color:var(--accent)">' + esc(app.tag) + "</p></div></div>" +
-            '<span class="badge ' + st.cls + '">' + esc(st.label) + "</span></div>" +
-            '<p class="role">' + esc(app.role) + "</p>" +
+            '<span class="badge ' + badge.cls + '">' + esc(badge.label) + "</span></div>" +
+            '<div class="app-status" aria-label="Statut réel de ' + esc(app.name) + '">' + rows + "</div>" +
+            '<p class="app-link"><span class="lk">' + esc(app.link.label) + " :</span>" + linkBadge + "</p>" +
             (app.bestNote ? '<p class="best-note"><b>Meilleure note reçue : ' + esc(app.bestNote) + "</b> — " + esc(app.bestNoteSource) + " (meilleure note individuelle, pas une moyenne)</p>" : "") +
-            '<div><p class="flabel" style="margin-bottom:5px">Ce qu\'OMEGA gère pour cette application</p><ul class="manage-list">' + list + "</ul></div>" +
-            '<p class="endpoint">' + esc(app.data) + "</p>" +
+            '<details class="fold" data-fold="' + esc(app.id) + '"' + (manageOpenFolds[app.id] ? " open" : "") + '><summary>Détails</summary>' +
+            '<p class="role" style="margin-top:8px">' + esc(app.role) + "</p>" +
+            '<p class="flabel" style="margin:10px 0 5px">Ce qu\'OMEGA gère pour cette application</p><ul class="manage-list">' + list + "</ul>" +
+            '<p class="endpoint" style="margin-top:8px">' + esc(app.data) + "</p>" +
+            '<p class="detail" style="margin-top:6px">' + esc(app.link.detail) + "</p></details>" +
             '<div class="foot">' +
               '<button class="btn small primary" type="button" data-manage-open>' + esc(app.tabLabel) + "</button>" +
               '<button class="btn small" type="button" data-manage-ask>Demander à OMEGA</button>' +
               '<a class="btn small" href="https://thefamecorporation.github.io/' + app.slug + '/" target="_blank" rel="noopener">Ouvrir l\'application</a>' +
               '<a class="btn small" href="https://github.com/thefamecorporation/' + app.slug + '" target="_blank" rel="noopener">Voir sur GitHub</a>' +
             "</div>";
+          var fold = card.querySelector("details.fold");
+          if (fold) fold.addEventListener("toggle", function () { manageOpenFolds[app.id] = fold.open; });
           card.querySelector("[data-manage-open]").addEventListener("click", function () {
             if (app.id === "marketpulse") { activateTab("markets", true); return; }
             if (app.id === "omega") { activateTab("ask", true); return; }
@@ -2666,6 +2860,29 @@
           '<span class="name">' + esc(name) + '</span><span class="res">' + esc(detail) + "</span>";
         return d;
       }
+      /* Bloc de diagnostic d'une application : ce qui fonctionne, ce
+         qui est en panne ou manquant, et l'action à faire — à partir
+         de l'état réel lu pendant ce contrôle (appDiag). */
+      function diagAppBlock(app) {
+        var d = appDiag(app);
+        var entry = appStatusEntry(app);
+        var online = entry ? !!entry.online : managedStatus(app).cls === "live";
+        var meta = entry
+          ? "HTTP " + (entry.status || 200) + (entry.response_ms != null ? " · " + entry.response_ms + " ms" : "") + " · vérifié le " + fmtDateTime(entry.checked_at)
+          : "État de la page non lu pendant ce contrôle";
+        var el = document.createElement("div");
+        el.className = "diag-app";
+        el.innerHTML =
+          '<div class="dh"><span class="name">' + esc(app.name) + "</span>" +
+          (online ? '<span class="badge live">En ligne</span>' : '<span class="badge unavailable">À vérifier</span>') +
+          '<span class="meta">' + esc(meta) + "</span></div>" +
+          '<div class="dl">' +
+          d.works.map(function (w) { return '<div class="row"><span class="k ok">Fonctionne</span><span>' + esc(w) + "</span></div>"; }).join("") +
+          d.broken.map(function (b) { return '<div class="row"><span class="k ko">En panne / manquant</span><span>' + esc(b) + "</span></div>"; }).join("") +
+          '<div class="row"><span class="k act">Action à faire</span><span>' + esc(d.action) + "</span></div>" +
+          "</div>";
+        return el;
+      }
       var runDiagBtn = $("runDiagnostic");
       if (runDiagBtn) {
         runDiagBtn.addEventListener("click", function () {
@@ -2685,23 +2902,9 @@
             if (res[3].ok && res[3].data) { state.appsStatus = res[3].data; state.appsStatusAt = new Date(); }
             state.lastAttempt = new Date();
             if (res[0].ok || res[1].ok || res[2].ok || res[3].ok) state.lastSuccess = state.lastAttempt;
-            out.appendChild(diagRow("Serveur Cloudflare", res[0].ok, res[0].ok ? "HTTP " + res[0].status + " · " + res[0].ms + " ms · " + when : (res[0].timeout ? "Délai dépassé (8 s) · " + when : "Injoignable · HTTP " + res[0].status + " · " + when)));
+            out.appendChild(diagRow("Serveur Cloudflare (fame-server" + (serverVersion() ? " v" + serverVersion() : "") + ")", res[0].ok, res[0].ok ? "HTTP " + res[0].status + " · " + res[0].ms + " ms · " + when : (res[0].timeout ? "Délai dépassé (8 s) · " + when : "Injoignable · HTTP " + res[0].status + " · " + when)));
             MANAGED_APPS.forEach(function (app) {
-              var st = managedStatus(app);
-              if (app.id === "omega") {
-                var nc = res[1].data && (res[1].data.capabilities || res[1].data) ? Object.keys(res[1].data.capabilities || res[1].data).length : 0;
-                out.appendChild(diagRow("OMEGA AI", res[1].ok && nc > 0, res[1].ok ? nc + " capacités lues · " + res[1].ms + " ms" : (res[1].timeout ? "Délai dépassé (8 s)" : "Capacités illisibles · HTTP " + res[1].status)));
-              } else if (app.id === "marketpulse") {
-                var nq = res[2].data && res[2].data.quotes ? res[2].data.quotes.length : 0;
-                out.appendChild(diagRow("MarketPulse", res[2].ok && nq > 0, res[2].ok ? nq + " instruments en direct · " + res[2].ms + " ms" : (res[2].timeout ? "Délai dépassé (8 s)" : "Marchés injoignables · HTTP " + res[2].status)));
-              } else {
-                var entry = appStatusEntry(app);
-                if (entry) {
-                  out.appendChild(diagRow(app.name, !!entry.online, entry.online ? "Page en ligne · HTTP " + (entry.status || 200) + (entry.response_ms != null ? " · " + entry.response_ms + " ms" : "") + " · vérifié le " + fmtDateTime(entry.checked_at) + " via /api/apps/status" : "Page hors ligne selon le serveur · vérifié le " + fmtDateTime(entry.checked_at) + " via /api/apps/status"));
-                } else {
-                  out.appendChild(diagRow(app.name, false, st.label + " — état non lu sur /api/apps/status pendant ce diagnostic"));
-                }
-              }
+              out.appendChild(diagAppBlock(app));
             });
             badge.className = "badge " + (res[0].ok ? "live" : "unavailable");
             badge.textContent = "Dernier diagnostic : " + when;
@@ -2715,8 +2918,26 @@
       if (refreshAllBtn) {
         refreshAllBtn.addEventListener("click", function () {
           if (typeof omegaEnsure === "function") omegaEnsure("manage");
+          var meta = $("verifyMeta");
           refreshAllBtn.disabled = true;
-          cycle(true).then(function () { renderManage(); refreshAllBtn.disabled = false; });
+          refreshAllBtn.innerHTML = '<span class="spin"></span> Vérification des 6 applications…';
+          if (meta) meta.textContent = "Vérification en cours : état des 6 applications relu en direct sur le serveur (/api/apps/status)…";
+          cycle(true).then(function () {
+            renderManage();
+            refreshAllBtn.disabled = false;
+            refreshAllBtn.textContent = "Vérifier maintenant";
+            var at = new Date();
+            if (meta) {
+              meta.textContent = state.appsStatus
+                ? "Dernière vérification manuelle : " + at.toLocaleTimeString("fr-FR") + " — " + (state.appsStatus.online_count != null ? state.appsStatus.online_count : "?") + " / " + (state.appsStatus.total || 6) + " applications en ligne selon le serveur (vérifié par le serveur le " + fmtDateTime(state.appsStatus.checked_at) + ")."
+                : "Dernière vérification manuelle : " + at.toLocaleTimeString("fr-FR") + " — le serveur n'a pas répondu, les cartes gardent la dernière lecture connue avec sa date.";
+            }
+            var badge = $("supervisionBadge");
+            if (badge) {
+              badge.className = "badge " + (state.appsStatus ? "live" : "unavailable");
+              badge.textContent = "Dernière vérification : " + at.toLocaleTimeString("fr-FR");
+            }
+          });
         });
       }
       var reportBtn = $("reportBtn");
@@ -2727,7 +2948,7 @@
           lines.push("RAPPORT DE GESTION OMEGA AI — Fame Software");
           lines.push("Généré le " + now.toLocaleString("fr-FR"));
           lines.push("");
-          lines.push("Serveur Cloudflare : " + (state.health ? "en ligne" : (state.lastAttempt ? "injoignable (dernière tentative " + state.lastAttempt.toLocaleTimeString("fr-FR") + ")" : "non vérifiée")));
+          lines.push("Serveur Cloudflare : " + (state.health ? "en ligne" : (state.lastAttempt ? "injoignable (dernière tentative " + state.lastAttempt.toLocaleTimeString("fr-FR") + ")" : "non vérifiée")) + (serverVersion() ? " — fame-server v" + serverVersion() : ""));
           lines.push("État des applications (/api/apps/status) : " + (state.appsStatus ? (state.appsStatus.online_count != null ? state.appsStatus.online_count : "?") + " / " + (state.appsStatus.total || 6) + " en ligne — vérifié par le serveur le " + fmtDateTime(state.appsStatus.checked_at) + (state.appsStatusAt ? ", lu à " + state.appsStatusAt.toLocaleTimeString("fr-FR") : "") : "non lu (serveur injoignable au moment du rapport)"));
           lines.push("Marchés : " + (state.quotes ? state.quotes.quotes.length + " instruments, relevé du " + fmtDateTime(state.quotes.fetchedAt) + (state.quotesStale ? " (dernière valeur connue — serveur Cloudflare injoignable au moment du rapport)" : "") : "aucun relevé reçu"));
           if (state.capabilities) {
@@ -2736,10 +2957,22 @@
             lines.push("Capacités : non lues (serveur Cloudflare injoignable au moment du rapport)");
           }
           lines.push("");
-          lines.push("LES 6 APPLICATIONS GÉRÉES PAR OMEGA AI");
+          lines.push("LES 6 APPLICATIONS GÉRÉES PAR OMEGA AI — STATUT ET DIAGNOSTIC");
           MANAGED_APPS.forEach(function (app, i) {
-            lines.push((i + 1) + ". " + app.name + " — " + app.tag + " : " + managedStatus(app).label + ". " + app.data + "." + (app.bestNote ? " Meilleure note reçue : " + app.bestNote + " (" + app.bestNoteSource + " ; meilleure note individuelle, pas une moyenne)." : ""));
+            lines.push("");
+            lines.push((i + 1) + ". " + app.name + " — " + app.tag);
+            appStatusRows(app).forEach(function (r) { lines.push("   " + r.k + " : " + r.v); });
+            lines.push("   " + app.link.label + " : " + (app.link.state === "live" ? "active" : "INDISPONIBLE") + " — " + app.link.detail);
+            var dg = appDiag(app);
+            dg.works.forEach(function (w) { lines.push("   Fonctionne : " + w); });
+            dg.broken.forEach(function (b) { lines.push("   En panne / manquant : " + b); });
+            lines.push("   Action à faire : " + dg.action);
+            if (app.bestNote) lines.push("   Meilleure note reçue : " + app.bestNote + " (" + app.bestNoteSource + " ; meilleure note individuelle, pas une moyenne).");
           });
+          lines.push("");
+          lines.push("PORTÉE DE LA SUPERVISION");
+          lines.push("OMEGA supervise : santé et version du serveur Cloudflare, disponibilité des 6 applications (en ligne / hors ligne, temps de réponse, dernière vérification), diagnostic par application et routage des commandes.");
+          lines.push("OMEGA ne peut pas créer les connexions réelles manquantes — elles restent indisponibles : messagerie Relay, ordres NDAX de MarketPulse, banque WB1, stockage serveur de Business Ultimum, comptes et synchronisation de Bunkers OS Zeta.");
           lines.push("");
           lines.push("Politique : réel ou rien — aucune simulation, aucun statut inventé dans ce rapport.");
           var text = lines.join("\n");
