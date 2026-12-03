@@ -318,6 +318,29 @@
       .flow .node.omega { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
       .flow .arr { color: var(--ink-2); }
 
+      /* Ma musique & artistes d'inspiration (données du client, navigateur seulement) */
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .track-list { display: grid; gap: 8px; margin-top: 12px; }
+      .track {
+        display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+        border: 1px solid var(--line); border-radius: 8px; padding: 10px 13px; background: var(--panel-2);
+      }
+      .track .tname { font-weight: 600; font-size: .92rem; word-break: break-word; flex: 1 1 170px; }
+      .track .tdur { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; color: var(--ink-2); white-space: nowrap; }
+      .track audio { flex: 1 1 230px; min-width: 190px; height: 40px; }
+      .artist-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+      .artist-chips:empty { display: none; }
+      .artist-chip {
+        display: inline-flex; align-items: center; gap: 7px; font-size: .88rem; font-weight: 600;
+        padding: 5px 6px 5px 12px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line);
+      }
+      .artist-chip button {
+        appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2);
+        width: 24px; height: 24px; min-height: 24px; border-radius: 50%; cursor: pointer; font-size: .85rem; line-height: 1;
+        display: grid; place-items: center; padding: 0;
+      }
+      .artist-chip button:hover { color: var(--off); border-color: var(--off); }
+
       footer { margin-top: 40px; color: var(--ink-2); font-size: .85rem; display: grid; gap: 4px; }
       footer a { color: var(--accent); }
       .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: sp 0.8s linear infinite; vertical-align: -2px; }
@@ -531,6 +554,53 @@
             <p class="detail">Animation de titre produite localement dans ton navigateur (canvas) et enregistrée en WebM téléchargeable. C'est une animation locale, pas une vidéo réelle générée par un serveur ou une IA vidéo.</p>
             <div class="foot"><button class="btn small primary" type="button" data-open-tab="video">Créer une vidéo</button></div>
           </article>
+        </div>
+      </section>
+
+      <!-- Ma musique & Mes artistes d'inspiration — imports du client, navigateur seulement -->
+      <section aria-labelledby="mymusic-h" id="sec-mymusic">
+        <div class="sec-head">
+          <h2 id="mymusic-h">Ta musique, tes inspirations</h2>
+          <p class="sub">Chaque client d'OMEGA AI peut créer à partir de <b>sa propre musique</b> et de <b>ses propres artistes</b> : importe tes fichiers audio, ajoute les artistes qui t'inspirent, et OMEGA les utilise comme références quand elle écrit des paroles pour toi dans la console.</p>
+        </div>
+        <p class="honest" style="margin:0 0 12px"><b>Où vont tes fichiers ? Nulle part.</b> Tes morceaux importés sont lus directement par ton navigateur : ils ne sont <b>jamais envoyés au serveur</b> (ni au serveur Cloudflare, ni ailleurs) et <b>rien n'est stocké côté serveur</b>. Ils restent en mémoire, dans cette page, le temps de ta session — si tu fermes ou recharges la page, il faudra les réimporter. Même chose pour tes artistes d'inspiration : ils restent dans cette page et ne sont transmis que si tu lances une création de paroles — ils font alors partie du texte de ta demande à ORACLE, comme n'importe quelle question posée dans la console.</p>
+        <div class="grid c2">
+          <article class="card">
+            <div class="top"><h3>Ma musique</h3><span class="badge local">Navigateur seulement</span></div>
+            <p class="detail">Importe tes propres fichiers audio depuis ton appareil (MP3, WAV, OGG, M4A… — selon ce que ton navigateur sait lire). Chaque morceau affiche son nom et sa durée, peut être écouté ici même, et rejoint ta <b>banque de sons personnelle</b> comme référence pour tes créations.</p>
+            <div class="foot">
+              <label class="btn primary" for="myMusicInput" style="cursor:pointer">Importer mes fichiers audio</label>
+              <input class="visually-hidden" type="file" id="myMusicInput" accept="audio/*" multiple />
+            </div>
+            <p class="hint" id="myTracksEmpty">Aucun morceau importé pour le moment — ta banque de sons personnelle est vide.</p>
+            <div class="track-list" id="myTrackList" aria-label="Morceaux importés"></div>
+          </article>
+          <article class="card">
+            <div class="top"><h3>Mes artistes d'inspiration</h3><span class="badge local">Navigateur seulement</span></div>
+            <p class="detail">Ajoute les artistes de ton choix (noms libres) : OMEGA AI les garde comme <b>références d'inspiration</b> et s'en inspire — avec tes morceaux importés — quand elle crée des paroles pour toi.</p>
+            <form id="myArtistForm">
+              <label class="flabel" for="myArtistInput">Nom d'un artiste</label>
+              <div class="form-row">
+                <div class="grow"><input type="text" id="myArtistInput" placeholder="Ex. : le nom d'un artiste qui t'inspire" maxlength="80" /></div>
+                <button class="btn primary" type="submit">Ajouter</button>
+              </div>
+            </form>
+            <p class="hint" id="myArtistsEmpty">Aucun artiste ajouté pour le moment.</p>
+            <div class="artist-chips" id="myArtistList" aria-label="Artistes d'inspiration ajoutés"></div>
+          </article>
+        </div>
+        <div class="panel" style="margin-top:12px">
+          <div class="p-head">
+            <div>
+              <h3>Créer à partir de tes références</h3>
+              <p class="sub" id="myBankSummary">Banque de sons personnelle : 0 morceau importé · 0 artiste d'inspiration.</p>
+            </div>
+          </div>
+          <p class="detail" style="color:var(--ink-2);font-size:.92rem">Ce bouton prépare, dans la console Questions, une demande de paroles à ORACLE qui nomme tes artistes d'inspiration et tes morceaux importés comme références. Il ne te reste qu'à préciser le thème, puis à envoyer.</p>
+          <div class="form-row" style="margin-top:12px">
+            <button class="btn primary" type="button" id="inspireLyricsBtn">Écrire des paroles inspirées de ma banque</button>
+          </div>
+          <div class="msg" id="myMusicMsg" role="status"></div>
         </div>
       </section>
 
@@ -868,6 +938,7 @@
           <div class="limit"><span class="ic">♪</span><p><b>Voix (ÉCHO) :</b> le texte à lire (200 caractères maximum) et le nom de la voix choisie partent vers le serveur Cloudflare, puis vers la <b>passerelle Fame</b>, qui assure la synthèse vocale. La passerelle est actuellement en panne : la voix est indisponible et aucun MP3 n'est produit.</p></div>
           <div class="limit"><span class="ic">↗</span><p><b>Marchés, santé et diagnostics :</b> simples lectures vers le serveur Cloudflare (requêtes GET) — aucun texte saisi par toi n'est transmis pour ces vérifications.</p></div>
           <div class="limit"><span class="ic">✓</span><p><b>Ce qui reste chez toi :</b> les derniers cours reçus sont gardés dans le cache local de ton navigateur (localStorage) pour pouvoir afficher la « dernière valeur connue » si le serveur Cloudflare tombe ; les images et voix générées restent en mémoire, le temps de la session seulement. Ces caches ne sont envoyés à personne, et tu peux les effacer en vidant les données du site dans ton navigateur.</p></div>
+          <div class="limit"><span class="ic">♪</span><p><b>Ta musique importée (« Ma musique ») :</b> tes fichiers audio sont lus par ton navigateur et gardés en mémoire dans cette page, le temps de ta session. Ils ne sont <b>jamais envoyés au serveur</b> et rien n'est stocké côté serveur. Tes artistes d'inspiration restent aussi dans cette page ; ils ne partent vers le serveur que si tu lances une création de paroles, comme partie du texte de ta demande à ORACLE.</p></div>
           <div class="limit"><span class="ic">!</span><p><b>Jamais de secrets ici :</b> ne colle aucune clé API, aucun mot de passe et aucune donnée bancaire dans cette page — aucun module n'en a besoin, et une page web ne peut pas les garder en sécurité.</p></div>
         </div>
       </section>
@@ -2298,6 +2369,159 @@
       }
 
       renderManage();
+    </script>
+
+    <script>
+      "use strict";
+      /* ---------- Ma musique & Mes artistes d'inspiration ----------
+         Tout reste dans le navigateur : les fichiers audio sont lus via
+         des URL d'objet locales (URL.createObjectURL), gardés en mémoire
+         le temps de la session seulement. Aucun envoi réseau, aucun
+         stockage serveur, aucun stockage local persistant. */
+      var myTracks = [];
+      var myArtists = [];
+
+      function fmtDuration(sec) {
+        if (!isFinite(sec) || sec == null) return "durée…";
+        var total = Math.round(sec);
+        var m = Math.floor(total / 60);
+        var s = total % 60;
+        return m + ":" + (s < 10 ? "0" : "") + s;
+      }
+      function updateMyBank() {
+        var sum = $("myBankSummary");
+        if (sum) {
+          sum.textContent = "Banque de sons personnelle : " + myTracks.length + (myTracks.length > 1 ? " morceaux importés" : " morceau importé") +
+            " · " + myArtists.length + (myArtists.length > 1 ? " artistes d'inspiration." : " artiste d'inspiration.");
+        }
+        var te = $("myTracksEmpty");
+        if (te) te.style.display = myTracks.length ? "none" : "";
+        var ae = $("myArtistsEmpty");
+        if (ae) ae.style.display = myArtists.length ? "none" : "";
+      }
+      function renderMyArtists() {
+        var box = $("myArtistList");
+        if (!box) return;
+        box.innerHTML = "";
+        myArtists.forEach(function (name, idx) {
+          var chip = document.createElement("span");
+          chip.className = "artist-chip";
+          var label = document.createElement("span");
+          label.textContent = name;
+          var rm = document.createElement("button");
+          rm.type = "button";
+          rm.textContent = "×";
+          rm.setAttribute("aria-label", "Retirer " + name);
+          rm.addEventListener("click", function () {
+            myArtists.splice(idx, 1);
+            renderMyArtists();
+            updateMyBank();
+          });
+          chip.appendChild(label);
+          chip.appendChild(rm);
+          box.appendChild(chip);
+        });
+        updateMyBank();
+      }
+      function addTrackRow(entry) {
+        var list = $("myTrackList");
+        if (!list) return;
+        var row = document.createElement("div");
+        row.className = "track";
+        var name = document.createElement("span");
+        name.className = "tname";
+        name.textContent = entry.name;
+        var dur = document.createElement("span");
+        dur.className = "tdur";
+        dur.textContent = fmtDuration(entry.duration);
+        entry.durEl = dur;
+        var audio = document.createElement("audio");
+        audio.controls = true;
+        audio.preload = "metadata";
+        audio.src = entry.url;
+        audio.setAttribute("aria-label", "Écouter " + entry.name);
+        var rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "btn small";
+        rm.textContent = "Retirer";
+        rm.addEventListener("click", function () {
+          var i = myTracks.indexOf(entry);
+          if (i !== -1) myTracks.splice(i, 1);
+          try { URL.revokeObjectURL(entry.url); } catch (e) {}
+          row.remove();
+          updateMyBank();
+        });
+        row.appendChild(name);
+        row.appendChild(dur);
+        row.appendChild(audio);
+        row.appendChild(rm);
+        list.appendChild(row);
+      }
+      var myMusicInput = $("myMusicInput");
+      if (myMusicInput) {
+        myMusicInput.addEventListener("change", function () {
+          var files = Array.prototype.slice.call(myMusicInput.files || []);
+          files.forEach(function (file) {
+            var entry = { name: file.name, url: URL.createObjectURL(file), duration: null, durEl: null };
+            myTracks.push(entry);
+            addTrackRow(entry);
+            var probe = new Audio();
+            probe.preload = "metadata";
+            probe.addEventListener("loadedmetadata", function () {
+              entry.duration = probe.duration;
+              if (entry.durEl) entry.durEl.textContent = fmtDuration(probe.duration);
+              probe.src = "";
+            });
+            probe.src = entry.url;
+          });
+          myMusicInput.value = "";
+          updateMyBank();
+          if (files.length) {
+            showMsg($("myMusicMsg"), files.length + (files.length > 1 ? " morceaux ajoutés" : " morceau ajouté") + " à ta banque de sons personnelle — lus dans ton navigateur, aucun envoi au serveur.", "ok");
+          }
+        });
+      }
+      var myArtistForm = $("myArtistForm");
+      if (myArtistForm) {
+        myArtistForm.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var input = $("myArtistInput");
+          var name = input.value.trim();
+          if (!name) return;
+          var exists = myArtists.some(function (a) { return a.toLowerCase() === name.toLowerCase(); });
+          if (!exists) {
+            myArtists.push(name);
+            renderMyArtists();
+            showMsg($("myMusicMsg"), "« " + name + " » ajouté à tes artistes d'inspiration — gardé dans ton navigateur.", "ok");
+          } else {
+            showMsg($("myMusicMsg"), "« " + name + " » est déjà dans tes artistes d'inspiration.", "info");
+          }
+          input.value = "";
+          input.focus();
+        });
+      }
+      var inspireBtn = $("inspireLyricsBtn");
+      if (inspireBtn) {
+        inspireBtn.addEventListener("click", function () {
+          var refs = [];
+          if (myArtists.length) refs.push("artistes d'inspiration : " + myArtists.join(", "));
+          if (myTracks.length) refs.push("morceaux de ma banque de sons personnelle : " + myTracks.map(function (t) { return t.name; }).join(", "));
+          var prompt;
+          if (refs.length) {
+            prompt = "Écris les paroles complètes d'une chanson originale en t'inspirant de mes références personnelles (" + refs.join(" ; ") + "). Thème de la chanson : ";
+          } else {
+            prompt = "Écris les paroles complètes d'une chanson originale sur : ";
+            showMsg($("myMusicMsg"), "Ta banque est encore vide : importe des morceaux ou ajoute des artistes ci-dessus, et ils seront nommés comme références dans la demande. En attendant, une demande de paroles simple est préparée dans la console.", "info");
+          }
+          activateTab("ask", true);
+          var input = $("askInput");
+          if (input) { input.value = prompt; input.focus(); }
+          if (refs.length) {
+            showMsg($("myMusicMsg"), "Demande préparée dans la console Questions, avec tes " + (myArtists.length ? myArtists.length + " artiste(s)" : "") + (myArtists.length && myTracks.length ? " et " : "") + (myTracks.length ? myTracks.length + " morceau(x)" : "") + " comme références d'inspiration. Précise le thème, puis envoie à OMEGA.", "ok");
+          }
+        });
+      }
+      updateMyBank();
     </script>
   </body>
 </html>
