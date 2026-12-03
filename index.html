@@ -434,6 +434,7 @@
           <a class="btn primary" href="#sec-myvoice">1 · Enregistrer ma voix</a>
           <a class="btn primary" href="#sec-songmaker">2-4 · Paroles → Créer → MP3</a>
           <a class="btn" href="#sec-mymusic">Importer un instrumental</a>
+          <a class="btn" href="#sec-google">Créer avec Google (MusicFX · Flow)</a>
         </div>
         <p class="hint" style="margin-top:8px">La voix reste la tienne : si tu chantes dans l'enregistrement, le chant est ton enregistrement posé sur l'instrumental.</p>
       </section>
@@ -781,13 +782,16 @@
             </div>
             <span class="badge local">Navigateur seulement</span>
           </div>
-          <p class="detail" style="color:var(--ink-2);font-size:.92rem"><b>Honnêtement :</b> la vidéo est <b>assemblée dans ton navigateur</b> à partir d'images, de paroles et d'audio que tu fournis — OMEGA AI <b>ne génère pas de séquences vidéo</b> (aucun plan filmé, aucune animation IA). Le fichier exporté dépend de ton navigateur : <b>MP4 sur Safari, WebM sur Chrome/Android</b> — le format réellement produit est indiqué avec le fichier. Le script vidéo est un texte écrit par ORACLE : utilise-le comme guide, importe les images de tes scènes dans l'ordre du script, puis lance l'assemblage — la vidéo dure le temps de la chanson et s'arrête avec elle (ou quand tu l'arrêtes).</p>
+          <p class="detail" style="color:var(--ink-2);font-size:.92rem"><b>Honnêtement :</b> la vidéo est <b>assemblée dans ton navigateur</b> à partir d'images ou de clips vidéo, de paroles et d'audio que tu fournis — OMEGA AI <b>ne génère pas de séquences vidéo</b> (aucun plan filmé, aucune animation IA). Le fichier exporté dépend de ton navigateur : <b>MP4 sur Safari, WebM sur Chrome/Android</b> — le format réellement produit est indiqué avec le fichier. Le script vidéo est un texte écrit par ORACLE : utilise-le comme guide, importe les images ou les clips de tes scènes dans l'ordre du script, puis lance l'assemblage — la vidéo dure le temps de la chanson et s'arrête avec elle (ou quand tu l'arrêtes). Les clips générés dans Google Flow (voir la section « Créer avec Google » ci-dessous) s'importent ici et deviennent les visuels des scènes.</p>
           <div class="form-row" style="margin-top:12px">
             <button class="btn" type="button" id="vidScriptBtn">Rédiger le script vidéo complet avec ORACLE</button>
             <label class="btn primary" for="vidImgInput" style="cursor:pointer">Importer les images des scènes</label>
             <input class="visually-hidden" type="file" id="vidImgInput" accept="image/*" multiple />
+            <label class="btn" for="vidClipInput" style="cursor:pointer">Importer les clips vidéo (Flow)</label>
+            <input class="visually-hidden" type="file" id="vidClipInput" accept="video/*" multiple />
           </div>
           <p class="hint" id="vidImgSummary" style="margin-top:8px">Aucune image de scène importée — sans image, la vidéo utilise un fond simple avec les paroles affichées.</p>
+          <p class="hint" id="vidClipSummary" style="margin-top:4px">Aucun clip vidéo importé — les clips rapportés de Google Flow deviennent les visuels des scènes, à la place des images.</p>
           <div class="out">
             <canvas class="vcanvas" id="vidCanvas" width="960" height="540"></canvas>
           </div>
@@ -797,6 +801,112 @@
           </div>
           <div class="msg" id="vidMsg" role="status"></div>
           <div class="out" id="vidOut"></div>
+        </div>
+      </section>
+
+      <!-- Créer avec Google — MusicFX & Flow : OMEGA prépare les prompts, la génération se fait chez Google, l'assemblage reste local -->
+      <section aria-labelledby="google-h" id="sec-google">
+        <div class="sec-head">
+          <h2 id="google-h">Créer avec Google — MusicFX &amp; Flow</h2>
+          <p class="sub">OMEGA AI prépare les prompts, tu génères dans les outils Google, tu rapportes les fichiers — et OMEGA assemble la chanson et la vidéo ici, localement, comme pour le reste : MP3 téléchargeable pour la chanson, vidéo téléchargeable pour le clip.</p>
+        </div>
+        <p class="honest" style="margin:0 0 12px"><b>Honnêtement, avant de commencer :</b> MusicFX et Flow sont des <b>outils Google externes</b> — OMEGA AI <b>ne les pilote pas directement</b> : elle prépare les prompts et réassemble ce que tu rapportes, rien de plus. Il te faut un <b>compte Google</b> pour les utiliser. <b>MusicFX</b> génère des instrumentaux seulement : <b>pas de voix</b> et <b>pas de style d'artiste précis</b> — l'inspiration reste une ambiance générale — et ses morceaux durent <b>30 à 70 secondes</b>. <b>Flow</b> fonctionne <b>par crédits</b> : l'offre gratuite est limitée, et un usage sérieux passe par des abonnements payants. Les fichiers que tu rapportes restent dans ton navigateur, comme tout le reste ici.</p>
+        <ol class="steps">
+          <li><div><b>OMEGA prépare les prompts</b> — un prompt d'instrumental pour MusicFX et des prompts vidéo pour Flow, rédigés ci-dessous à partir de tes choix et de tes paroles.</div></li>
+          <li><div><b>Tu génères chez Google</b> — colle le prompt dans MusicFX (instrumental) ou dans Flow (clips vidéo), génère, puis télécharge les fichiers sur ton appareil.</div></li>
+          <li><div><b>Tu importes les fichiers ici</b> — l'audio dans « Ma musique », les clips dans le panneau vidéo de « Créer une chanson complète ».</div></li>
+          <li><div><b>OMEGA assemble et exporte</b> — la chanson est mixée et masterisée dans ton navigateur puis téléchargée en MP3 ; la vidéo est assemblée avec tes clips et exportée en fichier téléchargeable.</div></li>
+        </ol>
+        <div class="grid c2" style="margin-top:12px">
+          <article class="card">
+            <div class="top"><h3>MusicFX — le prompt d'instrumental</h3><span class="badge manual">Outil Google externe</span></div>
+            <p class="detail">Décris l'instrumental voulu : OMEGA rédige le prompt à coller dans MusicFX — ambiance, tempo, instruments et style inspiré de tes artistes d'inspiration. Le prompt est rédigé en anglais : c'est la langue que MusicFX comprend le mieux.</p>
+            <div>
+              <label class="flabel" for="gMood">Ambiance</label>
+              <select id="gMood"><option value="energique">Énergique</option><option value="fete">Fête / entraînant</option><option value="calme">Calme</option><option value="melancolique">Mélancolique</option><option value="sombre">Sombre / intense</option></select>
+            </div>
+            <div>
+              <label class="flabel" for="gTempo">Tempo (BPM)</label>
+              <input type="text" id="gTempo" inputmode="numeric" placeholder="Ex. : 92" maxlength="4" />
+            </div>
+            <div>
+              <label class="flabel" for="gInst">Instruments</label>
+              <input type="text" id="gInst" placeholder="Ex. : basse profonde, piano, batterie boom bap, cuivres" maxlength="160" />
+            </div>
+            <div>
+              <label class="flabel" for="gStyle">Style inspiré de (tes artistes d'inspiration)</label>
+              <input type="text" id="gStyle" placeholder="Vide = tes artistes d'inspiration ajoutés plus haut sont utilisés" maxlength="160" />
+              <p class="hint" id="gStyleHint" style="margin-top:6px">Si le champ est vide, OMEGA utilise les artistes ajoutés dans « Mes artistes d'inspiration » (section « Ta musique, tes inspirations »).</p>
+            </div>
+            <div class="foot">
+              <button class="btn primary" type="button" id="gMusicPromptBtn">Rédiger le prompt MusicFX</button>
+              <a class="btn" href="https://labs.google/fx/tools/music-fx" target="_blank" rel="noopener">Ouvrir MusicFX</a>
+            </div>
+            <div>
+              <label class="flabel" for="gMusicPrompt">Prompt à coller dans MusicFX</label>
+              <textarea id="gMusicPrompt" rows="4" readonly placeholder="Ton prompt MusicFX apparaîtra ici."></textarea>
+              <div class="form-row" style="margin-top:8px">
+                <button class="btn small" type="button" id="gMusicCopyBtn">Copier le prompt</button>
+                <button class="btn small" type="button" id="gMusicOracleBtn">Demander une variante à ORACLE</button>
+              </div>
+            </div>
+            <div class="msg" id="gMusicMsg" role="status"></div>
+          </article>
+          <article class="card">
+            <div class="top"><h3>Flow — le prompt vidéo</h3><span class="badge manual">Outil Google externe</span></div>
+            <p class="detail">À partir de tes paroles ou de ton script, OMEGA rédige les prompts Flow : un clip par scène, avec le type de plan, le cadrage et le visuel de chaque scène. Les prompts sont rédigés en anglais : c'est la langue que Flow comprend le mieux.</p>
+            <div>
+              <label class="flabel" for="gFlowSource">Paroles ou script</label>
+              <textarea id="gFlowSource" rows="5" placeholder="Colle les paroles de ta chanson ou ton script vidéo…"></textarea>
+              <div class="form-row" style="margin-top:8px">
+                <button class="btn small" type="button" id="gFlowUseLyricsBtn">Utiliser les paroles de la chanson</button>
+              </div>
+            </div>
+            <div>
+              <label class="flabel" for="gFlowStyle">Style visuel (optionnel)</label>
+              <input type="text" id="gFlowStyle" placeholder="Ex. : clip hip-hop nocturne, néons, rues de la ville, tons chauds" maxlength="160" />
+            </div>
+            <div class="foot">
+              <button class="btn primary" type="button" id="gFlowPromptBtn">Rédiger les prompts Flow</button>
+              <a class="btn" href="https://labs.google/fx/tools/flow" target="_blank" rel="noopener">Ouvrir Flow</a>
+            </div>
+            <div>
+              <label class="flabel" for="gFlowPrompt">Prompts à coller dans Flow (un par scène)</label>
+              <textarea id="gFlowPrompt" rows="6" readonly placeholder="Tes prompts Flow apparaîtront ici, scène par scène."></textarea>
+              <div class="form-row" style="margin-top:8px">
+                <button class="btn small" type="button" id="gFlowCopyBtn">Copier les prompts</button>
+                <button class="btn small" type="button" id="gFlowOracleBtn">Demander une variante à ORACLE</button>
+              </div>
+            </div>
+            <div class="msg" id="gFlowMsg" role="status"></div>
+          </article>
+        </div>
+        <div class="panel" style="margin-top:12px">
+          <div class="p-head">
+            <div>
+              <h3>Ramène tes fichiers — OMEGA assemble</h3>
+              <p class="sub">Une fois tes fichiers téléchargés depuis les outils Google, tout se finit ici, localement, comme aujourd'hui : aucun envoi serveur.</p>
+            </div>
+            <span class="badge local">Assemblage local</span>
+          </div>
+          <div class="grid c2">
+            <div>
+              <h3 style="margin-bottom:6px">L'instrumental MusicFX → la chanson en MP3</h3>
+              <p class="detail" style="color:var(--ink-2);font-size:.92rem">Importe le fichier audio rapporté de MusicFX : il rejoint « Ma musique » et devient un instrumental sélectionnable dans « Créer une chanson complète » — mix avec ta voix, mastering, export MP3.</p>
+              <div class="form-row" style="margin-top:10px">
+                <button class="btn primary" type="button" id="gImportAudioBtn">Importer l'audio dans « Ma musique »</button>
+                <a class="btn" href="#sec-songmaker">Aller à la création de chanson</a>
+              </div>
+            </div>
+            <div>
+              <h3 style="margin-bottom:6px">Les clips Flow → la vidéo de la chanson</h3>
+              <p class="detail" style="color:var(--ink-2);font-size:.92rem">Importe les clips rapportés de Flow dans le panneau vidéo de « Créer une chanson complète » : ils deviennent les visuels des scènes, les paroles s'affichent par-dessus et la chanson joue en fond — puis la vidéo s'exporte en fichier téléchargeable (MP4 sur Safari, WebM sur Chrome/Android).</p>
+              <div class="form-row" style="margin-top:10px">
+                <a class="btn primary" href="#sec-songmaker">Aller au panneau vidéo</a>
+              </div>
+            </div>
+          </div>
+          <div class="msg" id="gImportMsg" role="status"></div>
         </div>
       </section>
 
@@ -3119,6 +3229,7 @@
          aucune séquence vidéo — elle assemble images, paroles et
          audio fournis par le client. */
       var vidImages = []; /* { url, img, name } */
+      var vidClips = []; /* { url, video, name } — clips importés (ex. Google Flow), dessinés comme visuels de scènes */
       var vidState = { active: false, raf: null, recorder: null, chunks: [], mime: "", startedAt: 0, sceneDur: 5, lines: [], audios: null };
       function vidLines() {
         return $("songLyrics").value.split("\n").map(function (s) { return s.trim(); }).filter(function (s) { return s.length; });
@@ -3133,13 +3244,25 @@
         var grad = ctx.createLinearGradient(0, 0, W, H);
         grad.addColorStop(0, "#0a0e13"); grad.addColorStop(1, "#33200a");
         ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+        var clip = vidClips.length ? vidClips[sceneIdx % vidClips.length] : null;
         var entry = vidImages.length ? vidImages[sceneIdx % vidImages.length] : null;
-        if (entry && entry.img && entry.img.complete && entry.img.naturalWidth) {
+        var drewVisual = false;
+        if (clip && clip.video && clip.video.readyState >= 2 && clip.video.videoWidth) {
+          var vid = clip.video;
+          if (vid.paused) { var vp = vid.play(); if (vp && vp.catch) vp.catch(function () {}); }
+          var vscale = Math.max(W / vid.videoWidth, H / vid.videoHeight);
+          var vdw = vid.videoWidth * vscale, vdh = vid.videoHeight * vscale;
+          ctx.drawImage(vid, (W - vdw) / 2, (H - vdh) / 2, vdw, vdh);
+          drewVisual = true;
+        }
+        if (!drewVisual && entry && entry.img && entry.img.complete && entry.img.naturalWidth) {
           var img = entry.img;
           var scale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
           var dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
           ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-        } else {
+          drewVisual = true;
+        }
+        if (!drewVisual) {
           ctx.fillStyle = "#f0a22e";
           ctx.font = "600 150px ui-monospace, monospace";
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -3163,7 +3286,8 @@
         ctx.fillStyle = "rgba(255,255,255,.78)";
         ctx.font = "20px ui-monospace, monospace";
         ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-        ctx.fillText("Scène " + (sceneIdx + 1) + (vidImages.length ? " · image " + ((sceneIdx % vidImages.length) + 1) + "/" + vidImages.length : ""), 18, 30);
+        var visuels = vidClips.length || vidImages.length;
+        ctx.fillText("Scène " + (sceneIdx + 1) + (visuels ? " · visuel " + ((sceneIdx % visuels) + 1) + "/" + visuels : ""), 18, 30);
       }
       function pickVidMime() {
         if (typeof MediaRecorder === "undefined") return null;
@@ -3173,6 +3297,7 @@
       }
       function stopVideo(silent) {
         if (vidState.raf) { cancelAnimationFrame(vidState.raf); vidState.raf = null; }
+        vidClips.forEach(function (c) { if (c.video) { try { c.video.pause(); } catch (e) {} } });
         if (vidState.audios) {
           [vidState.audios.voice, vidState.audios.inst].forEach(function (a) { if (a) { try { a.pause(); a.currentTime = 0; } catch (e) {} } });
           vidState.audios = null;
@@ -3206,7 +3331,7 @@
         a.download = "omega-video-chanson." + (isMp4 ? "mp4" : "webm");
         a.textContent = "Télécharger la vidéo (" + (isMp4 ? "MP4" : "WebM") + ")";
         out.appendChild(a);
-        showMsg($("vidMsg"), "Vidéo assemblée dans ton navigateur (images des scènes + paroles affichées + chanson), format " + (isMp4 ? "MP4" : "WebM") + " — le format dépend du navigateur : MP4 sur Safari, WebM sur Chrome/Android. Aucune séquence vidéo générée, rien envoyé à un serveur.", "ok");
+        showMsg($("vidMsg"), "Vidéo assemblée dans ton navigateur (visuels des scènes — images ou clips importés — + paroles affichées + chanson), format " + (isMp4 ? "MP4" : "WebM") + " — le format dépend du navigateur : MP4 sur Safari, WebM sur Chrome/Android. Aucune séquence vidéo générée par OMEGA, rien envoyé à un serveur.", "ok");
         vidState.chunks = [];
       }
       function startVideo() {
@@ -3237,7 +3362,7 @@
           inst.volume = $("songInstVol").value / 100;
         }
         var total = Math.max(sel.voice.duration || 0, sel.inst.duration || 0);
-        var scenes = Math.max(vidImages.length, 1);
+        var scenes = Math.max(vidImages.length, vidClips.length, 1);
         vidState.sceneDur = total > 0 ? Math.max(3, total / scenes) : 5;
         vidState.lines = vidLines();
         vidState.chunks = [];
@@ -3332,6 +3457,30 @@
           vidImgInput.value = "";
         });
       }
+      var vidClipInput = $("vidClipInput");
+      if (vidClipInput) {
+        vidClipInput.addEventListener("change", function () {
+          var files = Array.prototype.slice.call(vidClipInput.files || []);
+          files.forEach(function (file) {
+            var entry = { url: URL.createObjectURL(file), video: document.createElement("video"), name: file.name };
+            entry.video.muted = true;
+            entry.video.loop = true;
+            entry.video.playsInline = true;
+            entry.video.preload = "auto";
+            entry.video.addEventListener("loadeddata", function () {
+              var sum = $("vidClipSummary");
+              if (sum) sum.textContent = vidClips.length + (vidClips.length > 1 ? " clips vidéo importés" : " clip vidéo importé") + ", dans l'ordre d'import (suis l'ordre de ton script vidéo) : " + vidClips.map(function (e) { return e.name; }).join(" · ") + ". Ils deviennent les visuels des scènes pendant l'assemblage et restent dans ton navigateur, aucun envoi serveur.";
+              drawVideoScene();
+            });
+            entry.video.src = entry.url;
+            vidClips.push(entry);
+            var pp = entry.video.play();
+            if (pp && pp.catch) pp.catch(function () {});
+          });
+          vidClipInput.value = "";
+          if (files.length) showMsg($("vidMsg"), files.length + (files.length > 1 ? " clips vidéo ajoutés" : " clip vidéo ajouté") + " au panneau vidéo — ils seront dessinés comme visuels des scènes pendant l'assemblage.", "ok");
+        });
+      }
       var vidRecBtn = $("vidRecBtn");
       if (vidRecBtn) vidRecBtn.addEventListener("click", startVideo);
       var vidStopBtn = $("vidStopBtn");
@@ -3375,6 +3524,128 @@
       setInterval(refreshSongSelects, 1500); setTimeout(function(){ var m=$("songMsg"); if(m&&!myVoices.length) showMsg(m,"Création de chant active : 1) enregistre ou importe ta voix ci-dessus, 2) importe un instrumental dans « Ma musique », 3) écris tes paroles ici, 4) Créer puis Masteriser → MP3.","info"); if(typeof updateAutoHint==="function") updateAutoHint(); },600);
       var moodEl=$("songMood"); if(moodEl) moodEl.addEventListener("change",updateAutoHint);
       renderMyVoices();
+    </script>
+    <script>
+      "use strict";
+      /* ---------- Créer avec Google — MusicFX & Flow ----------
+         OMEGA prépare les prompts localement, à partir des choix du
+         client (aucun appel serveur pour les construire) ; la génération
+         se fait chez Google, dans le compte du client ; les fichiers
+         rapportés sont importés via « Ma musique » (audio) et le
+         panneau vidéo (clips), puis assemblés localement comme le
+         reste de la page. */
+      function gCopyPrompt(text, msgEl) {
+        function done(ok) {
+          if (ok) showMsg(msgEl, "Prompt copié — colle-le dans l'outil Google, génère, télécharge le fichier, puis importe-le ici.", "ok");
+          else showMsg(msgEl, "La copie automatique a échoué : sélectionne le texte du prompt et copie-le manuellement.", "info");
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+        } else { done(false); }
+      }
+      var G_MOODS = {
+        energique: "energetic, powerful and driving",
+        fete: "upbeat, festive and danceable",
+        calme: "calm, smooth and laid-back",
+        melancolique: "melancholic, emotional and reflective",
+        sombre: "dark, intense and cinematic"
+      };
+      function gArtistsText() {
+        var field = $("gStyle");
+        var v = field ? field.value.trim() : "";
+        if (v) return v;
+        return (typeof myArtists !== "undefined" && myArtists.length) ? myArtists.join(", ") : "";
+      }
+      var gMusicBtn = $("gMusicPromptBtn");
+      if (gMusicBtn) gMusicBtn.addEventListener("click", function () {
+        var mood = $("gMood").value;
+        var tempo = $("gTempo").value.trim().replace(/[^0-9]/g, "");
+        var inst = $("gInst").value.trim();
+        var style = gArtistsText();
+        var parts = ["Instrumental track only, no vocals"];
+        parts.push((G_MOODS[mood] || "energetic") + " mood");
+        if (tempo) parts.push(tempo + " BPM");
+        if (inst) parts.push("featuring " + inst);
+        if (style) parts.push("in the spirit of " + style + " (general vibe only)");
+        parts.push("clean professional production, loopable");
+        $("gMusicPrompt").value = parts.join(", ") + ".";
+        var hint = $("gStyleHint");
+        if (hint) hint.textContent = (typeof myArtists !== "undefined" && myArtists.length)
+          ? "Artistes d'inspiration actuels : " + myArtists.join(", ") + " — utilisés quand le champ style est vide."
+          : "Aucun artiste d'inspiration pour le moment : ajoute-les dans « Mes artistes d'inspiration » (section « Ta musique, tes inspirations ») ou écris un style dans le champ.";
+        showMsg($("gMusicMsg"), "Prompt MusicFX rédigé — copie-le, ouvre MusicFX, colle-le, génère l'instrumental (30 à 70 s), télécharge-le, puis importe-le dans « Ma musique ». Rappel : MusicFX ne génère ni voix ni style d'artiste précis.", "ok");
+      });
+      var gMusicCopy = $("gMusicCopyBtn");
+      if (gMusicCopy) gMusicCopy.addEventListener("click", function () {
+        var t = $("gMusicPrompt").value.trim();
+        if (!t) { showMsg($("gMusicMsg"), "Rédige d'abord le prompt MusicFX avec le bouton ci-dessus.", "err"); return; }
+        gCopyPrompt(t, $("gMusicMsg"));
+      });
+      var gMusicOracle = $("gMusicOracleBtn");
+      if (gMusicOracle) gMusicOracle.addEventListener("click", function () {
+        var mood = $("gMood").value;
+        var tempo = $("gTempo").value.trim();
+        var inst = $("gInst").value.trim();
+        var style = gArtistsText();
+        var prompt = "Rédige un prompt en anglais, prêt à coller dans Google MusicFX, pour un instrumental de 30 à 70 secondes. Ambiance : " + mood + (tempo ? " ; tempo : " + tempo + " BPM" : "") + (inst ? " ; instruments : " + inst : "") + (style ? " ; style inspiré de : " + style : "") + ". Une seule phrase descriptive, instrumental seulement (aucune voix, aucune parole), qui décrit l'ambiance, le tempo, les instruments et la production.";
+        activateTab("ask", true);
+        var input = $("askInput");
+        if (input) { input.value = prompt; input.focus(); }
+        showMsg($("gMusicMsg"), "Demande préparée dans la console Questions : ORACLE va rédiger une variante du prompt MusicFX. Copie ensuite le prompt reçu et colle-le dans MusicFX.", "info");
+      });
+      var gFlowUse = $("gFlowUseLyricsBtn");
+      if (gFlowUse) gFlowUse.addEventListener("click", function () {
+        var lyrics = $("songLyrics") ? $("songLyrics").value.trim() : "";
+        if (!lyrics) { showMsg($("gFlowMsg"), "Le champ « Les paroles » de « Créer une chanson complète » est vide : écris les paroles là-bas, ou colle ton script directement ici.", "err"); return; }
+        $("gFlowSource").value = lyrics;
+        showMsg($("gFlowMsg"), "Paroles de la chanson copiées ici — rédige maintenant les prompts Flow.", "ok");
+      });
+      var gFlowBtn = $("gFlowPromptBtn");
+      if (gFlowBtn) gFlowBtn.addEventListener("click", function () {
+        var src = $("gFlowSource").value.trim();
+        var msg = $("gFlowMsg");
+        if (!src) { showMsg(msg, "Colle d'abord tes paroles ou ton script : les prompts Flow sont rédigés à partir de ce texte.", "err"); $("gFlowSource").focus(); return; }
+        var style = $("gFlowStyle").value.trim();
+        var blocks = src.split(/\n\s*\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+        if (blocks.length < 2) {
+          var lines = src.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+          blocks = [];
+          for (var i = 0; i < lines.length; i += 2) blocks.push(lines.slice(i, i + 2).join(" / "));
+        }
+        blocks = blocks.slice(0, 8);
+        var shots = ["Wide establishing shot", "Medium shot, slow push-in", "Close-up", "Tracking shot following the subject", "Low-angle shot", "Slow aerial-style glide", "Over-the-shoulder shot", "Slow zoom-out to a wide shot"];
+        var out = ["Prompts for Google Flow — one clip per scene, in order." + (style ? " Visual style for every scene: " + style + "." : "") + " Keep the same character, wardrobe and color palette in every scene."];
+        blocks.forEach(function (b, idx) {
+          var excerpt = b.replace(/\s+/g, " ").slice(0, 110);
+          out.push("Scene " + (idx + 1) + " — " + shots[idx % shots.length] + ": cinematic music-video scene expressing this moment of the song: \"" + excerpt + "\"" + (style ? ". " + style : "") + ". Photorealistic, coherent lighting, 16:9.");
+        });
+        $("gFlowPrompt").value = out.join("\n");
+        showMsg(msg, blocks.length + (blocks.length > 1 ? " scènes rédigées" : " scène rédigée") + " — copie les prompts, génère un clip par scène dans Flow, télécharge les clips, puis importe-les dans le panneau vidéo de « Créer une chanson complète » pour l'assemblage.", "ok");
+      });
+      var gFlowCopy = $("gFlowCopyBtn");
+      if (gFlowCopy) gFlowCopy.addEventListener("click", function () {
+        var t = $("gFlowPrompt").value.trim();
+        if (!t) { showMsg($("gFlowMsg"), "Rédige d'abord les prompts Flow avec le bouton ci-dessus.", "err"); return; }
+        gCopyPrompt(t, $("gFlowMsg"));
+      });
+      var gFlowOracle = $("gFlowOracleBtn");
+      if (gFlowOracle) gFlowOracle.addEventListener("click", function () {
+        var src = $("gFlowSource").value.trim();
+        var msg = $("gFlowMsg");
+        if (!src) { showMsg(msg, "Colle d'abord tes paroles ou ton script : ORACLE rédige les prompts Flow à partir de ce texte.", "err"); $("gFlowSource").focus(); return; }
+        var style = $("gFlowStyle").value.trim();
+        var prompt = "Rédige les prompts vidéo prêts à coller dans Google Flow (un prompt par scène, dans l'ordre), à partir du texte ci-dessous. Pour chaque scène : le type de plan et le cadrage, le mouvement de caméra, le visuel précis (décor, action, ambiance, couleurs) et la durée suggérée. " + (style ? "Style visuel à appliquer partout : " + style + ". " : "") + "Texte source :\n" + src.slice(0, 1500);
+        activateTab("ask", true);
+        var input = $("askInput");
+        if (input) { input.value = prompt; input.focus(); }
+        showMsg(msg, "Demande préparée dans la console Questions : ORACLE va rédiger les prompts Flow scène par scène. Copie-les ensuite dans Flow, un clip par scène.", "info");
+      });
+      var gImportAudio = $("gImportAudioBtn");
+      if (gImportAudio) gImportAudio.addEventListener("click", function () {
+        var inp = $("myMusicInput");
+        if (inp) inp.click();
+        showMsg($("gImportMsg"), "Choisis le fichier audio téléchargé depuis MusicFX : il s'ajoute à « Ma musique » et devient un instrumental sélectionnable dans « Créer une chanson complète » — prêt pour le mix et l'export MP3.", "info");
+      });
     </script>
     <script>
       "use strict";
