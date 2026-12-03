@@ -341,6 +341,20 @@
       }
       .artist-chip button:hover { color: var(--off); border-color: var(--off); }
 
+      /* Ma voix & Créer une chanson complète (navigateur seulement) */
+      .rec-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--off); flex: none; display: none; }
+      .rec-dot.on { display: inline-block; animation: recpulse 1.1s ease-in-out infinite; }
+      @keyframes recpulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+      .voice-list { display: grid; gap: 8px; margin-top: 12px; }
+      .voice-list:empty { display: none; }
+      input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 2.25rem; }
+      .lyrics-display {
+        display: none; white-space: pre-wrap; word-break: break-word; font-size: 1rem; line-height: 1.65;
+        background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; margin-top: 12px;
+      }
+      .lyrics-display.show { display: block; }
+      .lyrics-display .ltitle { font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+
       footer { margin-top: 40px; color: var(--ink-2); font-size: .85rem; display: grid; gap: 4px; }
       footer a { color: var(--accent); }
       .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: sp 0.8s linear infinite; vertical-align: -2px; }
@@ -544,9 +558,9 @@
           </article>
           <article class="card">
             <div class="top"><span class="rank">—</span><span class="badge unavailable">Indisponible</span></div>
-            <h3>Chansons — module retiré</h3>
-            <p class="detail">La seule version qui existait était un instrumental sans voix chantée. Réel ou rien : elle a été supprimée plutôt que présentée comme une vraie chanson. Le chant IA réel (Suno/Udio) est payant et n'est pas branché — tant qu'il ne l'est pas, OMEGA ne propose aucune chanson. Les paroles, elles, restent réelles : ORACLE les écrit en direct.</p>
-            <div class="foot"><button class="btn small" type="button" data-ask-prefill="Écris les paroles complètes d'une chanson sur : ">Écrire les paroles avec ORACLE</button></div>
+            <h3>Chansons — chant IA retiré, assemblage local ajouté</h3>
+            <p class="detail">La seule version qui existait était un instrumental sans voix chantée. Réel ou rien : elle a été supprimée plutôt que présentée comme une vraie chanson. Le chant IA réel (Suno/Udio) est payant et n'est pas branché — tant qu'il ne l'est pas, OMEGA ne propose aucune chanson chantée par une IA. En revanche, tu peux assembler une chanson complète <b>localement, avec ta propre voix</b> enregistrée au micro : voir la section « Créer une chanson complète » plus bas. Les paroles, elles, restent réelles : ORACLE les écrit en direct.</p>
+            <div class="foot"><button class="btn small" type="button" data-ask-prefill="Écris les paroles complètes d'une chanson sur : ">Écrire les paroles avec ORACLE</button><a class="btn small primary" href="#sec-songmaker">Assembler ma chanson</a></div>
           </article>
           <article class="card">
             <div class="top"><span class="rank">★</span><span class="badge unknown" data-cap-badge="video">statut…</span></div>
@@ -601,6 +615,133 @@
             <button class="btn primary" type="button" id="inspireLyricsBtn">Écrire des paroles inspirées de ma banque</button>
           </div>
           <div class="msg" id="myMusicMsg" role="status"></div>
+        </div>
+      </section>
+
+      <!-- Ma voix — enregistrement micro dans le navigateur, aucun envoi serveur -->
+      <section aria-labelledby="myvoice-h" id="sec-myvoice">
+        <div class="sec-head">
+          <h2 id="myvoice-h">Ma voix — enregistre ta propre voix</h2>
+          <p class="sub">Chaque client peut enregistrer <b>sa propre voix</b> avec le micro de son appareil, directement dans le navigateur, puis l'utiliser dans la création de chansons complètes ci-dessous.</p>
+        </div>
+        <p class="honest" style="margin:0 0 12px"><b>Où va ta voix ? Nulle part.</b> L'enregistrement se fait dans ton navigateur (micro de ton appareil) : il n'est <b>jamais envoyé à un serveur</b> et rien n'est stocké côté serveur. Tes prises restent en mémoire, dans cette page, le temps de ta session — si tu fermes ou recharges la page, il faudra réenregistrer. Ton navigateur te demandera l'autorisation d'utiliser le micro : sans elle, l'enregistrement est impossible et OMEGA n'y peut rien.</p>
+        <div class="grid c2">
+          <article class="card">
+            <div class="top"><h3>Enregistrer ma voix</h3><span class="badge local">Navigateur seulement</span></div>
+            <p class="detail">Chante, rappe ou parle : ta prise est capturée telle quelle, avec ta vraie voix. Tu peux la réécouter tout de suite, la recommencer, ou la garder dans ta banque de voix pour l'utiliser dans une chanson.</p>
+            <div class="form-row" style="align-items:center">
+              <button class="btn primary" type="button" id="voiceRecBtn">● Enregistrer ma voix</button>
+              <span class="rec-dot" id="voiceRecDot" aria-hidden="true"></span>
+              <span class="hint" id="voiceRecStatus">Prêt. Appuie sur « Enregistrer » et autorise le micro.</span>
+              <span class="mono" id="voiceRecTimer" style="font-size:.9rem;color:var(--ink-2)"></span>
+            </div>
+            <div id="voicePreview" hidden>
+              <label class="flabel" for="voicePreviewAudio">Ta dernière prise — réécoute-la</label>
+              <audio id="voicePreviewAudio" controls style="width:100%"></audio>
+              <label class="flabel" for="voiceNameInput" style="margin-top:10px">Nom de cette prise</label>
+              <div class="form-row">
+                <div class="grow"><input type="text" id="voiceNameInput" maxlength="80" placeholder="Ex. : Couplet 1 — Coming Back" /></div>
+                <button class="btn primary" type="button" id="voiceSaveBtn">Garder dans ma banque de voix</button>
+                <button class="btn" type="button" id="voiceDiscardBtn">Jeter cette prise</button>
+              </div>
+            </div>
+            <div class="msg" id="myVoiceMsg" role="status"></div>
+          </article>
+          <article class="card">
+            <div class="top"><h3>Ma banque de voix</h3><span class="badge local">Session seulement</span></div>
+            <p class="detail">Les prises que tu gardes, prêtes à être posées sur un instrumental dans « Créer une chanson complète ». Chaque prise peut être réécoutée ici et retirée à tout moment.</p>
+            <p class="hint" id="myVoicesEmpty">Aucune prise gardée pour le moment — ta banque de voix est vide.</p>
+            <div class="voice-list" id="myVoiceList" aria-label="Prises de voix gardées"></div>
+          </article>
+        </div>
+        <div class="panel" style="margin-top:12px">
+          <div class="p-head">
+            <div>
+              <h3>Imiter la voix d'un artiste — permission obligatoire</h3>
+              <p class="sub">La règle est stricte : l'imitation de la voix d'un artiste n'est possible <b>qu'avec la permission explicite de cet artiste</b>. Avant qu'OMEGA AI utilise un quelconque modèle de voix d'un artiste, le client doit confirmer qu'il détient cette permission.</p>
+            </div>
+            <span class="badge unavailable">Indisponible</span>
+          </div>
+          <p class="detail" style="color:var(--ink-2);font-size:.92rem"><b>État réel, sans détour :</b> aucun service de clonage ou d'imitation de voix n'est branché à OMEGA AI pour l'instant — l'imitation n'est donc <b>pas disponible techniquement aujourd'hui</b>, permission ou pas. La confirmation ci-dessous ne débloque rien aujourd'hui : elle met la règle de permission en place, dans cette page, pour le jour où un modèle de voix serait fourni <b>avec une preuve de permission de l'artiste</b>. Sans cette preuve, aucun modèle de voix d'artiste ne sera utilisé.</p>
+          <div class="form-row" style="margin-top:12px;align-items:center">
+            <button class="btn" type="button" id="artistPermBtn">Je confirme avoir la permission explicite de l'artiste</button>
+            <span class="hint" id="artistPermState">Permission non confirmée pour cette session.</span>
+          </div>
+          <div class="msg" id="artistPermMsg" role="status"></div>
+        </div>
+      </section>
+
+      <!-- Créer une chanson complète — assemblage local : voix + instrumental + paroles -->
+      <section aria-labelledby="songmaker-h" id="sec-songmaker">
+        <div class="sec-head">
+          <h2 id="songmaker-h">Créer une chanson complète</h2>
+          <p class="sub">Choisis ta voix enregistrée, un instrumental et tes paroles : OMEGA AI assemble la chanson complète <b>dans ton navigateur</b> et la joue, paroles affichées.</p>
+        </div>
+        <p class="honest" style="margin:0 0 12px"><b>Comment c'est fait, honnêtement :</b> la chanson est <b>assemblée dans ton navigateur, à partir de ce que tu fournis</b> — ta voix enregistrée au micro, un instrumental que tu as importé ou de la banque de sons, et des paroles (les tiennes, ou écrites par ORACLE). OMEGA AI écrit les paroles et <b>mélange voix et instrumental localement</b>, sur ton appareil. Elle <b>ne génère pas de nouvel instrumental audio</b> et <b>ne clone aucune voix</b> : ce que tu entends, c'est ta vraie voix posée sur l'instrumental choisi. Rien n'est envoyé à un serveur pour cet assemblage. La chanson assemblée peut être <b>téléchargée en MP3, encodé dans ton navigateur</b> — c'est l'export du mixage (ta voix + l'instrumental), pas un nouvel audio généré.</p>
+        <div class="panel">
+          <div class="form-row">
+            <div class="grow" style="flex:1 1 220px">
+              <label class="flabel" for="songVoiceSelect">1 · Ta voix (banque de voix)</label>
+              <select id="songVoiceSelect"></select>
+            </div>
+            <div class="grow" style="flex:1 1 220px">
+              <label class="flabel" for="songInstSelect">2 · L'instrumental (Ma musique / banque de sons)</label>
+              <select id="songInstSelect"></select>
+            </div>
+          </div>
+          <div style="margin-top:14px">
+            <label class="flabel" for="songLyrics">3 · Les paroles — écris-les, colle celles d'ORACLE, ou pars d'un plan d'instrumental</label>
+            <textarea id="songLyrics" rows="6" placeholder="Les paroles de ta chanson, affichées pendant la lecture…"></textarea>
+            <div class="form-row" style="margin-top:10px">
+              <button class="btn" type="button" id="songLyricsOracleBtn">Écrire les paroles avec ORACLE</button>
+              <button class="btn" type="button" id="songPlanBtn">Créer le plan d'un nouvel instrumental (inspiré de mes artistes)</button>
+            </div>
+            <p class="hint" style="margin-top:8px">ORACLE écrit les paroles dans la console Questions : copie-les ici ensuite. Le plan d'instrumental, lui, est un <b>plan écrit détaillé</b> (tempo, tonalité, instruments, structure, motifs, ambiance) inspiré des artistes que tu as sélectionnés dans « Mes artistes d'inspiration » — <b>pas un fichier audio</b> : OMEGA AI ne génère pas d'audio, elle écrit le plan, prêt à être joué ou enregistré, et assemble ensuite la chanson avec les instrumentaux existants (importés ou de la banque).</p>
+          </div>
+          <div class="form-row" style="margin-top:14px">
+            <div class="grow" style="flex:1 1 200px">
+              <label class="flabel" for="songVoiceVol">Volume de la voix</label>
+              <input type="range" id="songVoiceVol" min="0" max="100" value="100" />
+            </div>
+            <div class="grow" style="flex:1 1 200px">
+              <label class="flabel" for="songInstVol">Volume de l'instrumental</label>
+              <input type="range" id="songInstVol" min="0" max="100" value="70" />
+            </div>
+          </div>
+          <div class="form-row" style="margin-top:12px">
+            <button class="btn primary" type="button" id="songPlayBtn">▶ Jouer la chanson complète</button>
+            <button class="btn" type="button" id="songMp3Btn">Télécharger la chanson assemblée en MP3</button>
+            <button class="btn" type="button" id="songStopBtn" disabled>■ Arrêter</button>
+          </div>
+          <p class="hint" style="margin-top:8px">« Télécharger en MP3 » mélange ta voix et l'instrumental <b>dans ton navigateur</b> (aux volumes réglés ci-dessus) et encode le résultat en <b>MP3</b> sur ton appareil, sans envoi serveur. Ce MP3 est <b>l'export de la chanson assemblée</b> (ta voix + l'instrumental choisi), encodé dans le navigateur : OMEGA AI assemble et exporte — elle <b>ne génère pas de nouvel audio</b>.</p>
+          <div class="msg" id="songMsg" role="status"></div>
+          <div class="out" id="songRecOut"></div>
+          <div class="lyrics-display" id="songLyricsDisplay" aria-label="Paroles de la chanson en cours de lecture"><div class="ltitle">Paroles</div><div id="songLyricsText"></div></div>
+        </div>
+        <div class="panel" style="margin-top:12px">
+          <div class="p-head">
+            <div>
+              <h3>La vidéo de la chanson</h3>
+              <p class="sub">OMEGA AI rédige d'abord le <b>script vidéo complet</b> à partir de tes paroles (scènes, plans, durées, visuels), puis la page <b>assemble la vidéo dans ton navigateur</b> : les images des scènes défilent, les paroles s'affichent par-dessus, et la chanson (ta voix + l'instrumental choisis ci-dessus) joue en fond.</p>
+            </div>
+            <span class="badge local">Navigateur seulement</span>
+          </div>
+          <p class="detail" style="color:var(--ink-2);font-size:.92rem"><b>Honnêtement :</b> la vidéo est <b>assemblée dans ton navigateur</b> à partir d'images, de paroles et d'audio que tu fournis — OMEGA AI <b>ne génère pas de séquences vidéo</b> (aucun plan filmé, aucune animation IA). Le fichier exporté dépend de ton navigateur : <b>MP4 sur Safari, WebM sur Chrome/Android</b> — le format réellement produit est indiqué avec le fichier. Le script vidéo est un texte écrit par ORACLE : utilise-le comme guide, importe les images de tes scènes dans l'ordre du script, puis lance l'assemblage — la vidéo dure le temps de la chanson et s'arrête avec elle (ou quand tu l'arrêtes).</p>
+          <div class="form-row" style="margin-top:12px">
+            <button class="btn" type="button" id="vidScriptBtn">Rédiger le script vidéo complet avec ORACLE</button>
+            <label class="btn primary" for="vidImgInput" style="cursor:pointer">Importer les images des scènes</label>
+            <input class="visually-hidden" type="file" id="vidImgInput" accept="image/*" multiple />
+          </div>
+          <p class="hint" id="vidImgSummary" style="margin-top:8px">Aucune image de scène importée — sans image, la vidéo utilise un fond simple avec les paroles affichées.</p>
+          <div class="out">
+            <canvas class="vcanvas" id="vidCanvas" width="960" height="540"></canvas>
+          </div>
+          <div class="form-row" style="margin-top:12px">
+            <button class="btn primary" type="button" id="vidRecBtn">● Assembler et enregistrer la vidéo</button>
+            <button class="btn" type="button" id="vidStopBtn" disabled>■ Arrêter et obtenir le fichier</button>
+          </div>
+          <div class="msg" id="vidMsg" role="status"></div>
+          <div class="out" id="vidOut"></div>
         </div>
       </section>
 
@@ -939,6 +1080,7 @@
           <div class="limit"><span class="ic">↗</span><p><b>Marchés, santé et diagnostics :</b> simples lectures vers le serveur Cloudflare (requêtes GET) — aucun texte saisi par toi n'est transmis pour ces vérifications.</p></div>
           <div class="limit"><span class="ic">✓</span><p><b>Ce qui reste chez toi :</b> les derniers cours reçus sont gardés dans le cache local de ton navigateur (localStorage) pour pouvoir afficher la « dernière valeur connue » si le serveur Cloudflare tombe ; les images et voix générées restent en mémoire, le temps de la session seulement. Ces caches ne sont envoyés à personne, et tu peux les effacer en vidant les données du site dans ton navigateur.</p></div>
           <div class="limit"><span class="ic">♪</span><p><b>Ta musique importée (« Ma musique ») :</b> tes fichiers audio sont lus par ton navigateur et gardés en mémoire dans cette page, le temps de ta session. Ils ne sont <b>jamais envoyés au serveur</b> et rien n'est stocké côté serveur. Tes artistes d'inspiration restent aussi dans cette page ; ils ne partent vers le serveur que si tu lances une création de paroles, comme partie du texte de ta demande à ORACLE.</p></div>
+          <div class="limit"><span class="ic">♪</span><p><b>Ta voix enregistrée (« Ma voix ») et les chansons assemblées :</b> l'enregistrement micro, ta banque de voix et l'assemblage d'une chanson complète (voix + instrumental + paroles) se font entièrement dans ton navigateur, en mémoire, le temps de ta session. Rien n'est envoyé au serveur ni stocké côté serveur. OMEGA AI ne clone aucune voix et ne génère pas de nouvel instrumental audio ; le plan d'instrumental qu'elle peut écrire est un texte (tempo, tonalité, instruments, structure), pas un fichier audio. L'imitation de la voix d'un artiste exigerait sa permission explicite — et aucun service de clonage n'est branché, donc elle n'est pas disponible.</p></div>
           <div class="limit"><span class="ic">!</span><p><b>Jamais de secrets ici :</b> ne colle aucune clé API, aucun mot de passe et aucune donnée bancaire dans cette page — aucun module n'en a besoin, et une page web ne peut pas les garder en sécurité.</p></div>
         </div>
       </section>
@@ -951,7 +1093,7 @@
         <div class="limits">
           <div class="limit"><span class="ic">✓</span><p><b>Réel ou rien — aucune simulation, aucune démo.</b> Tout mode simulé a été retiré de cette page. Si le serveur Cloudflare annonce une capacité en mode démo, OMEGA l'affiche « Indisponible » et ne l'exécute pas. Un module revient seulement quand il fonctionne pour vrai.</p></div>
           <div class="limit"><span class="ic">!</span><p><b>Vidéo MP4 côté serveur : indisponible.</b> Aucun fournisseur gratuit ne génère de vidéo MP4 (Runway, Veo, Kling, Pika sont payants). Ici : animation locale (canvas) + son enregistrement WebM dans ton navigateur, uniquement — pas une vidéo réelle générée.</p></div>
-          <div class="limit"><span class="ic">!</span><p><b>Chansons : retirées, pas remplacées par une démo.</b> Le chant IA (Suno/Udio) est payant et n'est pas branché, donc aucun module chanson n'est proposé. Seules les paroles écrites en direct par ORACLE restent disponibles.</p></div>
+          <div class="limit"><span class="ic">!</span><p><b>Chansons chantées par IA : retirées, pas remplacées par une démo.</b> Le chant IA (Suno/Udio) est payant et n'est pas branché, donc aucune chanson chantée par une IA n'est proposée. Ce qui existe pour vrai : les paroles écrites en direct par ORACLE, et l'assemblage local d'une chanson complète à partir de <b>ta propre voix</b> enregistrée au micro, d'un instrumental importé ou de la banque et des paroles — dans ton navigateur, sans génération d'audio ni clonage de voix. Le « plan d'instrumental » d'OMEGA est un plan écrit détaillé, pas un fichier audio généré.</p></div>
           <div class="limit"><span class="ic">!</span><p><b>Images générées en direct via Workers AI (flux-1-schnell).</b> La génération passe par le serveur Cloudflare.</p></div>
           <div class="limit"><span class="ic">!</span><p><b>Voix indisponible (passerelle en panne).</b> La synthèse vocale passe par la passerelle Fame via le serveur Cloudflare ; tant que la passerelle ne répond pas, aucun MP3 ne peut être produit. Quand elle reviendra : 200 caractères par synthèse, voix nova, orion, atlas ou aurora.</p></div>
           <div class="limit"><span class="ic">!</span><p><b>Comptes clients.</b> Aucun compteur de crédits n’est gardé dans le stockage local du navigateur (compteurs falsifiables, retirés). Seuls les derniers cours publics sont mis en cache localement. <b>Pour des clients réels, ce modèle ne suffit pas</b> — il faudra le backend clients décrit plus haut, et aucune clé NDAX ne doit être gardée dans le navigateur.</p></div>
@@ -2522,6 +2664,637 @@
         });
       }
       updateMyBank();
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+    <script>
+      "use strict";
+      /* ---------- Ma voix & Créer une chanson complète ----------
+         Tout est local : l'enregistrement passe par le micro de
+         l'appareil via getUserMedia + MediaRecorder, les prises sont
+         gardées en mémoire (URL d'objet) le temps de la session, et la
+         chanson complète est jouée en superposant deux <audio> du
+         navigateur (voix + instrumental) avec les paroles affichées.
+         Aucun envoi réseau, aucun clonage de voix, aucun audio généré. */
+      var myVoices = [];
+      var pendingVoice = null; /* { url, duration, durEl } — prise en attente de sauvegarde */
+      var recState = { recorder: null, stream: null, chunks: [], startedAt: 0, timerId: null };
+      var artistPermConfirmed = false;
+      var songAudios = { voice: null, inst: null };
+
+      function fmtRecTime(ms) {
+        var total = Math.floor(ms / 1000);
+        var m = Math.floor(total / 60);
+        var s = total % 60;
+        return m + ":" + (s < 10 ? "0" : "") + s;
+      }
+      var songSelectsSig = "";
+      function refreshSongSelects() {
+        var sig = myVoices.map(function (v) { return v.url; }).join("|") + "#" + myTracks.map(function (t) { return t.url; }).join("|");
+        if (sig === songSelectsSig) return;
+        songSelectsSig = sig;
+        var vs = $("songVoiceSelect"), is = $("songInstSelect");
+        if (vs) {
+          var vCur = vs.value;
+          vs.innerHTML = "";
+          if (!myVoices.length) {
+            var ov = document.createElement("option");
+            ov.value = ""; ov.textContent = "Aucune prise — enregistre ta voix dans « Ma voix » ci-dessus";
+            vs.appendChild(ov);
+          } else {
+            myVoices.forEach(function (v, i) {
+              var o = document.createElement("option");
+              o.value = String(i); o.textContent = v.name + " (" + fmtDuration(v.duration) + ")";
+              vs.appendChild(o);
+            });
+            if (vCur && vs.querySelector('option[value="' + vCur + '"]')) vs.value = vCur;
+          }
+        }
+        if (is) {
+          var iCur = is.value;
+          is.innerHTML = "";
+          if (!myTracks.length) {
+            var oi = document.createElement("option");
+            oi.value = ""; oi.textContent = "Aucun instrumental — importe un morceau dans « Ma musique » ci-dessus";
+            is.appendChild(oi);
+          } else {
+            myTracks.forEach(function (t, i) {
+              var o = document.createElement("option");
+              o.value = String(i); o.textContent = t.name + " (" + fmtDuration(t.duration) + ")";
+              is.appendChild(o);
+            });
+            if (iCur && is.querySelector('option[value="' + iCur + '"]')) is.value = iCur;
+          }
+        }
+        var play = $("songPlayBtn");
+        if (play) play.disabled = !(myVoices.length && myTracks.length);
+        var mp3B = $("songMp3Btn");
+        if (mp3B) mp3B.disabled = !(myVoices.length && myTracks.length);
+        var vidB = $("vidRecBtn");
+        if (vidB) vidB.disabled = !(myVoices.length && myTracks.length);
+      }
+      function renderMyVoices() {
+        var box = $("myVoiceList");
+        if (!box) return;
+        box.innerHTML = "";
+        myVoices.forEach(function (entry, idx) {
+          var row = document.createElement("div");
+          row.className = "track";
+          var name = document.createElement("span");
+          name.className = "tname";
+          name.textContent = entry.name;
+          var dur = document.createElement("span");
+          dur.className = "tdur";
+          dur.textContent = fmtDuration(entry.duration);
+          var audio = document.createElement("audio");
+          audio.controls = true;
+          audio.preload = "metadata";
+          audio.src = entry.url;
+          audio.setAttribute("aria-label", "Écouter " + entry.name);
+          var rm = document.createElement("button");
+          rm.type = "button";
+          rm.className = "btn small";
+          rm.textContent = "Retirer";
+          rm.addEventListener("click", function () {
+            var i = myVoices.indexOf(entry);
+            if (i !== -1) myVoices.splice(i, 1);
+            try { URL.revokeObjectURL(entry.url); } catch (e) {}
+            renderMyVoices();
+          });
+          row.appendChild(name);
+          row.appendChild(dur);
+          row.appendChild(audio);
+          row.appendChild(rm);
+          box.appendChild(row);
+          void idx;
+        });
+        var empty = $("myVoicesEmpty");
+        if (empty) empty.style.display = myVoices.length ? "none" : "";
+        refreshSongSelects();
+      }
+      function stopRecTracks() {
+        if (recState.stream) {
+          recState.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+          recState.stream = null;
+        }
+        if (recState.timerId) { clearInterval(recState.timerId); recState.timerId = null; }
+      }
+      var voiceRecBtn = $("voiceRecBtn");
+      if (voiceRecBtn) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+          voiceRecBtn.disabled = true;
+          $("voiceRecStatus").textContent = "Ton navigateur ne permet pas l'enregistrement micro (getUserMedia / MediaRecorder non disponibles).";
+        }
+        voiceRecBtn.addEventListener("click", function () {
+          var status = $("voiceRecStatus"), dot = $("voiceRecDot"), timer = $("voiceRecTimer"), msg = $("myVoiceMsg");
+          if (recState.recorder && recState.recorder.state === "recording") {
+            recState.recorder.stop();
+            return;
+          }
+          hideMsg(msg);
+          navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+            recState.stream = stream;
+            recState.chunks = [];
+            var rec;
+            try { rec = new MediaRecorder(stream); } catch (e) { rec = null; }
+            if (!rec) { stopRecTracks(); showMsg(msg, "MediaRecorder n'a pas pu démarrer sur cet appareil.", "err"); return; }
+            recState.recorder = rec;
+            rec.addEventListener("dataavailable", function (e) { if (e.data && e.data.size) recState.chunks.push(e.data); });
+            rec.addEventListener("stop", function () {
+              stopRecTracks();
+              dot.className = "rec-dot";
+              voiceRecBtn.textContent = "● Enregistrer ma voix";
+              status.textContent = "Enregistrement terminé — réécoute ta prise ci-dessous.";
+              var blob = new Blob(recState.chunks, { type: rec.mimeType || "audio/webm" });
+              if (pendingVoice) { try { URL.revokeObjectURL(pendingVoice.url); } catch (e) {} }
+              pendingVoice = { url: URL.createObjectURL(blob), duration: null };
+              var prev = $("voicePreview");
+              var au = $("voicePreviewAudio");
+              au.src = pendingVoice.url;
+              prev.hidden = false;
+              var probe = new Audio();
+              probe.preload = "metadata";
+              probe.addEventListener("loadedmetadata", function () { pendingVoice.duration = probe.duration; probe.src = ""; });
+              probe.src = pendingVoice.url;
+              var nameInput = $("voiceNameInput");
+              if (nameInput && !nameInput.value) nameInput.value = "Prise de voix " + (myVoices.length + 1);
+            });
+            rec.start();
+            recState.startedAt = Date.now();
+            dot.className = "rec-dot on";
+            voiceRecBtn.textContent = "■ Arrêter l'enregistrement";
+            status.textContent = "Enregistrement en cours… parle ou chante dans le micro.";
+            timer.textContent = "0:00";
+            recState.timerId = setInterval(function () { timer.textContent = fmtRecTime(Date.now() - recState.startedAt); }, 250);
+          }).catch(function () {
+            showMsg(msg, "Micro refusé ou indisponible : sans l'autorisation du micro, l'enregistrement est impossible. Vérifie les réglages de ton navigateur, puis réessaie.", "err");
+            status.textContent = "Prêt. Appuie sur « Enregistrer » et autorise le micro.";
+          });
+        });
+      }
+      var voiceSaveBtn = $("voiceSaveBtn");
+      if (voiceSaveBtn) {
+        voiceSaveBtn.addEventListener("click", function () {
+          if (!pendingVoice) return;
+          var name = $("voiceNameInput").value.trim() || ("Prise de voix " + (myVoices.length + 1));
+          myVoices.push({ name: name, url: pendingVoice.url, duration: pendingVoice.duration });
+          pendingVoice = null;
+          $("voicePreview").hidden = true;
+          $("voicePreviewAudio").removeAttribute("src");
+          $("voiceNameInput").value = "";
+          renderMyVoices();
+          showMsg($("myVoiceMsg"), "« " + name + " » gardée dans ta banque de voix — en mémoire, dans ton navigateur, pour cette session seulement.", "ok");
+        });
+      }
+      var voiceDiscardBtn = $("voiceDiscardBtn");
+      if (voiceDiscardBtn) {
+        voiceDiscardBtn.addEventListener("click", function () {
+          if (pendingVoice) { try { URL.revokeObjectURL(pendingVoice.url); } catch (e) {} pendingVoice = null; }
+          $("voicePreview").hidden = true;
+          $("voicePreviewAudio").removeAttribute("src");
+          $("voiceNameInput").value = "";
+          $("voiceRecStatus").textContent = "Prise jetée. Prêt pour un nouvel enregistrement.";
+        });
+      }
+
+      /* ---------- Imitation de voix d'artiste : permission explicite ---------- */
+      var artistPermBtn = $("artistPermBtn");
+      if (artistPermBtn) {
+        artistPermBtn.addEventListener("click", function () {
+          artistPermConfirmed = !artistPermConfirmed;
+          var state = $("artistPermState"), msg = $("artistPermMsg");
+          if (artistPermConfirmed) {
+            artistPermBtn.textContent = "Retirer ma confirmation de permission";
+            state.textContent = "Permission confirmée pour cette session (gardée dans cette page seulement).";
+            showMsg(msg, "Confirmation notée pour cette session. Ça ne débloque rien aujourd'hui : aucun service de clonage de voix n'est branché, donc l'imitation reste techniquement indisponible. La règle s'appliquera le jour où un modèle de voix sera fourni avec la preuve de permission de l'artiste.", "info");
+          } else {
+            artistPermBtn.textContent = "Je confirme avoir la permission explicite de l'artiste";
+            state.textContent = "Permission non confirmée pour cette session.";
+            showMsg(msg, "Confirmation retirée. Sans permission explicite de l'artiste, aucun modèle de voix d'artiste ne pourra être utilisé.", "info");
+          }
+        });
+      }
+
+      /* ---------- Créer une chanson complète : assemblage local ---------- */
+      function stopSong() {
+        ["voice", "inst"].forEach(function (k) {
+          var a = songAudios[k];
+          if (a) { try { a.pause(); a.currentTime = 0; } catch (e) {} }
+        });
+        var play = $("songPlayBtn"), stop = $("songStopBtn"), mp3B = $("songMp3Btn"), vidB = $("vidRecBtn");
+        var ready = !!(myVoices.length && myTracks.length);
+        if (play) play.disabled = !ready;
+        if (mp3B) mp3B.disabled = !ready;
+        if (vidB) vidB.disabled = !ready;
+        if (stop) stop.disabled = true;
+      }
+      /* ---------- Lecture & export de la chanson assemblée ----------
+         Lecture : graphe Web Audio (voix + instrumental, un gain par
+         piste) relié aux haut-parleurs et à une destination flux
+         réutilisée par l'assemblage vidéo plus bas.
+         Export MP3 : les deux fichiers sont décodés, mélangés hors
+         ligne (OfflineAudioContext) aux volumes choisis, puis encodés
+         en MP3 dans le navigateur (lamejs). Ce MP3 est l'export de la
+         chanson assemblée (voix + instrumental) — OMEGA AI assemble et
+         exporte, elle ne génère aucun nouvel audio. */
+      var songCtx = null, songDest = null;
+      var songGains = { voice: null, inst: null };
+      function ensureSongCtx() {
+        if (songCtx) return true;
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          songCtx = new AC();
+          songDest = songCtx.createMediaStreamDestination();
+          return true;
+        } catch (e) { return false; }
+      }
+      function selectedSong() {
+        var vi = parseInt($("songVoiceSelect").value, 10);
+        var ii = parseInt($("songInstSelect").value, 10);
+        if (isNaN(vi) || !myVoices[vi] || isNaN(ii) || !myTracks[ii]) return null;
+        return { voice: myVoices[vi], inst: myTracks[ii] };
+      }
+      function startSong() {
+        var msg = $("songMsg");
+        var sel = selectedSong();
+        if (!sel) { showMsg(msg, "Choisis d'abord une prise dans ta banque de voix et un instrumental — enregistre ta voix dans « Ma voix » et importe un morceau dans « Ma musique » si les banques sont vides.", "err"); return; }
+        stopSong();
+        stopVideo(true);
+        ensureSongCtx();
+        if (songCtx && songCtx.state === "suspended") { try { songCtx.resume(); } catch (e) {} }
+        var voice = new Audio(sel.voice.url);
+        var inst = new Audio(sel.inst.url);
+        voice.volume = $("songVoiceVol").value / 100;
+        inst.volume = $("songInstVol").value / 100;
+        songAudios.voice = voice;
+        songAudios.inst = inst;
+        songGains.voice = null; songGains.inst = null;
+        if (songCtx) {
+          try {
+            var sv = songCtx.createMediaElementSource(voice);
+            var si = songCtx.createMediaElementSource(inst);
+            var gv = songCtx.createGain(), gi = songCtx.createGain();
+            gv.gain.value = $("songVoiceVol").value / 100;
+            gi.gain.value = $("songInstVol").value / 100;
+            sv.connect(gv); si.connect(gi);
+            gv.connect(songCtx.destination); gi.connect(songCtx.destination);
+            songGains.voice = gv; songGains.inst = gi;
+            voice.volume = 1; inst.volume = 1; /* le niveau est porté par les gains, pas en double */
+          } catch (e) { songGains.voice = null; songGains.inst = null; }
+        }
+        var lyrics = $("songLyrics").value.trim();
+        $("songLyricsText").textContent = lyrics || "(Aucune parole saisie — la chanson joue sans paroles affichées. Écris-les ci-dessus ou génère-les avec ORACLE.)";
+        $("songLyricsDisplay").className = "lyrics-display show";
+        var ended = 0;
+        function onEnd() {
+          ended++;
+          if (ended >= 2) {
+            stopSong();
+            showMsg(msg, "Lecture terminée : « " + sel.voice.name + " » sur « " + sel.inst.name + " », assemblés localement dans ton navigateur.", "ok");
+          }
+        }
+        voice.addEventListener("ended", onEnd);
+        inst.addEventListener("ended", onEnd);
+        $("songPlayBtn").disabled = true;
+        $("songStopBtn").disabled = false;
+        showMsg(msg, "Chanson complète en cours : ta voix « " + sel.voice.name + " » par-dessus l'instrumental « " + sel.inst.name + " » — mixage local, paroles affichées ci-dessous.", "ok");
+        var p1 = inst.play(), p2 = voice.play();
+        [p1, p2].forEach(function (p) {
+          if (p && p.catch) p.catch(function () {
+            stopSong();
+            showMsg(msg, "Le navigateur a bloqué ou interrompu la lecture d'un des deux fichiers. Réessaie — les deux fichiers restent dans ta banque.", "err");
+          });
+        });
+      }
+      function encodeMp3(buffer) {
+        var enc = new lamejs.Mp3Encoder(2, buffer.sampleRate, 128);
+        var left = buffer.getChannelData(0);
+        var right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
+        var parts = [];
+        function f2i16(f) { var s = Math.max(-1, Math.min(1, f)); return s < 0 ? s * 0x8000 : s * 0x7FFF; }
+        var block = 1152;
+        for (var i = 0; i < left.length; i += block) {
+          var n = Math.min(block, left.length - i);
+          var l = new Int16Array(n), r = new Int16Array(n);
+          for (var j = 0; j < n; j++) { l[j] = f2i16(left[i + j]); r[j] = f2i16(right[i + j]); }
+          var d = enc.encodeBuffer(l, r);
+          if (d.length) parts.push(new Int8Array(d));
+        }
+        var end = enc.flush();
+        if (end.length) parts.push(new Int8Array(end));
+        return new Blob(parts, { type: "audio/mpeg" });
+      }
+      function downloadMp3() {
+        var msg = $("songMsg");
+        var sel = selectedSong();
+        if (!sel) { showMsg(msg, "Choisis d'abord une prise dans ta banque de voix et un instrumental — l'export MP3 mélange les deux fichiers choisis.", "err"); return; }
+        if (typeof lamejs === "undefined" || !lamejs.Mp3Encoder) { showMsg(msg, "L'encodeur MP3 (lamejs) n'a pas pu être chargé — vérifie ta connexion, puis réessaie. Aucun fichier n'a été produit.", "err"); return; }
+        if (!ensureSongCtx()) { showMsg(msg, "Ton navigateur ne permet pas le mixage audio (Web Audio non disponible) — l'export MP3 est impossible ici.", "err"); return; }
+        var btn = $("songMp3Btn");
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spin"></span> Encodage MP3…';
+        showMsg(msg, "Mixage et encodage MP3 en cours dans ton navigateur — quelques secondes pour une chanson complète…", "info");
+        function fetchBuf(url) {
+          return fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (ab) { return songCtx.decodeAudioData(ab); });
+        }
+        Promise.all([fetchBuf(sel.voice.url), fetchBuf(sel.inst.url)]).then(function (bufs) {
+          var sr = 44100;
+          var dur = Math.max(bufs[0].duration, bufs[1].duration);
+          var off = new OfflineAudioContext(2, Math.ceil(dur * sr), sr);
+          [[bufs[0], $("songVoiceVol").value / 100], [bufs[1], $("songInstVol").value / 100]].forEach(function (pair) {
+            var src = off.createBufferSource(); src.buffer = pair[0];
+            var g = off.createGain(); g.gain.value = pair[1];
+            src.connect(g); g.connect(off.destination); src.start(0);
+          });
+          return off.startRendering();
+        }).then(function (rendered) {
+          var blob = encodeMp3(rendered);
+          var url = URL.createObjectURL(blob);
+          var out = $("songRecOut");
+          out.innerHTML = "";
+          var au = document.createElement("audio");
+          au.controls = true; au.src = url;
+          au.setAttribute("aria-label", "Écouter la chanson assemblée (MP3)");
+          out.appendChild(au);
+          var a = document.createElement("a");
+          a.className = "btn small primary"; a.href = url; a.download = "omega-chanson-assemblee.mp3";
+          a.textContent = "Télécharger la chanson assemblée (MP3)";
+          out.appendChild(a);
+          showMsg(msg, "MP3 prêt : « " + sel.voice.name + " » + « " + sel.inst.name + " », mélangés et encodés en MP3 dans ton navigateur. C'est l'export de la chanson assemblée — aucun nouvel audio généré, rien envoyé à un serveur.", "ok");
+        }).catch(function () {
+          showMsg(msg, "L'encodage MP3 a échoué (fichier illisible ou format non décodable par ton navigateur). Essaie avec d'autres fichiers de ta banque.", "err");
+        }).then(function () {
+          btn.disabled = !(myVoices.length && myTracks.length);
+          btn.textContent = "Télécharger la chanson assemblée en MP3";
+        });
+      }
+      /* ---------- La vidéo de la chanson : assemblage local ----------
+         Script vidéo : rédigé par ORACLE (texte). Assemblage : un
+         canvas 960×540 fait défiler les images des scènes importées et
+         affiche les paroles par groupes, pendant que la chanson
+         (voix + instrumental) joue via le graphe Web Audio ; le flux
+         du canvas et la piste audio du mixage sont enregistrés
+         ensemble (MediaRecorder). Format selon le navigateur : MP4
+         sur Safari, WebM sur Chrome/Android. OMEGA AI ne génère
+         aucune séquence vidéo — elle assemble images, paroles et
+         audio fournis par le client. */
+      var vidImages = []; /* { url, img, name } */
+      var vidState = { active: false, raf: null, recorder: null, chunks: [], mime: "", startedAt: 0, sceneDur: 5, lines: [], audios: null };
+      function vidLines() {
+        return $("songLyrics").value.split("\n").map(function (s) { return s.trim(); }).filter(function (s) { return s.length; });
+      }
+      function drawVideoScene() {
+        var cv = $("vidCanvas");
+        if (!cv) return;
+        var ctx = cv.getContext("2d");
+        var W = cv.width, H = cv.height;
+        var t = vidState.active ? (Date.now() - vidState.startedAt) / 1000 : 0;
+        var sceneIdx = Math.floor(t / vidState.sceneDur);
+        var grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, "#0a0e13"); grad.addColorStop(1, "#33200a");
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+        var entry = vidImages.length ? vidImages[sceneIdx % vidImages.length] : null;
+        if (entry && entry.img && entry.img.complete && entry.img.naturalWidth) {
+          var img = entry.img;
+          var scale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+          var dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+          ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        } else {
+          ctx.fillStyle = "#f0a22e";
+          ctx.font = "600 150px ui-monospace, monospace";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("Ω", W / 2, H / 2 - 40);
+        }
+        var lines = vidState.lines.length ? vidState.lines : vidLines();
+        if (!lines.length) lines = ["(Aucune parole saisie — écris les paroles de la chanson ci-dessus.)"];
+        var per = 2;
+        var groups = Math.max(1, Math.ceil(lines.length / per));
+        var group = sceneIdx % groups;
+        var show = lines.slice(group * per, group * per + per);
+        ctx.fillStyle = "rgba(6,8,11,.72)";
+        ctx.fillRect(0, H - 120, W, 120);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "600 30px system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        show.forEach(function (ln, i) {
+          var txt = ln.length > 58 ? ln.slice(0, 57) + "…" : ln;
+          ctx.fillText(txt, W / 2, H - 84 + i * 38);
+        });
+        ctx.fillStyle = "rgba(255,255,255,.78)";
+        ctx.font = "20px ui-monospace, monospace";
+        ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+        ctx.fillText("Scène " + (sceneIdx + 1) + (vidImages.length ? " · image " + ((sceneIdx % vidImages.length) + 1) + "/" + vidImages.length : ""), 18, 30);
+      }
+      function pickVidMime() {
+        if (typeof MediaRecorder === "undefined") return null;
+        var candidates = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+        for (var i = 0; i < candidates.length; i++) { try { if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i]; } catch (e) {} }
+        return "";
+      }
+      function stopVideo(silent) {
+        if (vidState.raf) { cancelAnimationFrame(vidState.raf); vidState.raf = null; }
+        if (vidState.audios) {
+          [vidState.audios.voice, vidState.audios.inst].forEach(function (a) { if (a) { try { a.pause(); a.currentTime = 0; } catch (e) {} } });
+          vidState.audios = null;
+        }
+        var wasActive = vidState.active;
+        vidState.active = false;
+        var rec = vidState.recorder;
+        vidState.recorder = null;
+        if (rec && rec.state !== "inactive") { try { rec.stop(); } catch (e) {} }
+        var rb = $("vidRecBtn"), sb = $("vidStopBtn");
+        var ready = !!(myVoices.length && myTracks.length);
+        if (rb) rb.disabled = !ready;
+        if (sb) sb.disabled = true;
+        if (wasActive && !silent) showMsg($("vidMsg"), "Assemblage arrêté — le fichier vidéo capturé jusque-là est proposé ci-dessous.", "info");
+      }
+      function renderVidFile() {
+        var out = $("vidOut");
+        if (!out) return;
+        out.innerHTML = "";
+        if (!vidState.chunks.length) { showMsg($("vidMsg"), "L'enregistrement vidéo n'a rien capturé — réessaie en laissant la vidéo jouer quelques secondes.", "err"); return; }
+        var mime = vidState.mime || "video/webm";
+        var isMp4 = mime.indexOf("mp4") !== -1;
+        var blob = new Blob(vidState.chunks, { type: mime });
+        var url = URL.createObjectURL(blob);
+        var v = document.createElement("video");
+        v.controls = true; v.src = url;
+        v.setAttribute("aria-label", "Regarder la vidéo de la chanson assemblée");
+        out.appendChild(v);
+        var a = document.createElement("a");
+        a.className = "btn small primary"; a.href = url;
+        a.download = "omega-video-chanson." + (isMp4 ? "mp4" : "webm");
+        a.textContent = "Télécharger la vidéo (" + (isMp4 ? "MP4" : "WebM") + ")";
+        out.appendChild(a);
+        showMsg($("vidMsg"), "Vidéo assemblée dans ton navigateur (images des scènes + paroles affichées + chanson), format " + (isMp4 ? "MP4" : "WebM") + " — le format dépend du navigateur : MP4 sur Safari, WebM sur Chrome/Android. Aucune séquence vidéo générée, rien envoyé à un serveur.", "ok");
+        vidState.chunks = [];
+      }
+      function startVideo() {
+        var msg = $("vidMsg");
+        var sel = selectedSong();
+        if (!sel) { showMsg(msg, "Choisis d'abord une prise de voix et un instrumental dans « Créer une chanson complète » ci-dessus — la vidéo utilise la même chanson.", "err"); return; }
+        var cv0 = $("vidCanvas");
+        if (typeof MediaRecorder === "undefined" || !cv0.captureStream) { showMsg(msg, "Ton navigateur ne permet pas l'enregistrement vidéo du canvas (MediaRecorder non disponible).", "err"); return; }
+        if (!ensureSongCtx()) { showMsg(msg, "Ton navigateur ne permet pas le mixage audio (Web Audio non disponible).", "err"); return; }
+        stopSong();
+        stopVideo(true);
+        if (songCtx.state === "suspended") { try { songCtx.resume(); } catch (e) {} }
+        var voice = new Audio(sel.voice.url);
+        var inst = new Audio(sel.inst.url);
+        vidState.audios = { voice: voice, inst: inst };
+        try {
+          var sv = songCtx.createMediaElementSource(voice);
+          var si = songCtx.createMediaElementSource(inst);
+          var gv = songCtx.createGain(), gi = songCtx.createGain();
+          gv.gain.value = $("songVoiceVol").value / 100;
+          gi.gain.value = $("songInstVol").value / 100;
+          sv.connect(gv); si.connect(gi);
+          gv.connect(songCtx.destination); gi.connect(songCtx.destination);
+          gv.connect(songDest); gi.connect(songDest);
+          voice.volume = 1; inst.volume = 1;
+        } catch (e) {
+          voice.volume = $("songVoiceVol").value / 100;
+          inst.volume = $("songInstVol").value / 100;
+        }
+        var total = Math.max(sel.voice.duration || 0, sel.inst.duration || 0);
+        var scenes = Math.max(vidImages.length, 1);
+        vidState.sceneDur = total > 0 ? Math.max(3, total / scenes) : 5;
+        vidState.lines = vidLines();
+        vidState.chunks = [];
+        var mime = pickVidMime();
+        if (mime === null) { showMsg(msg, "Ton navigateur ne permet pas l'enregistrement vidéo (MediaRecorder non disponible).", "err"); return; }
+        vidState.mime = mime;
+        var canvasStream = cv0.captureStream(30);
+        var tracks = canvasStream.getVideoTracks().concat(songDest.stream.getAudioTracks());
+        var stream = new MediaStream(tracks);
+        try {
+          vidState.recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          if (!vidState.mime) vidState.mime = vidState.recorder.mimeType || "";
+        } catch (e) { vidState.recorder = null; }
+        if (!vidState.recorder) { showMsg(msg, "L'enregistreur vidéo de ton navigateur n'a pas pu démarrer.", "err"); vidState.audios = null; return; }
+        vidState.recorder.addEventListener("dataavailable", function (e) { if (e.data && e.data.size) vidState.chunks.push(e.data); });
+        vidState.recorder.addEventListener("stop", renderVidFile);
+        vidState.active = true;
+        vidState.startedAt = Date.now();
+        $("vidOut").innerHTML = "";
+        var loop = function () { drawVideoScene(); if (vidState.active) vidState.raf = requestAnimationFrame(loop); };
+        vidState.raf = requestAnimationFrame(loop);
+        vidState.recorder.start(250);
+        $("vidRecBtn").disabled = true;
+        $("vidStopBtn").disabled = false;
+        showMsg(msg, "Assemblage vidéo en cours : les scènes et les paroles défilent pendant que la chanson joue. La vidéo s'arrête à la fin de la chanson, ou quand tu appuies sur Arrêter.", "ok");
+        var ended = 0;
+        function onEnd() {
+          ended++;
+          if (ended >= 2 && vidState.active) stopVideo(true);
+        }
+        voice.addEventListener("ended", onEnd);
+        inst.addEventListener("ended", onEnd);
+        var p1 = inst.play(), p2 = voice.play();
+        [p1, p2].forEach(function (p) {
+          if (p && p.catch) p.catch(function () {
+            stopVideo(true);
+            showMsg(msg, "Le navigateur a bloqué la lecture d'un des fichiers audio — la vidéo n'a pas pu être assemblée. Réessaie.", "err");
+          });
+        });
+      }
+      var songPlayBtn = $("songPlayBtn");
+      if (songPlayBtn) songPlayBtn.addEventListener("click", startSong);
+      var songMp3Btn = $("songMp3Btn");
+      if (songMp3Btn) songMp3Btn.addEventListener("click", downloadMp3);
+      var songStopBtn = $("songStopBtn");
+      if (songStopBtn) {
+        songStopBtn.addEventListener("click", function () {
+          stopSong();
+          stopVideo(true);
+          showMsg($("songMsg"), "Lecture arrêtée.", "info");
+        });
+      }
+      ["songVoiceVol", "songInstVol"].forEach(function (id, k) {
+        var el = $(id);
+        if (el) el.addEventListener("input", function () {
+          var g = k === 0 ? songGains.voice : songGains.inst;
+          if (g) { g.gain.value = el.value / 100; return; }
+          var a = k === 0 ? songAudios.voice : songAudios.inst;
+          if (a) a.volume = el.value / 100;
+        });
+      });
+      var vidScriptBtn = $("vidScriptBtn");
+      if (vidScriptBtn) {
+        vidScriptBtn.addEventListener("click", function () {
+          var lyrics = $("songLyrics").value.trim();
+          if (!lyrics) {
+            showMsg($("vidMsg"), "Écris ou génère d'abord les paroles de la chanson (champ « Les paroles » ci-dessus) : le script vidéo est rédigé à partir des paroles.", "err");
+            $("songLyrics").focus();
+            return;
+          }
+          var prompt = "Rédige le script vidéo complet d'un clip musical pour cette chanson, à partir des paroles ci-dessous. Pour chaque scène, précise : le numéro de la scène, le type de plan et le cadrage, la durée en secondes, le visuel décrit précisément (décor, action, ambiance, couleurs), les paroles ou le texte affichés à l'écran pendant la scène, et la transition vers la scène suivante. Termine par la liste des images à préparer, scène par scène, dans l'ordre. Paroles de la chanson :\n" + lyrics.slice(0, 1500);
+          activateTab("ask", true);
+          var input = $("askInput");
+          if (input) { input.value = prompt; input.focus(); }
+          showMsg($("vidMsg"), "Demande préparée dans la console Questions : ORACLE va rédiger le script vidéo complet (scènes, plans, durées, visuels) à partir de tes paroles. Utilise-le comme guide, importe les images de tes scènes ci-dessus, puis lance l'assemblage.", "info");
+        });
+      }
+      var vidImgInput = $("vidImgInput");
+      if (vidImgInput) {
+        vidImgInput.addEventListener("change", function () {
+          var files = Array.prototype.slice.call(vidImgInput.files || []);
+          files.forEach(function (file) {
+            var entry = { url: URL.createObjectURL(file), img: new Image(), name: file.name };
+            entry.img.addEventListener("load", function () {
+              var sum = $("vidImgSummary");
+              if (sum) sum.textContent = vidImages.length + (vidImages.length > 1 ? " images de scènes importées" : " image de scène importée") + ", dans l'ordre d'import (suis l'ordre de ton script vidéo) : " + vidImages.map(function (e) { return e.name; }).join(" · ") + ". Elles restent dans ton navigateur, aucun envoi serveur.";
+              drawVideoScene();
+            });
+            entry.img.src = entry.url;
+            vidImages.push(entry);
+          });
+          vidImgInput.value = "";
+        });
+      }
+      var vidRecBtn = $("vidRecBtn");
+      if (vidRecBtn) vidRecBtn.addEventListener("click", startVideo);
+      var vidStopBtn = $("vidStopBtn");
+      if (vidStopBtn) vidStopBtn.addEventListener("click", function () { stopVideo(false); });
+      drawVideoScene();
+      var songLyricsOracleBtn = $("songLyricsOracleBtn");
+      if (songLyricsOracleBtn) {
+        songLyricsOracleBtn.addEventListener("click", function () {
+          var refs = [];
+          if (myArtists.length) refs.push("artistes d'inspiration : " + myArtists.join(", "));
+          var vi = parseInt($("songVoiceSelect").value, 10);
+          var ii = parseInt($("songInstSelect").value, 10);
+          if (!isNaN(ii) && myTracks[ii]) refs.push("instrumental choisi : " + myTracks[ii].name);
+          if (!isNaN(vi) && myVoices[vi]) refs.push("voix enregistrée : " + myVoices[vi].name);
+          var prompt = "Écris les paroles complètes d'une chanson originale" + (refs.length ? " (" + refs.join(" ; ") + ")" : "") + ". Thème de la chanson : ";
+          activateTab("ask", true);
+          var input = $("askInput");
+          if (input) { input.value = prompt; input.focus(); }
+          showMsg($("songMsg"), "Demande de paroles préparée dans la console Questions (ORACLE). Envoie-la, puis copie les paroles reçues dans le champ « Les paroles » ci-dessus pour les afficher pendant la lecture.", "info");
+        });
+      }
+      var songPlanBtn = $("songPlanBtn");
+      if (songPlanBtn) {
+        songPlanBtn.addEventListener("click", function () {
+          var msg = $("songMsg");
+          if (!myArtists.length) {
+            showMsg(msg, "Ajoute d'abord au moins un artiste dans « Mes artistes d'inspiration » (section « Ta musique, tes inspirations ») : le plan d'instrumental s'inspire des artistes que tu sélectionnes.", "err");
+            var target = $("sec-mymusic");
+            if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+            return;
+          }
+          var prompt = "Rédige le plan complet et détaillé d'un nouvel instrumental original inspiré de ces artistes : " + myArtists.join(", ") + ". Le plan doit préciser : tempo (BPM), tonalité, instruments et leur rôle, structure complète (intro, couplets, refrains, pont, outro) avec durées, motifs mélodiques et rythmiques, ambiance et production. C'est un plan écrit prêt à être joué ou enregistré par un musicien ou un producteur — pas un fichier audio.";
+          activateTab("ask", true);
+          var input = $("askInput");
+          if (input) { input.value = prompt; input.focus(); }
+          showMsg(msg, "Demande préparée dans la console Questions : ORACLE va rédiger le plan complet de l'instrumental inspiré de " + myArtists.join(", ") + ". Rappel honnête : ce sera un plan écrit détaillé (tempo, tonalité, instruments, structure, motifs, ambiance), pas un fichier audio généré — OMEGA AI ne génère pas d'audio.", "info");
+        });
+      }
+      /* Les listes « Ma musique » évoluent sans recharger la page :
+         on resynchronise les choix d'instrumental périodiquement. */
+      setInterval(refreshSongSelects, 1500);
+      renderMyVoices();
     </script>
   </body>
 </html>
