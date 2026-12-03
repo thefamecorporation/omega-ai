@@ -1497,7 +1497,9 @@
 
       /* ---------- Équipe ---------- */
       function renderTeam() {
+        if (!deferredSeen.team) return; /* équipe des 5 IA : rendue seulement quand sa section est ouverte */
         var grid = $("teamGrid");
+        if (!grid) return;
         grid.innerHTML = "";
         ASSISTANTS.forEach(function (a) {
           var status = a.id === "pulse" ? (hasDisplayableQuotes() && !state.quotesStale ? "live" : "unknown") : capStatus(a.cap);
@@ -1515,7 +1517,19 @@
 
       /* ---------- Capacités ---------- */
       function renderCaps() {
+        /* Les badges d'état disséminés dans la page sont toujours mis à
+           jour ; la grille des capacités, elle, n'est construite que
+           lorsque sa section est ouverte. */
+        var capBadges = document.querySelectorAll("[data-cap-badge]");
+        capBadges.forEach(function (b) {
+          var bk = b.getAttribute("data-cap-badge");
+          var bs = capStatus(bk);
+          b.className = "badge " + (STATUS_FR[bs] ? bs : "unknown");
+          b.textContent = STATUS_FR[bs] || "Inconnu";
+        });
+        if (!deferredSeen.caps) return;
         var grid = $("capGrid");
+        if (!grid) return;
         grid.innerHTML = "";
         if (state.capabilities) Object.keys(state.capabilities).forEach(function (key) {
           var c = state.capabilities[key];
@@ -1532,18 +1546,13 @@
             '<div class="foot"><span class="endpoint">' + esc(removed ? "Endpoint non utilisé — module fermé" : (c.endpoint || "Aucun endpoint serveur")) + "</span></div>";
           grid.appendChild(card);
         });
-        var badges = document.querySelectorAll("[data-cap-badge]");
-        badges.forEach(function (b) {
-          var key = b.getAttribute("data-cap-badge");
-          var s = capStatus(key);
-          b.className = "badge " + (STATUS_FR[s] ? s : "unknown");
-          b.textContent = STATUS_FR[s] || "Inconnu";
-        });
       }
 
       /* ---------- Hub ---------- */
       function renderHub() {
+        if (!deferredSeen.hub) return; /* hub des applications : rendu seulement quand sa section est ouverte */
         var grid = $("hubGrid");
+        if (!grid) return;
         grid.innerHTML = "";
         APPS.forEach(function (app) {
           var status, statusLabel;
@@ -1716,6 +1725,23 @@
           return { ok: false, ms: Date.now() - s, data: null, status: 0, timeout: !!(e && e.name === "AbortError") };
         });
       }
+      /* Rendu de la phase 1, protégé par une empreinte des données :
+         appelé dès qu'UN appel se termine — les cours s'affichent sans
+         attendre la santé du serveur, et inversement — puis une dernière
+         fois en fin de cycle. Si rien n'a changé, il ne fait rien : un
+         serveur ou une passerelle en panne ne bloque donc jamais
+         l'affichage de ce qui a déjà répondu. */
+      function renderPhase1(force) {
+        var snap1 = dataSnapshot();
+        if (!force && snap1 === lastPhase1Snapshot) return;
+        lastPhase1Snapshot = snap1;
+        renderStatusBar();
+        renderTicker();
+        renderQuotesTable();
+        refreshTabDots();
+        renderHub();
+        if (typeof renderManage === "function") renderManage();
+      }
       function refreshPhase1(forceHealth) {
         var okAny = false;
         var jobs = [];
@@ -1756,19 +1782,12 @@
             }
           }));
         }
-        return Promise.all(jobs).then(function () {
+        var tracked = jobs.map(function (p) { return p.then(function () { renderPhase1(false); }); });
+        return Promise.all(tracked).then(function () {
           state.lastAttempt = new Date();
           if (okAny) state.lastSuccess = state.lastAttempt;
           state.lastCheck = state.lastAttempt;
-          var snap1 = dataSnapshot();
-          if (snap1 === lastPhase1Snapshot) return;
-          lastPhase1Snapshot = snap1;
-          renderStatusBar();
-          renderTicker();
-          renderQuotesTable();
-          refreshTabDots();
-          renderHub();
-          if (typeof renderManage === "function") renderManage();
+          renderPhase1(true);
         });
       }
       function loadPhase2() {
@@ -1797,19 +1816,54 @@
         if (phase2Loaded) return p.then(function () { return loadPhase2(); });
         return p;
       }
+      /* ---------- Chargement paresseux des modules lourds ----------
+         Un module lourd (créateur de chanson, assemblage vidéo, centre
+         de gestion…) ne démarre que lorsque sa section approche de
+         l'écran — jamais au démarrage de la page. omegaLazy(nom, init,
+         élément) enregistre le module ; init n'est exécutée qu'une
+         seule fois, à la première ouverture de la section (ou tout de
+         suite si le navigateur ne sait pas observer le défilement). */
+      var lazyModules = {};
+      function omegaLazy(key, init, el) {
+        if (lazyModules[key]) return;
+        var m = { init: init, io: null, done: false };
+        lazyModules[key] = m;
+        if (!el || !("IntersectionObserver" in window)) { omegaEnsure(key); return; }
+        m.io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) { if (en.isIntersecting) omegaEnsure(key); });
+        }, { rootMargin: "600px 0px" });
+        m.io.observe(el);
+      }
+      function omegaEnsure(key) {
+        var m = lazyModules[key];
+        if (!m || m.done) return;
+        m.done = true;
+        if (m.io) { m.io.disconnect(); m.io = null; }
+        m.init();
+      }
+      /* Rendus des sections différées (équipe des 5 IA, capacités, hub,
+         banque de sons) : chacune ne construit son contenu que lorsque
+         sa section a été ouverte au moins une fois — les fonctions de
+         rendu se gardent elles-mêmes via deferredSeen. */
+      function renderDeferredSections() {
+        renderTeam(); renderCaps(); renderHub();
+        if (typeof renderBank === "function") renderBank();
+      }
       function schedulePhase2() {
         var done = false;
         function go() { if (!done) { done = true; loadPhase2(); } }
         if (typeof requestIdleCallback === "function") requestIdleCallback(go, { timeout: 2500 });
         else setTimeout(go, 1200);
-        window.addEventListener("scroll", go, { once: true, passive: true });
       }
       function setupDeferredObserver() {
         var secs = document.querySelectorAll("[data-deferred]");
-        if (!("IntersectionObserver" in window) || !secs.length) { loadPhase2(); return; }
+        if (!("IntersectionObserver" in window) || !secs.length) {
+          secs.forEach(function (s) { deferredSeen[s.getAttribute("data-deferred")] = true; });
+          loadPhase2(); return;
+        }
         var io = new IntersectionObserver(function (entries) {
           entries.forEach(function (en) {
-            if (en.isIntersecting) { deferredSeen[en.target.getAttribute("data-deferred")] = true; loadPhase2(); io.unobserve(en.target); }
+            if (en.isIntersecting) { deferredSeen[en.target.getAttribute("data-deferred")] = true; loadPhase2(); renderDeferredSections(); io.unobserve(en.target); }
           });
         }, { rootMargin: "300px 0px" });
         secs.forEach(function (s) { io.observe(s); });
@@ -2311,6 +2365,7 @@
         input.focus();
       }
       function renderBank() {
+        if (!deferredSeen.bank) return; /* banque de sons : rendue seulement quand sa section est ouverte */
         var grid = $("bankGrid");
         if (!grid) return;
         grid.innerHTML = "";
@@ -2376,11 +2431,19 @@
           }
         }
       }
+      /* Un seul cycle d'initialisation / d'actualisation à la fois :
+         un appel pendant qu'un cycle tourne déjà (intervalle de 60 s,
+         retour sur l'onglet, clic d'actualisation) réutilise le cycle
+         en cours au lieu d'en lancer un deuxième en parallèle. */
+      var cyclePromise = null;
       function cycle(forceHealth) {
+        if (cyclePromise) return cyclePromise;
         cycleStartedAt = Date.now();
         var el = $("bankCountdown");
         if (el) el.textContent = "Rafraîchissement automatique toutes les 60 s (en pause quand l'onglet est caché) — dernier cycle lancé à " + new Date(cycleStartedAt).toLocaleTimeString("fr-FR") + ".";
-        var snapBeforeCycle = lastPhase1Snapshot; return refreshAll(forceHealth).then(function () { if (phase2Loaded && deferredSeen.bank && dataSnapshot() !== snapBeforeCycle) renderBank(); });
+        var snapBeforeCycle = lastPhase1Snapshot;
+        cyclePromise = refreshAll(forceHealth).then(function () { if (phase2Loaded && deferredSeen.bank && dataSnapshot() !== snapBeforeCycle) renderBank(); }).then(function () { cyclePromise = null; }, function () { cyclePromise = null; });
+        return cyclePromise;
       }
       $("bankRefresh").addEventListener("click", function () { cycle(true); });
 
@@ -2469,7 +2532,13 @@
         return { cls: "unknown", label: "État non encore lu sur le serveur — vérification en cours" };
       }
 
+      /* Le centre de gestion est un module lourd : ses cartes ne sont
+         construites que lorsque sa section est ouverte (enregistrement
+         omegaLazy en fin de bloc). Tant qu'elle ne l'a pas été, les
+         appels du cycle de 60 s sont simplement ignorés. */
+      var manageReady = false;
       function renderManage() {
+        if (!manageReady) return;
         var stats = $("manageStats");
         if (stats) {
           var liveCaps = 0, totalCaps = 0;
@@ -2600,6 +2669,7 @@
       var runDiagBtn = $("runDiagnostic");
       if (runDiagBtn) {
         runDiagBtn.addEventListener("click", function () {
+          if (typeof omegaEnsure === "function") omegaEnsure("manage");
           var out = $("diagOut");
           out.innerHTML = "";
           var badge = $("supervisionBadge");
@@ -2644,6 +2714,7 @@
       var refreshAllBtn = $("refreshAllBtn");
       if (refreshAllBtn) {
         refreshAllBtn.addEventListener("click", function () {
+          if (typeof omegaEnsure === "function") omegaEnsure("manage");
           refreshAllBtn.disabled = true;
           cycle(true).then(function () { renderManage(); refreshAllBtn.disabled = false; });
         });
@@ -2687,7 +2758,11 @@
         });
       }
 
-      renderManage();
+      /* Démarrage différé : le centre de gestion ne se construit que
+         lorsque sa section approche de l'écran. */
+      if (typeof omegaLazy === "function") {
+        omegaLazy("manage", function () { manageReady = true; renderManage(); }, document.getElementById("sec-gestion"));
+      } else { manageReady = true; renderManage(); }
     </script>
 
     <script>
@@ -2843,7 +2918,6 @@
       updateMyBank();
     </script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
     <script>
       "use strict";
       /* ---------- Ma voix & Créer une chanson complète ----------
@@ -3065,7 +3139,7 @@
         var play = $("songPlayBtn"), stop = $("songStopBtn"), mp3B = $("songMp3Btn"), vidB = $("vidRecBtn");
         if (play) play.disabled = false;
         if (mp3B) mp3B.disabled = false;
-        if (vidB) vidB.disabled = !ready;
+        if (vidB) vidB.disabled = !(myVoices.length && myTracks.length);
         if (stop) stop.disabled = true;
       }
       /* ---------- Lecture & export de la chanson assemblée ----------
@@ -3175,14 +3249,35 @@
         if (end.length) parts.push(new Int8Array(end));
         return new Blob(parts, { type: "audio/mpeg" });
       }
+      /* lamejs différé : l'encodeur MP3 (script tiers) n'est téléchargé
+         qu'au premier export MP3 demandé — jamais au démarrage de la
+         page. Les exports suivants réutilisent le script déjà chargé. */
+      var lamejsPromise = null;
+      function loadLamejs() {
+        if (typeof lamejs !== "undefined" && lamejs.Mp3Encoder) return Promise.resolve();
+        if (lamejsPromise) return lamejsPromise;
+        lamejsPromise = new Promise(function (resolve, reject) {
+          var s = document.createElement("script");
+          s.src = "https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js";
+          s.onload = function () {
+            if (typeof lamejs !== "undefined" && lamejs.Mp3Encoder) resolve();
+            else { lamejsPromise = null; reject(new Error("lamejs indisponible")); }
+          };
+          s.onerror = function () { lamejsPromise = null; reject(new Error("lamejs indisponible")); };
+          document.head.appendChild(s);
+        });
+        return lamejsPromise;
+      }
       function downloadMp3() {
         var msg = $("songMsg");
         var sel = selectedSong();
         if (!sel) { showMsg(msg, "Choisis d'abord une prise dans ta banque de voix et un instrumental — l'export MP3 mélange les deux fichiers choisis.", "err"); return; }
-        if (typeof lamejs === "undefined" || !lamejs.Mp3Encoder) { showMsg(msg, "L'encodeur MP3 (lamejs) n'a pas pu être chargé — vérifie ta connexion, puis réessaie. Aucun fichier n'a été produit.", "err"); return; }
-        if (!ensureSongCtx()) { showMsg(msg, "Ton navigateur ne permet pas le mixage audio (Web Audio non disponible) — l'export MP3 est impossible ici.", "err"); return; }
         var btn = $("songMp3Btn");
         btn.disabled = true;
+        btn.innerHTML = '<span class="spin"></span> Chargement de l\'encodeur MP3…';
+        showMsg(msg, "Chargement de l'encodeur MP3 (lamejs) — il n'est téléchargé que maintenant, au premier export, jamais au démarrage de la page…", "info");
+        loadLamejs().then(function () {
+        if (!ensureSongCtx()) { showMsg(msg, "Ton navigateur ne permet pas le mixage audio (Web Audio non disponible) — l'export MP3 est impossible ici.", "err"); btn.disabled = false; btn.textContent = "⬇ 4 · Masteriser et télécharger en MP3"; return; }
         btn.innerHTML = '<span class="spin"></span> Encodage MP3…';
         showMsg(msg, "Mastering (normalisation, compression, limiteur) puis encodage MP3 en cours dans ton navigateur — quelques secondes pour une chanson complète…", "info");
         function fetchBuf(url) {
@@ -3227,6 +3322,11 @@
         }).then(function () {
           btn.disabled = false;
           btn.textContent = "⬇ 4 · Masteriser et télécharger en MP3";
+        });
+        }, function () {
+          btn.disabled = false;
+          btn.textContent = "⬇ 4 · Masteriser et télécharger en MP3";
+          showMsg(msg, "L'encodeur MP3 (lamejs) n'a pas pu être chargé — vérifie ta connexion, puis réessaie. Aucun fichier n'a été produit.", "err");
         });
       }
       /* ---------- La vidéo de la chanson : assemblage local ----------
@@ -3496,7 +3596,6 @@
       if (vidRecBtn) vidRecBtn.addEventListener("click", startVideo);
       var vidStopBtn = $("vidStopBtn");
       if (vidStopBtn) vidStopBtn.addEventListener("click", function () { stopVideo(false); });
-      drawVideoScene();
       var songLyricsOracleBtn = $("songLyricsOracleBtn");
       if (songLyricsOracleBtn) {
         songLyricsOracleBtn.addEventListener("click", function () {
@@ -3530,11 +3629,26 @@
           showMsg(msg, "Demande préparée dans la console Questions : ORACLE va rédiger le plan complet de l'instrumental inspiré de " + myArtists.join(", ") + ". Rappel honnête : ce sera un plan écrit détaillé (tempo, tonalité, instruments, structure, motifs, ambiance), pas un fichier audio généré — OMEGA AI ne génère pas d'audio.", "info");
         });
       }
-      /* Les listes « Ma musique » évoluent sans recharger la page :
-         on resynchronise les choix d'instrumental périodiquement. */
-      setInterval(refreshSongSelects, 1500); setTimeout(function(){ var m=$("songMsg"); if(m&&!myVoices.length) showMsg(m,"Création de chant active : 1) enregistre ou importe ta voix ci-dessus, 2) importe un instrumental dans « Ma musique », 3) écris tes paroles ici, 4) Créer puis Masteriser → MP3.","info"); if(typeof updateAutoHint==="function") updateAutoHint(); },600);
       var moodEl=$("songMood"); if(moodEl) moodEl.addEventListener("change",updateAutoHint);
-      renderMyVoices();
+      /* ---------- Démarrage différé du module chanson + vidéo ----------
+         Rien de ce module ne tourne au chargement de la page : le
+         premier dessin de l'aperçu vidéo, le rendu de la banque de
+         voix, le message d'accueil et la resynchronisation périodique
+         des listes (toutes les 1,5 s) ne démarrent que lorsque la
+         section « Ma voix » / « Créer une chanson » approche de
+         l'écran. Les gestionnaires d'événements, eux, sont déjà en
+         place : le module répond dès qu'on s'en sert. */
+      function initSongModule() {
+        drawVideoScene();
+        renderMyVoices();
+        /* Les listes « Ma musique » évoluent sans recharger la page :
+           on resynchronise les choix d'instrumental périodiquement. */
+        setInterval(refreshSongSelects, 1500);
+        setTimeout(function(){ var m=$("songMsg"); if(m&&!myVoices.length) showMsg(m,"Création de chant active : 1) enregistre ou importe ta voix ci-dessus, 2) importe un instrumental dans « Ma musique », 3) écris tes paroles ici, 4) Créer puis Masteriser → MP3.","info"); if(typeof updateAutoHint==="function") updateAutoHint(); },600);
+      }
+      if (typeof omegaLazy === "function") {
+        omegaLazy("song", initSongModule, document.getElementById("sec-myvoice") || document.getElementById("sec-songmaker"));
+      } else { initSongModule(); }
     </script>
     <script>
       "use strict";
