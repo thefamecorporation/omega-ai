@@ -365,6 +365,11 @@
       .app-page .hero-simple{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:var(--shadow)}
       .app-page .hero-simple h2{font-size:1.5rem;margin-bottom:6px}
       .app-page .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+      .app-page .hero-simple{border-top:4px solid var(--accent)}
+      .app-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:var(--shadow)}
+      .app-pager .here{font-size:.85rem;color:var(--ink-2);font-weight:600;text-align:center;flex:1 1 auto}
+      .app-opts-h{font-size:1.05rem;margin:18px 0 4px}
+      #omega-main .hero-simple{border-top:4px solid var(--accent)}
       .stepper{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
       @media(max-width:640px){.stepper{grid-template-columns:repeat(2,1fr)}}
       .stepper div{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
@@ -418,13 +423,13 @@
         <button type="button" data-app-nav="wb1">◆ WB1<small>Argent · PayPal</small></button>
       </nav>
 
-      <!-- Pages simples des 5 autres applications (l'essentiel, sans superflu) -->
+      <!-- Sections des 5 autres applications : chacune bien distincte, avec seulement ses propres options, reliées par le menu du haut et les liens précédent / suivant en bas de chaque section -->
       <div id="simple-pages">
-        <section class="app-page" id="page-marketpulse" aria-labelledby="sp-mp-h"><div class="hero-simple"><h2 id="sp-mp-h">↗ MarketPulse — les marchés, simplement</h2><p class="sub">Indices, or et devises en direct. C'est tout ce qu'il faut ici : les cours ci-dessus, mis à jour toutes les 60 s.</p><div class="actions"><button class="btn primary" type="button" onclick="document.getElementById('ticker').scrollIntoView({behavior:'smooth'})">Voir les cours en haut</button><a class="btn" href="https://thefamecorporation.github.io/marketpulse/" target="_blank" rel="noopener">Ouvrir MarketPulse</a></div><p class="honest"><b>Honnête :</b> aucun ordre réel n'est envoyé depuis cette page. La connexion NDAX par client (ordres oui, retraits non) est préparée, pas branchée en direct.</p></div></section>
-        <section class="app-page" id="page-relay" aria-labelledby="sp-r-h"><div class="hero-simple"><h2 id="sp-r-h">⇄ Relay — tes messages, au même endroit</h2><p class="sub">Le but : toutes tes boîtes au même endroit, résumés et réponses préparés par OMEGA.</p><div class="simple-grid"><article class="card"><h3>Ce que tu peux faire</h3><p class="detail">Demander un résumé ou un brouillon de réponse à OMEGA dans la page OMEGA AI.</p></article><article class="card"><h3>État</h3><p class="detail">Boîtes réelles pas encore branchées côté serveur — aucun message simulé.</p></article></div><div class="actions"><a class="btn primary" href="https://thefamecorporation.github.io/relay/" target="_blank" rel="noopener">Ouvrir Relay</a><button class="btn" type="button" data-goto-omega>Préparer dans OMEGA</button></div></div></section>
-        <section class="app-page" id="page-business" aria-labelledby="sp-b-h"><div class="hero-simple"><h2 id="sp-b-h">▦ Business Ultimum — ton entreprise</h2><p class="sub">Clients, projets, devis et factures (TPS / TVQ / TVA). L'essentiel pour gérer Fame Software et R3R Production.</p><div class="simple-grid"><article class="card"><h3>Ce que tu peux faire</h3><p class="detail">Suivre tes clients et projets, préparer devis et factures dans l'application dédiée.</p></article><article class="card"><h3>État</h3><p class="detail">Données par entreprise, séparées. Abonnements lus via le serveur quand il répond.</p></article></div><div class="actions"><a class="btn primary" href="https://thefamecorporation.github.io/business-ultimum/" target="_blank" rel="noopener">Ouvrir Business Ultimum</a><button class="btn" type="button" data-goto-omega>Demander à OMEGA</button></div></div></section>
-        <section class="app-page" id="page-bunkers" aria-labelledby="sp-bk-h"><div class="hero-simple"><h2 id="sp-bk-h">▣ Bunkers OS Zeta — naviguer en sécurité</h2><p class="sub">Navigateur sécurisé, recherche et réponse via OMEGA AI.</p><div class="simple-grid"><article class="card"><h3>Ce que tu peux faire</h3><p class="detail">Naviguer avec une session propre à toi, et poser tes questions à OMEGA.</p></article><article class="card"><h3>État</h3><p class="detail">Comptes et synchronisation restent à brancher côté serveur.</p></article></div><div class="actions"><a class="btn primary" href="https://thefamecorporation.github.io/bunkers-os-zeta/" target="_blank" rel="noopener">Ouvrir Bunkers OS Zeta</a><button class="btn" type="button" data-goto-omega>Poser une question</button></div></div></section>
-        <section class="app-page" id="page-wb1" aria-labelledby="sp-w-h"><div class="hero-simple"><h2 id="sp-w-h">◆ WB1 — ton argent via PayPal</h2><p class="sub">WB1 ne détient pas d'argent : tout passe par ton PayPal. Dépôts en attente jusqu'à confirmation dans PayPal.</p><div class="simple-grid"><article class="card"><h3>Ce que tu peux faire</h3><p class="detail">Voir ton solde PayPal et tes dépôts en attente dans l'application WB1.</p></article><article class="card"><h3>Limite honnête</h3><p class="detail">WB1 n'est pas une banque autorisée et n'accepte aucun dépôt direct sur cette page.</p></article></div><div class="actions"><a class="btn primary" href="https://thefamecorporation.github.io/wb1/" target="_blank" rel="noopener">Ouvrir WB1</a></div></div></section>
+        <section class="app-page" id="page-marketpulse" aria-labelledby="sp-mp-h"><div class="hero-simple"><h2 id="sp-mp-h">↗ MarketPulse — les marchés, simplement</h2><p class="sub">Indices, or et devises en direct. C'est tout ce qu'il faut ici : les cours ci-dessus, mis à jour toutes les 60 s.</p><div class="actions"><button class="btn primary" type="button" onclick="document.getElementById('ticker').scrollIntoView({behavior:'smooth'})">Voir les cours en haut</button><a class="btn" href="https://thefamecorporation.github.io/marketpulse/" target="_blank" rel="noopener">Ouvrir MarketPulse</a></div><p class="honest"><b>Honnête :</b> aucun ordre réel n'est envoyé depuis cette page. La connexion NDAX par client (ordres oui, retraits non) est préparée, pas branchée en direct.</p></div><h3 class="app-opts-h">Tableau des marchés — PULSE</h3><p class="sub">Le module Marchés de MarketPulse vit dans cette section : indices, devises et or en direct via le serveur Cloudflare, rafraîchis automatiquement toutes les 60 secondes.</p><div id="mpMarketsSlot" style="margin-top:10px"></div><div class="simple-grid"><article class="card"><h3>Analyser un instrument</h3><p class="detail">Demande à ORACLE d'analyser un indice, l'or ou une devise : la demande s'ouvre, prête à compléter, dans la console de la section OMEGA AI.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Analyse pour MarketPulse (contexte, tendance, points de vigilance — pas un conseil d'achat) : ">Analyser avec ORACLE</button></div></article><article class="card"><h3>Supervision OMEGA</h3><p class="detail">L'état réel de MarketPulse (page joignable, cours supervisés) est suivi dans le centre de gestion de la section OMEGA AI.</p><div class="foot"><button class="btn small" type="button" data-goto-omega>Voir dans le centre de gestion</button></div></article></div><nav class="app-pager" aria-label="Applications voisines"><button class="btn" type="button" data-pager="omega">← Précédente : Ω OMEGA AI</button><span class="here">Section MarketPulse — 2 sur 6</span><button class="btn" type="button" data-pager="relay">Suivante : ⇄ Relay →</button></nav></section>
+        <section class="app-page" id="page-relay" aria-labelledby="sp-r-h"><div class="hero-simple"><h2 id="sp-r-h">⇄ Relay — tes messages, au même endroit</h2><p class="sub">Le but : toutes tes boîtes au même endroit, résumés et réponses préparés par OMEGA.</p><div class="simple-grid"><article class="card"><h3>Ce que tu peux faire</h3><p class="detail">Demander un résumé ou un brouillon de réponse à OMEGA dans la page OMEGA AI.</p></article><article class="card"><h3>État</h3><p class="detail">Boîtes réelles pas encore branchées côté serveur — aucun message simulé.</p></article></div><div class="actions"><a class="btn primary" href="https://thefamecorporation.github.io/relay/" target="_blank" rel="noopener">Ouvrir Relay</a><button class="btn" type="button" data-goto-omega>Préparer dans OMEGA</button></div></div><h3 class="app-opts-h">Options Relay</h3><div class="simple-grid"><article class="card"><h3>Résumer un message</h3><p class="detail">Colle un message dans la console OMEGA AI : ORACLE le résume et propose une réponse courte et polie, prête à relire avant envoi.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Résume ce message et propose une réponse courte et polie : ">Résumer avec ORACLE</button></div></article><article class="card"><h3>Écouter un message</h3><p class="detail">Le module Voix (ÉCHO) de la console OMEGA AI lit un texte à voix haute — son état réel est affiché là-bas, sans faux succès.</p><div class="foot"><button class="btn small primary" type="button" data-open-tab="voice">Ouvrir le module Voix</button></div></article></div><nav class="app-pager" aria-label="Applications voisines"><button class="btn" type="button" data-pager="marketpulse">← Précédente : ↗ MarketPulse</button><span class="here">Section Relay — 3 sur 6</span><button class="btn" type="button" data-pager="business">Suivante : ▦ Business Ultimum →</button></nav></section>
+        <section class="app-page" id="page-business" aria-labelledby="sp-b-h"><div class="hero-simple"><h2 id="sp-b-h">▦ Business Ultimum — ton entreprise</h2><p class="sub">Clients, projets, devis et factures (TPS / TVQ / TVA). L'essentiel pour gérer Fame Software et R3R Production.</p><div class="simple-grid"><article class="card"><h3>Ce que tu peux faire</h3><p class="detail">Suivre tes clients et projets, préparer devis et factures dans l'application dédiée.</p></article><article class="card"><h3>État</h3><p class="detail">Données par entreprise, séparées. Abonnements lus via le serveur quand il répond.</p></article></div><div class="actions"><a class="btn primary" href="https://thefamecorporation.github.io/business-ultimum/" target="_blank" rel="noopener">Ouvrir Business Ultimum</a><button class="btn" type="button" data-goto-omega>Demander à OMEGA</button></div></div><h3 class="app-opts-h">Options Business Ultimum</h3><div class="simple-grid"><article class="card"><h3>Préparer un devis</h3><p class="detail">ORACLE rédige la structure et les textes du devis dans la console OMEGA AI ; les montants se complètent dans l'application Business Ultimum.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Prépare un devis pour un client de mon entreprise (description des travaux, postes et textes — montants à compléter) : ">Préparer un devis</button></div></article><article class="card"><h3>Préparer une facture</h3><p class="detail">ORACLE aide à rédiger les libellés et les mentions (TPS / TVQ / TVA selon le contexte) ; l'émission et la numérotation se font dans l'application.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Aide-moi à préparer une facture (libellés et mentions TPS / TVQ / TVA — montants à compléter) : ">Préparer une facture</button></div></article></div><nav class="app-pager" aria-label="Applications voisines"><button class="btn" type="button" data-pager="relay">← Précédente : ⇄ Relay</button><span class="here">Section Business Ultimum — 4 sur 6</span><button class="btn" type="button" data-pager="bunkers">Suivante : ▣ Bunkers OS Zeta →</button></nav></section>
+        <section class="app-page" id="page-bunkers" aria-labelledby="sp-bk-h"><div class="hero-simple"><h2 id="sp-bk-h">▣ Bunkers OS Zeta — naviguer en sécurité</h2><p class="sub">Navigateur sécurisé, recherche et réponse via OMEGA AI.</p><div class="simple-grid"><article class="card"><h3>Ce que tu peux faire</h3><p class="detail">Naviguer avec une session propre à toi, et poser tes questions à OMEGA.</p></article><article class="card"><h3>État</h3><p class="detail">Comptes et synchronisation restent à brancher côté serveur.</p></article></div><div class="actions"><a class="btn primary" href="https://thefamecorporation.github.io/bunkers-os-zeta/" target="_blank" rel="noopener">Ouvrir Bunkers OS Zeta</a><button class="btn" type="button" data-goto-omega>Poser une question</button></div></div><h3 class="app-opts-h">Options Bunkers OS Zeta</h3><div class="simple-grid"><article class="card"><h3>Recherche avec réponse OMEGA</h3><p class="detail">C'est le principe de Bunkers OS : tu cherches, OMEGA répond. Pose ta question dans la console OMEGA AI, en mode recherche si tu veux des sources.</p><div class="foot"><button class="btn small primary" type="button" data-goto-omega>Poser une question</button></div></article><article class="card"><h3>Conseils de sécurité</h3><p class="detail">Lien suspect, courriel douteux, demande de mot de passe : demande un avis à ORACLE avant de cliquer ou de répondre.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Conseil de sécurité pour ma navigation (lien ou message suspect à évaluer) : ">Demander un conseil</button></div></article></div><nav class="app-pager" aria-label="Applications voisines"><button class="btn" type="button" data-pager="business">← Précédente : ▦ Business Ultimum</button><span class="here">Section Bunkers OS Zeta — 5 sur 6</span><button class="btn" type="button" data-pager="wb1">Suivante : ◆ WB1 →</button></nav></section>
+        <section class="app-page" id="page-wb1" aria-labelledby="sp-w-h"><div class="hero-simple"><h2 id="sp-w-h">◆ WB1 — ton argent via PayPal</h2><p class="sub">WB1 ne détient pas d'argent : tout passe par ton PayPal. Dépôts en attente jusqu'à confirmation dans PayPal.</p><div class="simple-grid"><article class="card"><h3>Ce que tu peux faire</h3><p class="detail">Voir ton solde PayPal et tes dépôts en attente dans l'application WB1.</p></article><article class="card"><h3>Limite honnête</h3><p class="detail">WB1 n'est pas une banque autorisée et n'accepte aucun dépôt direct sur cette page.</p></article></div><div class="actions"><a class="btn primary" href="https://thefamecorporation.github.io/wb1/" target="_blank" rel="noopener">Ouvrir WB1</a></div></div><h3 class="app-opts-h">Options WB1</h3><div class="simple-grid"><article class="card"><h3>Comprendre un dépôt via PayPal</h3><p class="detail">ORACLE explique le parcours étape par étape : dépôt vers le PayPal, période d'attente, puis confirmation dans PayPal — sans montant inventé.</p><div class="foot"><button class="btn small primary" type="button" data-ask-prefill="Explique-moi comment fonctionne un dépôt WB1 via PayPal, étape par étape : ">Demander à OMEGA</button></div></article><article class="card"><h3>Intérêts et redistribution</h3><p class="detail">Le principe WB1 : les intérêts sont calculés à partir des frais d'abonnement Fame Software — le surplus, moins les coûts réels et la réserve, est redistribué au prorata. Aucun taux n'est promis.</p><div class="foot"><button class="btn small" type="button" data-goto-omega>En parler avec OMEGA</button></div></article></div><nav class="app-pager" aria-label="Applications voisines"><button class="btn" type="button" data-pager="bunkers">← Précédente : ▣ Bunkers OS Zeta</button><span class="here">Section WB1 — 6 sur 6</span><button class="btn" type="button" data-pager="omega">Suivante : Ω OMEGA AI →</button></nav></section>
       </div>
       <div id="omega-main">
       <section class="hero-simple" style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:var(--shadow);margin-top:18px" aria-labelledby="active-song-h">
@@ -1267,6 +1272,12 @@
           <div class="limit"><span class="ic">!</span><p><b>Évaluations non vérifiées.</b> Les estimations de produits produites par OMEGA AI sont des estimations, jamais des prix de vente confirmés.</p></div>
         </div>
       </section>
+
+      <nav class="app-pager" aria-label="Applications voisines">
+        <button class="btn" type="button" data-pager="wb1">← Précédente : ◆ WB1</button>
+        <span class="here">Section OMEGA AI — 1 sur 6 · Création guidée, Google, console et centre de gestion vivent dans cette section</span>
+        <button class="btn" type="button" data-pager="marketpulse">Suivante : ↗ MarketPulse →</button>
+      </nav>
 
       </div><!-- /omega-main -->
       <footer>
@@ -3661,6 +3672,58 @@
       }
       document.querySelectorAll("[data-app-nav]").forEach(function(b){ b.addEventListener("click",function(){ switchAppPage(b.getAttribute("data-app-nav")); }); });
       document.querySelectorAll("[data-goto-omega]").forEach(function(b){ b.addEventListener("click",function(){ switchAppPage("omega"); }); });
+    </script>
+    <script>
+      "use strict";
+      /* Sections par application, reliées entre elles :
+         - le panneau Marchés (PULSE) vit dans la section MarketPulse ;
+           tout appel à l'onglet « Marchés » (console, centre de gestion,
+           banque, hub, routage) conduit donc à la section MarketPulse.
+         - les boutons [data-pager] sont les liens précédent / suivant
+           entre les 6 sections.
+         - un bouton d'option d'une autre section qui prépare une demande
+           dans la console (data-ask-prefill / data-open-tab) ramène
+           d'abord à la section OMEGA AI, où vit la console. */
+      (function () {
+        var mpPanel = document.getElementById("panel-markets");
+        var mpSlot = document.getElementById("mpMarketsSlot");
+        if (mpPanel && mpSlot) mpSlot.appendChild(mpPanel);
+        var origActivate = window.activateTab;
+        var origSwitch = window.switchAppPage;
+        if (typeof origSwitch === "function") {
+          window.switchAppPage = function (id) {
+            origSwitch(id);
+            if (id === "marketpulse" && mpPanel) mpPanel.hidden = false;
+            if (id === "omega" && typeof origActivate === "function") {
+              var mt = document.querySelector('.tab[data-tab="markets"][aria-selected="true"]');
+              if (mt) origActivate("ask", false);
+            }
+          };
+        }
+        if (typeof origActivate === "function") {
+          window.activateTab = function (id, scroll) {
+            if (id === "markets") {
+              if (typeof window.switchAppPage === "function") window.switchAppPage("marketpulse");
+              origActivate(id, false);
+              if (mpPanel) {
+                mpPanel.hidden = false;
+                if (scroll) mpPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+              return;
+            }
+            origActivate(id, scroll);
+          };
+        }
+        document.addEventListener("click", function (ev) {
+          if (!ev.target || typeof ev.target.closest !== "function") return;
+          var pager = ev.target.closest("[data-pager]");
+          if (pager) { window.switchAppPage(pager.getAttribute("data-pager")); return; }
+          var inPage = ev.target.closest(".app-page");
+          if (inPage && (ev.target.closest("[data-ask-prefill]") || ev.target.closest("[data-open-tab]"))) {
+            window.switchAppPage("omega");
+          }
+        }, true);
+      })();
     </script>
   </body>
 </html>
