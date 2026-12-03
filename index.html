@@ -1262,7 +1262,7 @@
             <li><p><b>Il règle ses propres limites avant le premier ordre :</b> montant maximum par ordre, perte maximale acceptée, et objectif — l'objectif de <b>+20 % de profit visé n'est pas garanti</b>. Sans limites confirmées par le client, aucun ordre réel n'est préparé pour lui.</p></li>
             <li><p><b>Interrupteur d'arrêt par client :</b> chaque client peut couper sa propre connexion et révoquer sa clé chez NDAX à tout moment. La révocation chez NDAX prime sur tout réglage dans MarketPulse.</p></li>
           </ol>
-          <p class="honest"><b>État au 2 déc. 2026 :</b> ce parcours est <b>préparé et documenté</b>, pas encore branché en direct. Il n'existe aujourd'hui aucune connexion NDAX en direct depuis ces pages, aucun serveur clients pour recevoir les clés en sécurité, et aucun ordre réel n'est envoyé. Le relevé NDAX du propriétaire est personnel : il n'est pas affiché aux clients, ne sert pas de démonstration et ne sera pas réutilisé comme donnée client — chaque client ne verra que son propre relevé.</p>
+          <p class="honest"><b>État actuel :</b> ce parcours est <b>préparé et documenté</b>, pas encore branché en direct. Il n'existe aujourd'hui aucune connexion NDAX en direct depuis ces pages, aucun serveur clients pour recevoir les clés en sécurité, et aucun ordre réel n'est envoyé. Le relevé NDAX du propriétaire est personnel : il n'est pas affiché aux clients, ne sert pas de démonstration et ne sera pas réutilisé comme donnée client — chaque client ne verra que son propre relevé.</p>
         </div>
 
         <div class="sec-head" style="margin-top:22px">
@@ -1364,7 +1364,7 @@
         <div class="limits">
           <div class="limit"><span class="ic">?</span><p><b>Questions (ORACLE) :</b> le texte de ta question part vers le serveur Cloudflare (fame-server.thastevefame.workers.dev), qui génère la réponse en direct via llama-3.3-70b (Workers AI). En mode recherche, ta question sert aussi à effectuer une recherche. N'y mets pas de données personnelles sensibles.</p></div>
           <div class="limit"><span class="ic">◐</span><p><b>Images (VISION) :</b> ta description d'image part vers le serveur Cloudflare, puis vers <b>Workers AI (flux-1-schnell)</b>, qui génère l'image retournée dans la console.</p></div>
-          <div class="limit"><span class="ic">♪</span><p><b>Voix (ÉCHO) :</b> le texte à lire reste dans ton navigateur — il est lu à voix haute par la voix du système (<span class="mono">speechSynthesis</span>), sans envoi à un serveur. L'ancienne passerelle voix est éteinte et retirée : plus aucun texte ne transite par elle. Cette voix parle, mais ne produit aucun fichier MP3 téléchargeable.</p></div>
+          <div class="limit"><span class="ic">♪</span><p><b>Voix (ÉCHO) :</b> le texte à lire reste dans ton navigateur — il est lu à voix haute par la voix du système (<span class="mono">speechSynthesis</span>), sans envoi à un serveur : la voix passe par ton navigateur, et les modules en direct passent par le serveur Cloudflare. Cette voix parle, mais ne produit aucun fichier MP3 téléchargeable.</p></div>
           <div class="limit"><span class="ic">↗</span><p><b>Marchés, santé et diagnostics :</b> simples lectures vers le serveur Cloudflare (requêtes GET) — aucun texte saisi par toi n'est transmis pour ces vérifications.</p></div>
           <div class="limit"><span class="ic">✓</span><p><b>Ce qui reste chez toi :</b> les derniers cours reçus sont gardés dans le cache local de ton navigateur (localStorage) pour pouvoir afficher la « dernière valeur connue » si le serveur Cloudflare tombe ; les images générées restent en mémoire, le temps de la session seulement, et la voix du navigateur ne produit ni fichier ni donnée stockée. Ces caches ne sont envoyés à personne, et tu peux les effacer en vidant les données du site dans ton navigateur.</p></div>
           <div class="limit"><span class="ic">♪</span><p><b>Ta musique importée (« Ma musique ») :</b> tes fichiers audio sont lus par ton navigateur et gardés en mémoire dans cette page, le temps de ta session. Ils ne sont <b>jamais envoyés au serveur</b> et rien n'est stocké côté serveur. Tes artistes d'inspiration restent aussi dans cette page ; ils ne partent vers le serveur que si tu lances une création de paroles, comme partie du texte de ta demande à ORACLE.</p></div>
@@ -1383,7 +1383,7 @@
           <div class="limit"><span class="ic">!</span><p><b>Vidéo MP4 côté serveur : indisponible.</b> Aucun fournisseur gratuit ne génère de vidéo MP4 (Runway, Veo, Kling, Pika sont payants). Ici : animation locale (canvas) + son enregistrement WebM dans ton navigateur, uniquement — pas une vidéo réelle générée.</p></div>
           <div class="limit"><span class="ic">!</span><p><b>Chansons chantées par IA : retirées, pas remplacées par une démo.</b> Le chant IA (Suno/Udio) est payant et n'est pas branché, donc aucune chanson chantée par une IA n'est proposée. Ce qui existe pour vrai : les paroles écrites en direct par ORACLE, et l'assemblage local d'une chanson complète à partir de <b>ta propre voix</b> enregistrée au micro, d'un instrumental importé ou de la banque et des paroles — dans ton navigateur, sans génération d'audio ni clonage de voix. Le « plan d'instrumental » d'OMEGA est un plan écrit détaillé, pas un fichier audio généré.</p></div>
           <div class="limit"><span class="ic">!</span><p><b>Images générées en direct via Workers AI (flux-1-schnell).</b> La génération passe par le serveur Cloudflare.</p></div>
-          <div class="limit"><span class="ic">♪</span><p><b>Voix (ÉCHO) — voix du navigateur.</b> ÉCHO parle avec la voix de ton navigateur (synthèse vocale du système) et lit aussi les réponses d'OMEGA à voix haute — l'ancienne passerelle voix est éteinte et retirée, aucun texte n'est envoyé à un serveur pour la voix. Honnête : cette synthèse parle, mais elle ne produit pas de fichier MP3 téléchargeable ; l'export MP3 des chansons reste celui du mixeur local (ta voix + l'instrumental).</p></div>
+          <div class="limit"><span class="ic">♪</span><p><b>Voix (ÉCHO) — voix du navigateur.</b> ÉCHO parle avec la voix de ton navigateur (synthèse vocale du système) et lit aussi les réponses d'OMEGA à voix haute — la voix passe par ton navigateur, aucun texte n'est envoyé à un serveur pour elle ; les modules en direct, eux, passent par le serveur Cloudflare. Honnête : cette synthèse parle, mais elle ne produit pas de fichier MP3 téléchargeable ; l'export MP3 des chansons reste celui du mixeur local (ta voix + l'instrumental).</p></div>
           <div class="limit"><span class="ic">!</span><p><b>Comptes clients.</b> Aucun compteur de crédits n’est gardé dans le stockage local du navigateur (compteurs falsifiables, retirés). Seuls les derniers cours publics sont mis en cache localement. <b>Pour des clients réels, ce modèle ne suffit pas</b> — il faudra le backend clients décrit plus haut, et aucune clé NDAX ne doit être gardée dans le navigateur.</p></div>
           <div class="limit"><span class="ic">!</span><p><b>Clients MarketPulse : préparé, pas branché.</b> Le parcours par client (compte NDAX personnel, ordres oui / retraits non, limites propres, interrupteur d'arrêt) est défini sur cette page, mais aucune connexion NDAX en direct, aucun coffre à clés serveur et aucun ordre réel n'existent encore. Aucune inscription client n'est ouverte ici.</p></div>
           <div class="limit"><span class="ic">!</span><p><b>Paiements manuels.</b> PayPal uniquement, aucun traitement de carte côté serveur, aucune facturation automatique.</p></div>
@@ -1399,20 +1399,20 @@
 
       </div><!-- /omega-main -->
       <footer>
-        <p>Serveur : <a href="https://fame-server.thastevefame.workers.dev/api/omega/capabilities" target="_blank" rel="noopener">fame-server.thastevefame.workers.dev</a> — <span id="footerGw">état en cours de vérification…</span></p>
+        <p>Serveur : <a href="https://fame-server.thastevefame.workers.dev/api/omega/capabilities" target="_blank" rel="noopener">fame-server.thastevefame.workers.dev</a> — <span id="footerSrv">état en cours de vérification…</span></p>
         <p>OMEGA AI <b>gère les 6 applications de Fame Software</b> depuis son centre de gestion en haut de page : supervisées, routées et diagnostiquées ici, état réel lu sur le serveur Cloudflare (<span class="mono">/api/apps/status</span>). Réel ou rien, aucune simulation.</p>
       </footer>
     </div>
 
     <script>
       "use strict";
-      var GW = "https://fame-server.thastevefame.workers.dev";
+      var SRV = "https://fame-server.thastevefame.workers.dev";
       /* Serveur de secours (multi-connecteurs) : copie du serveur principal
          sur Cloudflare Workers. Il sert UNIQUEMENT de repli pour les appels
          publics (santé, cours, statut des applications, capacités) — il n'a
          ni les secrets PayPal ni les secrets admin, qui restent sur le
          serveur principal seulement. */
-      var GW_BACKUP = "https://fame-server-backup.thastevefame.workers.dev";
+      var SRV_BACKUP = "https://fame-server-backup.thastevefame.workers.dev";
 
       var state = {
         capabilities: null,
@@ -1534,8 +1534,8 @@
 
       var APPS = [
         { name: "OMEGA AI", slug: "omega-ai", glyph: "Ω", role: "Intelligence centrale de l'écosystème — questions, images, voix, évaluations. C'est cette page.",
-          bestNote: "8,5/10", bestNoteSource: "Copilot et Perplexity, ronde R6",
-          statusKey: "gateway", action: { label: "Ouvrir la console", tab: "ask" } },
+          bestNote: "8,5/10", bestNoteSource: "Copilot et Perplexity",
+          statusKey: "server", action: { label: "Ouvrir la console", tab: "ask" } },
         { name: "MarketPulse", slug: "marketpulse", glyph: "↗", role: "Le pouls des marchés : indices, devises et métaux en direct.",
           statusKey: "quotes", action: { label: "Voir les marchés", tab: "markets" }, dataKey: "quotes" },
         { name: "Relay", slug: "relay", glyph: "⇄", role: "Le relais de communication de l'écosystème Fame Software.",
@@ -1705,7 +1705,7 @@
         grid.innerHTML = "";
         APPS.forEach(function (app) {
           var status, statusLabel;
-          if (app.statusKey === "gateway") {
+          if (app.statusKey === "server") {
             status = state.health ? "live" : (state.lastAttempt ? "unavailable" : "unknown");
             statusLabel = state.health ? "En direct" : (state.lastAttempt ? "Injoignable" : "Vérification…");
           } else if (app.statusKey === "quotes") {
@@ -1864,13 +1864,13 @@
          images, voix, évaluations) et tout ce qui touche PayPal / admin
          ne passent JAMAIS par le secours : ils restent sur le principal. */
       function fetchJSON(url) {
-        if (url.indexOf(GW + "/") !== 0) return fetchJSONOnce(url);
-        var path = url.slice(GW.length);
+        if (url.indexOf(SRV + "/") !== 0) return fetchJSONOnce(url);
+        var path = url.slice(SRV.length);
         return fetchJSONOnce(url).then(function (d) {
           setActiveServer("primary");
           return d;
         }, function (primaryErr) {
-          return fetchJSONOnce(GW_BACKUP + path).then(function (d) {
+          return fetchJSONOnce(SRV_BACKUP + path).then(function (d) {
             setActiveServer("backup");
             return d;
           }, function () { throw primaryErr; });
@@ -1899,9 +1899,9 @@
          les tests VIGIE et le diagnostic du centre de gestion, pour les
          mêmes appels publics que fetchJSON. */
       function fetchTimedFailover(path, timeoutMs) {
-        return fetchTimed(GW + path, timeoutMs).then(function (r) {
+        return fetchTimed(SRV + path, timeoutMs).then(function (r) {
           if (r.ok) { setActiveServer("primary"); return r; }
-          return fetchTimed(GW_BACKUP + path, timeoutMs).then(function (r2) {
+          return fetchTimed(SRV_BACKUP + path, timeoutMs).then(function (r2) {
             if (r2.ok) setActiveServer("backup");
             return r2.ok ? r2 : r;
           });
@@ -1932,7 +1932,7 @@
         if (!forceHealth && cacheHealth.data && (Date.now() - cacheHealth.at) < HEALTH_TTL) {
           state.health = cacheHealth.data; okAny = true;
         } else {
-          jobs.push(fetchJSON(GW + "/api/health").then(function (h) {
+          jobs.push(fetchJSON(SRV + "/api/health").then(function (h) {
             state.health = h; cacheHealth = { data: h, at: Date.now() }; okAny = true;
           }).catch(function () { state.health = null; }));
         }
@@ -1940,7 +1940,7 @@
            (/api/apps/status) à chaque cycle : il alimente le centre de
            gestion. En cas d'échec, la dernière lecture connue est
            conservée, avec sa date. */
-        jobs.push(fetchJSON(GW + "/api/apps/status").then(function (a) {
+        jobs.push(fetchJSON(SRV + "/api/apps/status").then(function (a) {
           state.appsStatus = a; state.appsStatusAt = new Date(); okAny = true;
         }).catch(function () { /* dernière lecture connue conservée */ }));
         /* Derniers cours connus : relus depuis le cache local du navigateur
@@ -1952,7 +1952,7 @@
         if (cacheQuotes.data && (Date.now() - cacheQuotes.at) < QUOTES_TTL) {
           state.quotes = cacheQuotes.data; state.quotesStale = false; okAny = true;
         } else {
-          jobs.push(fetchJSON(GW + "/api/quotes").then(function (q) {
+          jobs.push(fetchJSON(SRV + "/api/quotes").then(function (q) {
             state.quotes = q; state.quotesStale = false;
             cacheQuotes = { data: q, at: Date.now() }; persistQuotes(q); okAny = true;
             hideMsg($("quotesMsg"));
@@ -1979,7 +1979,7 @@
           if (typeof renderManage === "function") renderManage();
           return Promise.resolve();
         }
-        phase2Promise = fetchJSON(GW + "/api/omega/capabilities").then(function (c) {
+        phase2Promise = fetchJSON(SRV + "/api/omega/capabilities").then(function (c) {
           state.capabilities = c.capabilities || c;
           cacheCaps = { data: state.capabilities, at: Date.now() };
           phase2Loaded = true;
@@ -2083,7 +2083,7 @@
         } else {
           $("gwClock").textContent = "";
         }
-        var fg = $("footerGw");
+        var fg = $("footerSrv");
         if (fg) {
           if (state.lastSuccess) {
             fg.textContent = "état vérifié en direct, dernier succès à " + state.lastSuccess.toLocaleTimeString("fr-FR") + ", rafraîchi toutes les 60 s · via le " + activeServerLabel() + ".";

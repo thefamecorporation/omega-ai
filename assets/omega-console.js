@@ -210,7 +210,7 @@
            mêmes formats sont retentés sans lui en cas d'échec. */
         var shapes = [{ prompt: q }, { messages: [{ role: "user", content: q }] }];
         if (research) shapes = [{ prompt: q, mode: "research" }, { prompt: q }, { messages: [{ role: "user", content: q }] }];
-        tryShapes(GW + "/api/omega/ask", shapes).then(function (res) {
+        tryShapes(SRV + "/api/omega/ask", shapes).then(function (res) {
           thinking.remove();
           if (res.blob) { showMsg($("askMsg"), "Réponse inattendue du serveur Cloudflare (format binaire).", "err"); return; }
           var ans = res.ok ? pickAnswer(res.data) : null;
@@ -245,7 +245,7 @@
         var btn = $("imageBtn");
         btn.disabled = true;
         btn.innerHTML = '<span class="spin"></span> Génération…';
-        tryShapes(GW + "/api/omega/image/generate", [ { prompt: p } ]).then(function (res) {
+        tryShapes(SRV + "/api/omega/image/generate", [ { prompt: p } ]).then(function (res) {
           var out = $("imageOut");
           out.innerHTML = "";
           if (res.blob && res.blob.type.indexOf("image") === 0) {
@@ -440,7 +440,7 @@
         btn.disabled = true;
         btn.innerHTML = '<span class="spin"></span> Évaluation…';
         var shapes = [ { product: name }, { productName: name }, { name: name }, { prompt: "Évalue ce produit : " + name } ];
-        tryShapes(GW + "/api/omega/evaluate", shapes).then(function (res) {
+        tryShapes(SRV + "/api/omega/evaluate", shapes).then(function (res) {
           if (res.ok && res.data && !isInvalidFormat(res.data)) {
             evalCache.set(eKey, { at: Date.now(), data: res.data });
             renderEvalResult(res.data);

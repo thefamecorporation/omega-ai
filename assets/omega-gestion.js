@@ -4,12 +4,12 @@
       /* ---------- Centre de gestion : OMEGA AI gère les 6 applications ---------- */
       var MANAGED_APPS = [
         { id: "omega", slug: "omega-ai", glyph: "Ω", name: "OMEGA AI", tag: "Intelligence centrale — cette page",
-          bestNote: "8,5/10", bestNoteSource: "Copilot et Perplexity, ronde R6",
+          bestNote: "8,5/10", bestNoteSource: "Copilot et Perplexity",
           role: "Le cerveau de l'écosystème : questions, images, voix, vidéo locale, évaluations et supervision de tout le reste.",
           manages: ["Pilote les 5 assistantes : ORACLE, VISION, ÉCHO, PULSE, VIGIE", "Route chaque ordre du centre de commande vers la bonne application", "Supervise le serveur Cloudflare et affiche l'état réel, sans simulation"],
           data: "Capacités lues en direct sur /api/omega/capabilities",
           link: { label: "Supervision du serveur", state: "live", detail: "Santé, capacités et état des 6 applications lus en direct sur le serveur Cloudflare" },
-          statusKind: "gateway", tab: "ask", tabLabel: "Ouvrir la console",
+          statusKind: "server", tab: "ask", tabLabel: "Ouvrir la console",
           keywords: ["omega", "question", "explique", "rédige", "ecris", "écris", "analyse générale"] },
         { id: "marketpulse", slug: "marketpulse", glyph: "↗", name: "MarketPulse", tag: "Marchés & trading",
           role: "Le pouls des marchés : indices, devises et or en direct, et le parcours client NDAX (ordres oui, retraits non).",
@@ -66,7 +66,7 @@
           if (entry.online) return { cls: "live", label: "En ligne — page joignable (HTTP " + (entry.status || 200) + (entry.response_ms != null ? ", " + entry.response_ms + " ms" : "") + "), vérifié le " + when };
           return { cls: "unavailable", label: "Hors ligne selon le serveur — vérifié le " + when + (entry.error ? " (" + entry.error + ")" : "") };
         }
-        if (app.statusKind === "gateway") {
+        if (app.statusKind === "server") {
           return state.health ? { cls: "live", label: "En direct — gérée par OMEGA" } : (state.lastAttempt ? { cls: "unavailable", label: "Serveur Cloudflare : injoignable" } : { cls: "unknown", label: "Vérification…" });
         }
         if (app.statusKind === "quotes") {
@@ -97,7 +97,7 @@
           rows.push({ k: "Temps de réponse", v: entry.response_ms != null ? entry.response_ms + " ms" : "Non mesuré" });
           rows.push({ k: "Dernière vérification", v: fmtDateTime(entry.checked_at || (state.appsStatus && state.appsStatus.checked_at)) });
           rows.push({ k: "Version", v: entry.version ? String(entry.version) : "Non publiée par le serveur" });
-        } else if (app.statusKind === "gateway") {
+        } else if (app.statusKind === "server") {
           rows.push({ k: "État", v: state.health ? "En ligne" : (state.lastAttempt ? "Hors ligne" : "Vérification…"), cls: state.health ? "ok" : (state.lastAttempt ? "ko" : "") });
           rows.push({ k: "Temps de réponse", v: "Voir le diagnostic du serveur" });
           rows.push({ k: "Dernière vérification", v: state.lastAttempt ? fmtDateTime(state.lastAttempt) : "Pas encore vérifiée" });
@@ -471,13 +471,10 @@
          MusicFX, Spotify) sont sondés en mode no-cors : seule leur
          joignabilité est mesurable ainsi, jamais un état de compte.
          PayPal est lu dans le /api/health du serveur principal — le
-         seul qui a les secrets ; le secours ne le portera jamais.
-         L'ancienne passerelle n'est plus sondée : elle est retirée,
-         remplacée par le serveur Cloudflare et la voix du navigateur. */
+         seul qui a les secrets ; le secours ne le portera jamais. */
       var MC_DEFS = [
         { id: "primary", name: "Serveur principal", host: "fame-server.thastevefame.workers.dev", note: "Cloudflare Workers — c'est lui qui porte PayPal et les fonctions admin." },
         { id: "backup", name: "Serveur de secours", host: "fame-server-backup.thastevefame.workers.dev", note: "Copie du principal — prend le relais des appels publics si le principal tombe. Aucun secret PayPal / admin." },
-        { id: "gateway", name: "Passerelle Fame", host: "Retirée", note: "Retirée — remplacée par le serveur Cloudflare et la voix du navigateur." },
         { id: "github", name: "GitHub Pages", host: "thefamecorporation.github.io", note: "Héberge les pages publiques des 6 applications." },
         { id: "paypal", name: "PayPal (via le serveur)", host: "fame-server.thastevefame.workers.dev/api/health", note: "Configuré sur le serveur principal seulement — lu en direct dans son /api/health (paypal_configured). Jamais sur le secours." },
         { id: "ndax", name: "NDAX", host: "www.ndax.io", note: "Joignabilité du site public seulement — aucune connexion de compte testée ici." },
@@ -531,20 +528,17 @@
           var r = mcResults[c.id];
           var card = document.createElement("div");
           card.className = "mc-conn";
-          var retired = c.id === "gateway";
-          var badgeCls = retired ? "manual" : !r ? "unknown" : r.ok ? "live" : "unavailable";
-          var badgeTxt = retired ? "Retirée" : !r ? "Non vérifié" : r.ok ? "Joignable" : "Injoignable";
+          var badgeCls = !r ? "unknown" : r.ok ? "live" : "unavailable";
+          var badgeTxt = !r ? "Non vérifié" : r.ok ? "Joignable" : "Injoignable";
           card.innerHTML =
             '<div class="ch"><span class="cname">' + esc(c.name) + '</span><span class="badge ' + badgeCls + '">' + badgeTxt + "</span></div>" +
             '<div class="curl">' + esc(c.host) + "</div>" +
-            (retired
-              ? '<div class="cmeta"><span>Temps de réponse : <b>—</b></span><span>Dernière vérification : <b>— (plus sondée)</b></span></div>'
-              : '<div class="cmeta"><span>Temps de réponse : <b>' + (r ? r.ms + " ms" : "—") + '</b></span><span>Dernière vérification : <b>' + (r ? esc(r.at.toLocaleTimeString("fr-FR")) : "—") + "</b></span></div>") +
-            (r && r.detail && !retired ? '<div class="cmeta"><span>' + esc(r.detail) + "</span></div>" : "") +
+            '<div class="cmeta"><span>Temps de réponse : <b>' + (r ? r.ms + " ms" : "—") + '</b></span><span>Dernière vérification : <b>' + (r ? esc(r.at.toLocaleTimeString("fr-FR")) : "—") + "</b></span></div>" +
+            (r && r.detail ? '<div class="cmeta"><span>' + esc(r.detail) + "</span></div>" : "") +
             '<div class="cnote">' + esc(c.note) + "</div>";
           grid.appendChild(card);
         });
-        var checked = MC_DEFS.filter(function (c) { return c.id !== "gateway" && mcResults[c.id]; });
+        var checked = MC_DEFS.filter(function (c) { return mcResults[c.id]; });
         var okCount = checked.filter(function (c) { return mcResults[c.id].ok; }).length;
         if (badge && checked.length) {
           badge.className = "badge " + (okCount === checked.length ? "live" : okCount === 0 ? "unavailable" : "unknown");
@@ -561,16 +555,15 @@
         var btn = $("mcRefreshBtn");
         if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Vérification des connecteurs…'; }
         var jobs = [];
-        jobs.push(fetchTimed(GW + "/api/health", 8000).then(function (r) {
+        jobs.push(fetchTimed(SRV + "/api/health", 8000).then(function (r) {
           mcResults.primary = { ok: r.ok, ms: r.ms, at: new Date(), detail: r.ok ? mcHealthDetail(r.data) : (r.timeout ? "Délai dépassé (8 s)" : "Injoignable (HTTP " + r.status + ")") };
           mcResults.paypal = r.ok
             ? { ok: !!(r.data && r.data.paypal_configured), ms: r.ms, at: new Date(), detail: r.data ? "paypal_configured : " + (r.data.paypal_configured ? "oui" : "non") + " · admin_configured : " + (r.data.admin_configured ? "oui" : "non") + " — lus sur /api/health du serveur principal" : "Santé reçue sans détail PayPal" }
             : { ok: false, ms: r.ms, at: new Date(), detail: "Non vérifiable : le serveur principal ne répond pas — et PayPal n'existe pas sur le serveur de secours" };
         }));
-        jobs.push(fetchTimed(GW_BACKUP + "/api/health", 8000).then(function (r) {
+        jobs.push(fetchTimed(SRV_BACKUP + "/api/health", 8000).then(function (r) {
           mcResults.backup = { ok: r.ok, ms: r.ms, at: new Date(), detail: r.ok ? mcHealthDetail(r.data) : (r.timeout ? "Délai dépassé (8 s)" : "Injoignable (HTTP " + r.status + ")") };
         }));
-        mcResults.gateway = { retired: true, ok: false, ms: null, at: new Date(), detail: "Retirée — remplacée par le serveur Cloudflare et la voix du navigateur." };
         var reach = [
           ["github", "https://thefamecorporation.github.io/"],
           ["ndax", "https://www.ndax.io/"],
