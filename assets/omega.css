@@ -105,6 +105,7 @@
       }
       .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
       .badge.live { color: var(--live); background: var(--live-bg); }
+      .badge.degraded { color: var(--warn); background: var(--warn-bg); }
       .badge.unavailable { color: var(--off); background: var(--off-bg); }
       .badge.local { color: var(--local); background: var(--local-bg); }
       .badge.manual { color: var(--manual); background: var(--manual-bg); }
