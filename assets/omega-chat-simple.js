@@ -41,7 +41,7 @@
      Connexion transmise par le serveur (jetons opaques, phase 2) ;
      accès direct, sans intermédiaire. FONCTIONNEL (Steve, 21:49 EST) :
      la boîte ouvre VRAIMENT les onglets (window.open, un onglet par
-     slot, réutilisé s'il existe déjà) — paliers 15 / 30 / 45 / 60
+     slot, réutilisé s'il existe déjà) — paliers 15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 / 165 / 180 / 195 / 210
      décidés par OMEGA lui-même selon la demande (browserTierFor) ; si
      le navigateur bloque l'ouverture (pop-up), la boîte le dit
      honnêtement au lieu de simuler. Le compteur compte les onglets
@@ -145,7 +145,7 @@
      l'export Node (les `var` sont hissés mais pas leurs valeurs). */
   var CHUNK_SIZE = 5 * 1024 * 1024; // 5 Mo par morceau (reprise possible)
   var RETRY_DELAYS = [5000, 15000, 30000];
-  var TIERS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150]; // Tranches de 15 navigateurs (Steve, 21:49 + 22:21 EST) — déclarée ici car l'export Node ci-dessous fait return avant le code navigateur.
+  var TIERS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210]; // Tranches de 15 navigateurs (Steve, 21:49 + 22:21 EST ; +165/180/195/210 le 2026-12-05 22:31 EST : 4 serveurs stand-by Cloudflare Pages branchés, fame-standby-01 à 04 — limite gratuite Pages atteinte à 20 projets) — déclarée ici car l'export Node ci-dessous fait return avant le code navigateur.
   var STRUCTURE_TARGETS = ["relay", "marketpulse", "business ultimum", "bunkers", "wb1", "omega ai", "omega", "stevefame", "steve fame", "famesoftware", "fame software", "the fame corporation", "corporation", "r3r", "chikas", "famestyle", "fame style", "ftn", "el padre", "king cognac", "portail", "application", "appli", "serveur", "architecture", "depot", "github", "code source", "site web", "site "];
   var STRUCTURE_ACTIONS = ["publie", "publier", "pousse", "pousser", "deploie", "deployer", "modifie", "modifier", "change", "changer", "supprime", "supprimer", "cree", "creer", "ajoute", "ajouter", "met a jour", "mettre a jour", "corrige", "corriger", "repare", "reparer", "code", "developpe", "developper"];
   /* Export Node (tests) : placé en tête car les déclarations de fonctions
@@ -308,7 +308,7 @@
       lines.push("Portails (9) :");
       k.portals.forEach(function (p) { lines.push("- " + p.name + " — " + (p.url || "") + (p.status ? " (" + p.status + ")" : " (en ligne)")); });
     }
-    if (k.browsers) lines.push("Navigateurs Bunkers OS : FONCTIONNELS (onglets réels, un par slot) — 15 dédiés indépendants, un par site, en parallèle et en même temps ; paliers 15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 décidés par OMEGA selon la demande, auto-switch d'une tranche par cycle de 60 s ; règle dure : charge serveur jamais au-delà de 80-85 %, toujours 15-20 % de marge réservée aux requêtes des clients, ouvertures bloquées avant 100 % ; point dur 10 % de marge = ralentissement obligatoire, jamais franchi ; accès direct transmis par le serveur (jetons opaques) ; plafond illimité à terme.");
+    if (k.browsers) lines.push("Navigateurs Bunkers OS : FONCTIONNELS (onglets réels, un par slot) — 15 dédiés indépendants, un par site, en parallèle et en même temps ; paliers 15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 / 165 / 180 / 195 / 210 décidés par OMEGA selon la demande, auto-switch d'une tranche par cycle de 60 s ; règle dure : charge serveur jamais au-delà de 80-85 %, toujours 15-20 % de marge réservée aux requêtes des clients, ouvertures bloquées avant 100 % ; point dur 10 % de marge = ralentissement obligatoire, jamais franchi ; accès direct transmis par le serveur (jetons opaques) ; plafond 210 (14 tranches — 4 serveurs stand-by Cloudflare Pages branchés, limite gratuite Pages atteinte à 20 projets).");
     if (k.address) lines.push("Adresse : tu t'adresses à Steve uniquement en l'appelant « MAÎTRE FAME » — dans toutes tes réponses et tous tes messages à lui, pour l'instant ; jamais « Steve », jamais un autre nom. Les libellés factuels (portail « Steve Fame », artiste « Steve Fame ») restent inchangés : ce sont des noms de site et de contenu, pas la façon de t'adresser à lui.");
     if (k.github) {
       var g = k.github;
@@ -454,8 +454,10 @@
   }
   /* Paliers de montée en charge (Steve, 21:49 + 21:51 EST, complétés
      22:21 EST : 15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 —
-     tranches de 15) : 15 de base (un par site), puis 30, 45, 60, 75, 90,
-     105, 120, 135, 150 selon la demande. OMEGA décide lui-même d'ouvrir
+     tranches de 15 ; étendus 22:31 EST : +165 / 180 / 195 / 210, plafond
+     210, par les 4 serveurs stand-by Cloudflare Pages branchés) : 15 de
+     base (un par site), puis 30, 45, 60, 75, 90, 105, 120, 135, 150, 165,
+     180, 195, 210 selon la demande. OMEGA décide lui-même d'ouvrir
      plus de navigateurs quand il en ressent le besoin.
      AUTO-SWITCH (Steve, 22:22 EST) : OMEGA bascule AUTOMATIQUEMENT
      entre les tranches — il monte d'UNE tranche quand il en a besoin,
@@ -1130,7 +1132,7 @@
         var msg = "J'ouvre les 15 navigateurs Bunkers OS, un par site, en même temps : " + res.opened + " onglet(s) ouvert(s), " + res.reused + " déjà ouvert(s) (réutilisés), " + res.blocked + " bloqué(s).";
         if (res.blockedCharge) msg += " Ouverture bloquée par le compteur de charge : 15 à 20 % de marge serveur restent réservés aux requêtes des clients, la charge ne doit jamais atteindre 100 %.";
         else if (res.blocked) msg += " Si des onglets sont bloqués, autorise les fenêtres pop-up pour ce site et redis-le moi — je n'ouvre jamais un onglet simulé.";
-        msg += " Chaque navigateur est indépendant : il travaille sur son site sans attendre les autres. Palier actuel " + currentBrowserTier() + " (15 / 30 / 45 / 60 / 90 / 120 / 150 selon la demande).";
+        msg += " Chaque navigateur est indépendant : il travaille sur son site sans attendre les autres. Palier actuel " + currentBrowserTier() + " (15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 / 165 / 180 / 195 / 210 selon la demande).";
         bubble("omega", msg);
         pushHist("omega", "Ouverture des 15 navigateurs : " + res.opened + " ouverts, " + res.reused + " réutilisés, " + res.blocked + " bloqués.");
         return;
@@ -1320,11 +1322,11 @@
     var bs = state.knowledge ? slotsStatus15(browserSlots15(state.knowledge), loadBrowserTasks()) : null;
     var tier = currentBrowserTier();
     var openN = countOpenBrowserTabs();
-    if (bs) sum += " — navigateurs Bunkers OS : 15 dédiés indépendants (1 par site, en même temps), " + bs.active + " actif(s), " + bs.waiting + " en attente de son slot, " + bs.idle + " libre(s), " + openN + " onglet(s) réellement ouvert(s) — palier " + tier + " / 150 (15 / 30 / 45 / 60 / 90 / 120 / 150 selon la demande, illimité à terme) — marge serveur " + marginRule(l.level).margin + " réservée (normale 15-20 %, point dur 10 % = ralentissement obligatoire, jamais 100 %)";
-    else sum += " — navigateurs Bunkers OS : 15 dédiés (1 par site), " + openN + " onglet(s) ouvert(s) — palier " + tier + " / 150 — marge serveur " + marginRule(l.level).margin + " réservée, jamais 100 %";
+    if (bs) sum += " — navigateurs Bunkers OS : 15 dédiés indépendants (1 par site, en même temps), " + bs.active + " actif(s), " + bs.waiting + " en attente de son slot, " + bs.idle + " libre(s), " + openN + " onglet(s) réellement ouvert(s) — palier " + tier + " / 210 (15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 / 165 / 180 / 195 / 210 selon la demande, plafond 210) — marge serveur " + marginRule(l.level).margin + " réservée (normale 15-20 %, point dur 10 % = ralentissement obligatoire, jamais 100 %)";
+    else sum += " — navigateurs Bunkers OS : 15 dédiés (1 par site), " + openN + " onglet(s) ouvert(s) — palier " + tier + " / 210 — marge serveur " + marginRule(l.level).margin + " réservée, jamais 100 %";
     if (state.fresh.traffic) {
       var tr = state.fresh.traffic;
-      sum += " — achalandage : latence moyenne " + (tr.avgLatencyMs != null ? tr.avgLatencyMs + " ms" : "non mesurée") + ", " + (tr.sitesOnline != null ? tr.sitesOnline : "?") + "/15 sites en ligne — limite navigateurs fixée par l'achalandage : " + tier + "/150 (visites : non mesurables, beacon inactif ; écoutes : non mesurables)";
+      sum += " — achalandage : latence moyenne " + (tr.avgLatencyMs != null ? tr.avgLatencyMs + " ms" : "non mesurée") + ", " + (tr.sitesOnline != null ? tr.sitesOnline : "?") + "/15 sites en ligne — limite navigateurs fixée par l'achalandage : " + tier + "/210 (visites : non mesurables, beacon inactif ; écoutes : non mesurables)";
     }
     if (state.fresh.master) sum += " — " + state.fresh.master.note;
     if (l.updatedAt) sum += " — vérifié à " + fmtTime(l.updatedAt);
@@ -1470,7 +1472,7 @@
      la boîte ouvre VRAIMENT un onglet par slot (window.open, nom de
      fenêtre = slot, donc un onglet déjà ouvert est réutilisé, jamais
      dupliqué). 15 slots dédiés, un par site, indépendants et simultanés ;
-     paliers 15 / 30 / 45 / 60 décidés par OMEGA selon la demande. Si le
+     paliers 15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 / 165 / 180 / 195 / 210 décidés par OMEGA selon la demande. Si le
      navigateur bloque l'ouverture (pop-up), c'est dit honnêtement. */
   var browserTabs = {}; // slotId -> handle window (session seulement, jamais persisté)
   function openBrowserTab(slot, url) {

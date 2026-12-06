@@ -251,7 +251,7 @@
   "parallel": true,
   "note": "Un navigateur = un site = un travail indépendant et simultané : chaque navigateur travaille sur son site sans attendre les autres, les 15 en même temps, en parallèle (Steve, 21:44-21:45 EST). Aucune file partagée ; un slot occupé ne bloque que son propre site.",
   "connection": "Connexion transmise par le serveur : jetons opaques émis par la route phase 2 POST /api/omega/browser/slots (créateur seul), stockés en sessionStorage seulement, jamais en clair dans le chat ni dans le code, révocables. Accès direct, sans intermédiaire.",
-  "ceiling": "Illimité à terme (Steve) — paliers 15 / 30 / 45 / 60 selon la demande, puis illimité.",
+  "ceiling": "Plafond 210 (14 tranches de 15) depuis le 2026-12-05 22:31 EST — 4 serveurs stand-by Cloudflare Pages branchés (fame-standby-01 à 04) ; limite gratuite Pages atteinte à 20 projets (16 existants + 4 créés), jamais dépassée dans le payant. Illimité à terme seulement si la limite est levée (augmentation par Cloudflare Support) ou si d'autres serveurs sont branchés.",
   "status": "FONCTIONNEL côté boîte : onglets réels ouverts par window.open (un par slot, réutilisé s’il existe déjà, jamais dupliqué) ; si le navigateur bloque la pop-up, la boîte le dit honnêtement.",
   "slots": [
    {
@@ -385,18 +385,39 @@
    105,
    120,
    135,
-   150
+   150,
+   165,
+   180,
+   195,
+   210
   ],
   "current_tier": 15,
-  "decision": "OMEGA décide lui-même d’ouvrir plus de navigateurs quand il en ressent le besoin (browserTierFor) : demande ≤ 15 → 15 ; ≤ 30 → 30 ; ≤ 45 → 45 ; ≤ 60 → 60 ; ≤ 75 → 75 ; ≤ 90 → 90 ; ≤ 105 → 105 ; ≤ 120 → 120 ; ≤ 135 → 135 ; sinon 150. Charge saturée → pas de montée ; charge tendue → montée plafonnée à 60.",
-  "auto_switch": "Auto-switch entre les tranches de 15 (Steve, 2026-12-05 22:22 EST) : OMEGA bascule AUTOMATIQUEMENT entre les tranches (15, 30, 45, 60, 75, 90, 105, 120, 135, 150) selon l’achalandage et la charge — il monte d’UNE tranche quand il en a besoin, il redescend d’UNE tranche quand la charge baisse — pour garder tout l’écosystème stable. Une seule tranche par cycle de 60 s, jamais de saut brusque ; point dur 10 % de sécurité jamais franchi (à 10 % : ralentissement obligatoire, redescente à 15).",
-  "extra_slots": "bunkers-os-16 à bunkers-os-150, flottants, attribués au site qui a le plus de travail en attente ; chacun reste un navigateur indépendant (son propre onglet).",
+  "decision": "OMEGA décide lui-même d’ouvrir plus de navigateurs quand il en ressent le besoin (browserTierFor) : demande ≤ 15 → 15 ; ≤ 30 → 30 ; ≤ 45 → 45 ; ≤ 60 → 60 ; ≤ 75 → 75 ; ≤ 90 → 90 ; ≤ 105 → 105 ; ≤ 120 → 120 ; ≤ 135 → 135 ; ≤ 150 → 150 ; ≤ 165 → 165 ; ≤ 180 → 180 ; ≤ 195 → 195 ; sinon 210. Charge saturée → pas de montée ; charge tendue → montée plafonnée à 60.",
+  "auto_switch": "Auto-switch entre les tranches de 15 (Steve, 2026-12-05 22:22 EST) : OMEGA bascule AUTOMATIQUEMENT entre les tranches (15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210) selon l’achalandage et la charge — il monte d’UNE tranche quand il en a besoin, il redescend d’UNE tranche quand la charge baisse — pour garder tout l’écosystème stable. Une seule tranche par cycle de 60 s, jamais de saut brusque ; point dur 10 % de sécurité jamais franchi (à 10 % : ralentissement obligatoire, redescente à 15).",
+  "extra_slots": "bunkers-os-16 à bunkers-os-210, flottants, attribués au site qui a le plus de travail en attente ; chacun reste un navigateur indépendant (son propre onglet).",
   "margin_rule": {
    "normal": "15 à 20 % de marge de sécurité réservée sur les serveurs (charge ≤ 80-85 %) — règle normale (Steve, 21:51 EST).",
    "hard_point": "10 % de sécurité restante (charge 90 % maximum) = POINT À NE JAMAIS FRANCHIR — à 10 %, OMEGA DOIT ralentir : fermer les navigateurs supplémentaires, mettre en file d’attente (Steve, 21:53 EST).",
    "enforcement": "Le compteur de charge bloque l’ouverture de nouveaux navigateurs avant 100 % (canOpenBrowser) ; charge saturée = aucune nouvelle ouverture ; charge tendue = montée plafonnée à 60.",
    "honesty": "Requêtes/jour et neurons/jour non mesurables via l’API : la marge est appliquée sur les compteurs mesurables (évaluations, tâches, file), jamais sur un pourcentage inventé."
   }
+ },
+ "standby_servers": {
+  "connected_at": "2026-12-05 22:31 EST",
+  "decision": "Steve, 2026-12-05 22:31 EST : « Branché les 10 serveurs stand by non utiliser pour faire augmenter Sa limite par tranche de 15 » ; puis « crée-en d'autres s'il le faut » et « jusqu'à la limite gratuite ».",
+  "reserve_slots_r1_r10": "R1 GitHub Pages, R2 Cloudflare Pages, R3 Firebase (Spark), R4 Surge, R5 GitHub Pages, R6 Cloudflare Pages, R7 Firebase (Spark), R8 Surge, R9 Render, R10 Render — tous préparés (rapport serveurs-70-preparation-rapport.md) ; 8/10 allouables en théorie, R3/R7 bloqués par le quota Firebase Spark.",
+  "created": [
+   {"name": "fame-standby-01", "url": "https://fame-standby-01.pages.dev", "slot": "R2 (Cloudflare Pages)", "created_at": "2026-12-06T03:35:32Z"},
+   {"name": "fame-standby-02", "url": "https://fame-standby-02.pages.dev", "slot": "R6 (Cloudflare Pages)", "created_at": "2026-12-06T03:35:37Z"},
+   {"name": "fame-standby-03", "url": "https://fame-standby-03.pages.dev", "slot": "R3 (remplacement — Firebase bloqué par le quota Spark)", "created_at": "2026-12-06T03:35:41Z"},
+   {"name": "fame-standby-04", "url": "https://fame-standby-04.pages.dev", "slot": "R7 (remplacement — Firebase bloqué par le quota Spark)", "created_at": "2026-12-06T03:35:46Z"}
+  ],
+  "note": "Projets Pages créés vides (aucun contenu déployé) : ce sont des réservations de capacité stand-by — le contenu sera déployé à l'allocation. Chaque serveur stand-by branché = +1 tranche de 15 navigateurs.",
+  "pending": "6 slots R sans serveur créé : R1/R5 (dépôts GitHub à créer par Steve), R4/R8 (compte Surge à créer par Steve), R9/R10 (compte Render via GitHub OAuth à créer par Steve) — ou plus de projets Pages si Cloudflare augmente la limite.",
+  "pages_limit": "Limite gratuite Cloudflare Pages : documentée 100 projets/compte, mais la limite RÉELLEMENT appliquée sur ce compte est 20 projets (erreur API 8000027 dès la 5e création, 2026-12-05 22:35 EST : « You have reached the limit of projects you can have on your account ») : 16 existants + 4 créés = 20, marge 0. Pour aller plus loin : demander l'augmentation à Cloudflare Support (https://cfl.re/3WgEyrH, gratuit) — décision Steve.",
+  "workers_headroom": "Workers Cloudflare : 6/100 (fame-portal-router, fame-router, fame-server, fame-server-b1, fame-server-b2, fame-server-backup) — 94 de marge, jamais touchés par cette mission.",
+  "tiers_added": "+4 tranches (165, 180, 195, 210) — plafond passé de 150 (10 tranches) à 210 (14 tranches).",
+  "hard_rule": "La limite augmente seulement avec des serveurs réellement branchés ; la marge serveur 15-20 % normale et le point dur 10 % (charge 90 % max) ne changent pas — le compteur de charge et l'auto-switch restent les gouverneurs effectifs : le plafond 210 est un maximum configuré, jamais une promesse d'atteinte."
  },
  "master_mode": {
   "active": true,
