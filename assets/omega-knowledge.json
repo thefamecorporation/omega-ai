@@ -71,7 +71,41 @@
   "note": "Bases approximatives décidées par Steve le 2026-12-05 (staging, non poussées) ; Spotify vérifié 145 053 streams, Audiomack vérifié 32 965 ; à re-vérifier avec Wiseband / iMusician.",
   "steve_fame": "1 813 000"
  },
- "generated_at": "2026-12-05T21:57:00-05:00",
+ "generated_at": "2026-12-05T22:26:00-05:00",
+ "address": {
+  "title": "MAÎTRE FAME",
+  "rule": "OMEGA s'adresse à Steve uniquement en l'appelant « MAÎTRE FAME » — dans toutes ses réponses et tous ses messages à lui, pour l'instant. Jamais « Steve », jamais un autre nom. (Steve, 2026-12-05 22:26 EST — titre exact « MAÎTRE FAME ».)",
+  "note": "Les libellés factuels restent inchangés : le portail s'appelle « Steve Fame », l'artiste s'appelle « Steve Fame » — ce sont des noms de site et de contenu, pas la façon dont OMEGA s'adresse à lui."
+ },
+ "github": {
+  "org": "thefamecorporation",
+  "account": "thastevefame",
+  "connection": "Connecteur GitHub branché (Kit), compte thastevefame, authenticated: true — vérifié 2026-12-05 22:20 EST. Aujourd'hui, OMEGA ne lit PAS GitHub seul : c'est Kit qui lit les fichiers via le connecteur et les transmet à OMEGA.",
+  "read_route": "GET /api/omega/github/read?owner=thefamecorporation&repo=<repo>&path=<chemin>&ref=<branche> — code présent depuis v1.3.34, admin/créateur seul, lecture seule, rate-limit 30 req/10 min, fichier ≤ 1 048 576 o (413 sinon), timeout 8 s ; path vide = listage du dossier ; seuls les GET /repos/.../contents/... sont appelés.",
+  "token": {
+   "name": "GITHUB_READ_TOKEN",
+   "status": "NON POSÉ — action Steve #7",
+   "how": "Steve crée un jeton fin (fine-grained PAT) nommé « OMEGA-AI-lecture », portée lecture seule (contents:read) sur l'org thefamecorporation, expiration 90 jours, et le pose comme secret Worker par formulaire sécurisé — jamais en chat, jamais en clair.",
+   "without_token": "La route répond 503 not_configured ; sans jeton admin, elle répond unauthorized. OMEGA répond alors honnêtement « GitHub non configuré » et ne demande jamais de mot de passe ni de jeton dans le chat."
+  },
+  "repos_existing": ["r3rproduction", "stevefame", "wb1", "marketpulse", "business-ultimum", "omega-ai", "bunkers-os-zeta", "thefamecorporation", "relay", "famesoftware"],
+  "repos_to_create": ["chikas", "elpadredelacornus", "kingcognacbear", "famestyle", "ftn"],
+  "repos_note": "Les 5 dépôts artistes n'existent pas (404 confirmé 2026-12-05 22:20 EST) : aucune lecture OMEGA possible pour eux tant que Steve ne les a pas créés ; la racine thefamecorporation.github.io est aussi en 404 (dépôt racine à créer).",
+  "routes_to_add_phase2": ["GET /api/omega/github/repos (liste de l'org, admin/créateur seul)", "GET /api/omega/github/commits?repo=<repo>&per_page=<n>&page=<p> (historique, lecture seule)"],
+  "writes": "AUCUNE route d'écriture directe. Les modifications OMEGA passent par POST /api/omega/evolution/propose → tests des 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) → POST /api/omega/evolution/apply avec feu vert explicite de Steve. La poussée elle-même reste faite par le connecteur GitHub de Kit (texte) ou la tâche navigateur de Steve (binaires) — jamais par un mot de passe transmis à OMEGA.",
+  "never": "Jamais de mot de passe, PIN, jeton ou secret via le chat — ni demandé, ni donné, ni affiché. La connexion GitHub passe par le jeton de lecture seule côté serveur, jamais exposé au navigateur ni au chat."
+ },
+ "autocreate": {
+  "goal": "OMEGA peut auto-créer l'écosystème LUI-MÊME, sans rien inventer et sans rien oublier (Steve, 2026-12-05 22:23 EST). Tout ce qu'il faut est documenté ici : 15 sites, structures, contenus, designs, compteurs, liens, serveur, dépôts GitHub à créer, routes, tests des 6 IA comme validation.",
+  "missing_rule": "Si quelque chose lui manque (un dépôt, un jeton, une information), OMEGA le signale honnêtement au lieu de l'inventer ; une section sans information vérifiée reste vide (« Bientôt disponible » ou vide) en attendant les vraies informations.",
+  "sites": "15 sites — 6 applis (Relay v2, OMEGA AI v1, MarketPulse v3, Business Ultimum v5, Bunkers OS v9, WB1) + 9 portails (Fame Software, The Fame Corporation, R3R Production, Steve Fame, Chikas, El-Padré de la Cornus, King Cognac Bear, Fame Style, F.T.N.). Chaque site : page + pop-up de connexion unifiée + double PIN + gros boutons + liens thefamecorporation.github.io uniquement (pas de « / » final, pas de numéro de téléphone).",
+  "stevefame_blueprint": "Portail de référence, complet et à jour : lecteur 45 tours (lecture automatique, totale, aléatoire, sans répétition avant la fin d'un cycle), discographie 113 cartes, Top 25 (ordre strict décroissant), compteurs (Steve Fame 1 813 000), remaster 13 chansons (LUFS -13,4 / TP ≤ -1 dB), Stronger 12 pistes, Booking ($ CA : intime 750, soirée 1 500, grande salle 2 500, grand événement 5 000, 5 000+ sur demande), section « 30 ans » (biographie FR/EN, 12 images, noms cliquables), 10 images SLANG / DJ Khaled / iHeartRadio encadrées, section « En images », prix MP3 (chanson 0,50 $ CA ; album 1 titre 0,50 / 2 titres 0,79 / 3 titres 1,19 / 4 titres 1,59 / 5 titres 1,79 / 6+ titres 4,20 ; forfaits 5 chansons 1,79 / 25 chansons 7,90).",
+  "artist_portals_blueprint": "Recopie du portail Steve Fame complet, design personnalisé par artiste : en-tête fixe inspirée du style de l'artiste avec son nom inscrit ; photo de profil = photo Spotify de l'artiste (sauf F.T.N. = photo du compte YouTube @officialftn) ; contenus réels de l'artiste seulement (Chikas EP FUSION PURE 5 titres ; El-Padré Zone du Gourou 20 titres ; King Cognac Bear 2 vidéos FR + 2 MP3 ; Fame Style 28 chansons, compilations Pt.1–Pt.3 24 chansons, UGC Brésil 6,07 M vues 30 j ; F.T.N. formation complète 5 membres) ; compteurs vérifiés seulement (Fame Style 6 070 000+, autres ~0) ; section vide si l'information manque.",
+  "design": "Couleurs Fame Software (bleu profond, argent/blanc, accents dorés et rouges) ; logos officiels uniquement (workspace/assets/logos/, 9 logos haute résolution) ; en-tête fixe par site ; FR/EN.",
+  "server_blueprint": "fame-server v1.3.39 (Cloudflare Worker, D1 fame-db, KV CACHE, R2 fame-downloads) : routes ask, capabilities, evaluate, image, voice, quotes, uploads chunk/complete/list, omega/load, omega/github/read, pin, evolution/propose/apply, health ; secours v1.3.12 GET-only ; passerelle Fly.io éteinte par décision de Steve. Limites gratuites : 100 000 req/jour, 10 000 neurons IA/jour, 5 crons/compte, R2 10 Go.",
+  "validation": "Après chaque tâche terminée : ronde de tests des 6 IA (ALPHA recherche, BETA images, GAMMA voix, DELTA marchés, EPSILON tests + Kit) ; notes affichées ne baissent jamais (cliquet) ; aucune poussée en ligne sans le feu vert explicite de MAÎTRE FAME pour cette poussée.",
+  "repos_to_create": "5 dépôts artistes publics vides (chikas, elpadredelacornus, kingcognacbear, famestyle, ftn) + dépôt racine thefamecorporation.github.io — à créer par Steve (création bloquée 403 côté connecteur)."
+ },
  "governance": {
   "push_rule": "Aucune poussée en ligne sans feu vert explicite de Steve pour cette poussée.",
   "rule": "OMEGA obéit à Steve au doigt et à l'œil ; pour Steve seul, aucune restriction sur le travail commandé ; pour les clients, jamais de mot de passe, PIN ou secret via le chat.",
@@ -165,7 +199,7 @@
   "version_prepared": "1.3.39",
   "version_prepared_content": "Dépôt par morceaux OMEGA + compteur de charge — DÉPLOYÉE 2026-12-05 21:41 EST (version serveur 7258c4cd)"
  },
- "status_note": "Vérifié en direct 2026-12-05 21:43 EST : serveur v1.3.39, 10/15 sites en ligne (200), 5 portails artistes 404 (staging, dépôts à créer) ; compteurs, Top 25, Booking, Stronger et remaster = staging 2026-12-05, non poussés en ligne — étiquetés comme tels, jamais présentés comme du live.",
+ "status_note": "Vérifié en direct 2026-12-05 21:43 EST : serveur v1.3.39, 10/15 sites en ligne (200), 5 portails artistes 404 (staging, dépôts à créer) ; compteurs, Top 25, Booking, Stronger et remaster = staging 2026-12-05, non poussés en ligne — étiquetés comme tels, jamais présentés comme du live. Mise à jour 22:26 EST : connaissance GitHub (route read, PAT GITHUB_READ_TOKEN à poser par Steve, 5 dépôts à créer) + plan d'auto-création de l'écosystème + adresse « MAÎTRE FAME ». GitHub : OMEGA ne lit pas encore GitHub seul (Kit lit et transmet) — lecture directe après PAT + branchement + déploiement.",
  "stronger": {
   "album": "à venir 2028",
   "download": "gratuit par piste",

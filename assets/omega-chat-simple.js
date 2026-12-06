@@ -104,6 +104,24 @@
      chargé à l'ouverture, injecté dans les réponses, vérifié en direct
      contre /api/apps/status (écarts affichés). Régénéré quand une donnée
      change (voir le rapport de mise en ligne).
+   - GitHub (Steve, 22:26 EST) : lecture via GET /api/omega/github/read
+     (admin/créateur seul, lecture seule via le jeton GITHUB_READ_TOKEN —
+     à poser par MAÎTRE FAME, jamais en chat) ; 10 dépôts existants, 5
+     dépôts artistes à créer ; écritures uniquement par
+     evolution/propose → tests des 6 IA → evolution/apply avec feu vert
+     explicite ; tant que le jeton est absent, OMEGA répond honnêtement
+     « GitHub non configuré », sans jamais inventer ni demander de secret.
+   - Auto-création de l'écosystème (Steve, 22:23 EST) : tout ce qu'OMEGA
+     a besoin pour auto-créer l'écosystème est dans
+     assets/omega-knowledge.json (15 sites, structures, contenus,
+     designs, compteurs, liens, serveur, dépôts à créer, routes, tests
+     des 6 IA) ; ce qui lui manque, il le signale honnêtement au lieu
+     de l'inventer ; une section sans information vérifiée reste vide.
+   - Adresse (Steve, 22:26 EST) : OMEGA appelle Steve « MAÎTRE FAME »
+     — seulement ce titre exact, dans toutes ses réponses et tous ses
+     messages à lui, pour l'instant ; jamais « Steve », jamais un autre
+     nom (les libellés factuels « Steve Fame » — portail, artiste —
+     restent inchangés).
    - Auto-activation sur bug système SEULEMENT : si le serveur ne répond
      plus (panne, 5xx, réseau), la boîte passe en mode secours : message
      honnête, file d'attente des messages, réessais avec temporisation,
@@ -133,7 +151,7 @@
   /* Export Node (tests) : placé en tête car les déclarations de fonctions
      sont hissées — le code navigateur ci-dessous ne s'exécute jamais en Node. */
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, verifySites15: verifySites15, browserSlots15: browserSlots15, assignBrowserSlot15: assignBrowserSlot15, slotsStatus15: slotsStatus15, browserTierFor: browserTierFor, TIERS: TIERS, autoSwitchTier: autoSwitchTier, canOpenBrowser: canOpenBrowser, extraBrowserSlots: extraBrowserSlots, assignBrowserSlotScaled: assignBrowserSlotScaled, countOpenBrowsers: countOpenBrowsers, trafficLimit: trafficLimit, marginRule: marginRule, slowdownRequired: slowdownRequired, splitCombinedTasks: splitCombinedTasks, combinedPlan: combinedPlan, masterDecide: masterDecide, selfModifyStage: selfModifyStage };
+    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, verifySites15: verifySites15, browserSlots15: browserSlots15, assignBrowserSlot15: assignBrowserSlot15, slotsStatus15: slotsStatus15, browserTierFor: browserTierFor, TIERS: TIERS, autoSwitchTier: autoSwitchTier, canOpenBrowser: canOpenBrowser, extraBrowserSlots: extraBrowserSlots, assignBrowserSlotScaled: assignBrowserSlotScaled, countOpenBrowsers: countOpenBrowsers, trafficLimit: trafficLimit, marginRule: marginRule, slowdownRequired: slowdownRequired, splitCombinedTasks: splitCombinedTasks, combinedPlan: combinedPlan, masterDecide: masterDecide, selfModifyStage: selfModifyStage, githubReadPlan: githubReadPlan };
     return;
   }
   var SERVER = (window.Fame && Fame.SERVER) || "https://fame-server.thastevefame.workers.dev";
@@ -148,6 +166,7 @@
   var UPLOAD_COMPLETE_URL = "/api/omega/uploads/complete";
   var UPLOAD_LIST_URL = "/api/omega/uploads";
   var LOAD_URL = "/api/omega/load";
+  var GITHUB_READ_URL = "/api/omega/github/read";
   var KNOWLEDGE_URL = "assets/omega-knowledge.json";
   var LOGOUT_URL = "/api/accounts/logout";
   var HIST_KEY = "omega.simple.hist.v1";
@@ -164,7 +183,7 @@
   var CHUNK_SIZE = 5 * 1024 * 1024; // 5 Mo par morceau (reprise possible)
   var RETRY_DELAYS = [5000, 15000, 30000];
   var ROLE_CACHE_MS = 5 * 60 * 1000;
-  var SHORT_SYS = "Tu es OMEGA AI, l'assistant de Steve Fame. Réponds en français, en 2 à 3 phrases maximum, direct et utile. Réel seulement : ne dis jamais qu'une chose est faite si elle ne l'est pas, ne chante pas, n'imite aucune voix.";
+  var SHORT_SYS = "Tu es OMEGA AI, l'assistant de MAÎTRE FAME. Réponds en français, en 2 à 3 phrases maximum, direct et utile. Tu t'adresses à lui uniquement en l'appelant « MAÎTRE FAME » — jamais « Steve », jamais un autre nom. Réel seulement : ne dis jamais qu'une chose est faite si elle ne l'est pas, ne chante pas, n'imite aucune voix.";
 
   /* ---------------------------------------------------------------- */
   /* Fonctions pures (testables en Node — voir le fichier de tests).   */
@@ -289,10 +308,16 @@
       lines.push("Portails (9) :");
       k.portals.forEach(function (p) { lines.push("- " + p.name + " — " + (p.url || "") + (p.status ? " (" + p.status + ")" : " (en ligne)")); });
     }
-    if (k.browsers) lines.push("Navigateurs Bunkers OS : FONCTIONNELS (onglets réels, un par slot) — 15 dédiés indépendants, un par site, en parallèle et en même temps ; paliers 15 / 30 / 45 / 60 / 90 / 120 / 150 décidés par OMEGA selon la demande ; règle dure : charge serveur jamais au-delà de 80-85 %, toujours 15-20 % de marge réservée aux requêtes des clients, ouvertures bloquées avant 100 % ; point dur 10 % de marge = ralentissement obligatoire, jamais franchi ; accès direct transmis par le serveur (jetons opaques) ; plafond illimité à terme.");
+    if (k.browsers) lines.push("Navigateurs Bunkers OS : FONCTIONNELS (onglets réels, un par slot) — 15 dédiés indépendants, un par site, en parallèle et en même temps ; paliers 15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 décidés par OMEGA selon la demande, auto-switch d'une tranche par cycle de 60 s ; règle dure : charge serveur jamais au-delà de 80-85 %, toujours 15-20 % de marge réservée aux requêtes des clients, ouvertures bloquées avant 100 % ; point dur 10 % de marge = ralentissement obligatoire, jamais franchi ; accès direct transmis par le serveur (jetons opaques) ; plafond illimité à terme.");
+    if (k.address) lines.push("Adresse : tu t'adresses à Steve uniquement en l'appelant « MAÎTRE FAME » — dans toutes tes réponses et tous tes messages à lui, pour l'instant ; jamais « Steve », jamais un autre nom. Les libellés factuels (portail « Steve Fame », artiste « Steve Fame ») restent inchangés : ce sont des noms de site et de contenu, pas la façon de t'adresser à lui.");
+    if (k.github) {
+      var g = k.github;
+      lines.push("GitHub (org thefamecorporation, compte thastevefame, connecteur branché) : lecture via GET /api/omega/github/read?owner=thefamecorporation&repo=<repo>&path=<chemin> (admin/créateur seul, lecture seule, 30 req/10 min, fichier ≤ 1 Mo, path vide = listage du dossier) ; dépôts existants : " + (g.repos_existing || []).join(", ") + " ; dépôts à créer par MAÎTRE FAME : " + (g.repos_to_create || []).join(", ") + " ; jeton de lecture GITHUB_READ_TOKEN : " + (g.token && g.token.status ? g.token.status : "non posé") + " — tant qu'il est absent, la route répond 503 et tu réponds honnêtement « GitHub non configuré », sans jamais inventer de contenu ni demander de mot de passe ou de jeton dans le chat ; écritures : aucune route directe, uniquement evolution/propose → tests des 6 IA → evolution/apply avec le feu vert explicite de MAÎTRE FAME.");
+    }
+    if (k.autocreate) lines.push("Auto-création de l'écosystème : tu peux auto-créer les 15 sites toi-même — structure, contenus, designs, compteurs, liens, serveur, dépôts GitHub à créer, routes, tests des 6 IA comme validation — tout est dans ce référentiel ; si quelque chose te manque (un dépôt, un jeton, une information), tu le signales honnêtement au lieu de l'inventer, et une section sans information vérifiée reste vide en attendant les vraies informations.");
     if (k.traffic) lines.push("Achalandage (mesuré par OMEGA lui-même, " + (k.traffic.measured_at || "?") + ") : " + (k.traffic.sites_online != null ? k.traffic.sites_online + "/15 sites en ligne" : "sites non mesurés") + ", latence moyenne " + (k.traffic.avg_latency_ms != null ? k.traffic.avg_latency_ms + " ms" : "non mesurée") + " — la limite (navigateurs + charge max) est fixée par cet achalandage et recalculée à chaque cycle ; visites : non mesurables (beacon inactif) ; écoutes : non mesurables.");
     if (k.multitask) lines.push("Multi-tâches combiné au maximum : OMEGA combine navigation, vérification, recherche, fichiers et code en même temps, sur ses navigateurs indépendants, avec l'auto-gestion maître et le compteur de charge ; tâches lourdes en file si charge saturée (marge 10 %).");
-    if (k.master_mode) lines.push("Mode auto-gestion maître : ACTIF — OMEGA gère lui-même les 15 sites, ses 15 navigateurs, sa charge et son code source ; validation par les 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) ; aucune poussée en ligne sans le feu vert explicite de Steve.");
+    if (k.master_mode) lines.push("Mode auto-gestion maître : ACTIF — OMEGA gère lui-même les 15 sites, ses 15 navigateurs, sa charge et son code source ; validation par les 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) ; aucune poussée en ligne sans le feu vert explicite de MAÎTRE FAME.");
     if (k.server) {
       if (k.server.version_live && k.server.version_live === k.server.version_prepared) lines.push("Serveur fame-server v" + k.server.version_live + " en ligne (dernière version déployée).");
       else lines.push("Serveur fame-server v" + (k.server.version_live || "?") + " en ligne ; v" + (k.server.version_prepared || "?") + " préparée (non déployée).");
@@ -313,6 +338,30 @@
     if (t.validatorsPassed == null || t.validatorsPassed < 6 || t.testsPassed !== true) return "tests";
     if (!t.greenLight) return "pret";
     return "applique";
+  }
+  /* Lecture GitHub (Steve, 22:26 EST) : plan de lecture pur — analyse
+     une demande en français (« lis le fichier X du dépôt Y », « montre
+     le dossier Z du repo Y », « liste les fichiers du dépôt Y ») et
+     renvoie { owner, repo, path } ou null si ce n'est pas une demande
+     de lecture GitHub ou si le dépôt n'est pas reconnu. Repos connus :
+     les 10 de l'org + les 5 artistes à créer. path vide = listage du
+     dossier. Jamais de mot de passe ni de jeton dans la demande. */
+  function githubReadPlan(text) {
+    var n = normalizeText(text || "");
+    if (!n) return null;
+    if (n.indexOf("github") === -1 && n.indexOf("depot") === -1 && n.indexOf("repo") === -1 && n.indexOf("fichier") === -1 && n.indexOf("dossier") === -1) return null;
+    var repos = ["r3rproduction", "stevefame", "wb1", "marketpulse", "business-ultimum", "omega-ai", "bunkers-os-zeta", "thefamecorporation", "relay", "famesoftware", "chikas", "elpadredelacornus", "kingcognacbear", "famestyle", "ftn"];
+    var repo = null;
+    /* normalizeText remplace les tirets par des espaces (« omega-ai » →
+       « omega ai ») : on compare donc avec les tirets remplacés. */
+    repos.forEach(function (r) { if (!repo && n.indexOf(r.replace(/-/g, " ")) !== -1) repo = r; });
+    if (!repo) return null;
+    var path = "";
+    /* Chemin extrait du texte BRUT (normalizeText remplace / et . par des
+       espaces) : « fichier assets/omega-knowledge.json » garde son chemin. */
+    var m = String(text || "").match(/(?:fichier|dossier|chemin|path)\s+([A-Za-z0-9_\-\.\/]+)/i);
+    if (m) path = m[1].replace(/^\/+|\/+$/g, "");
+    return { owner: "thefamecorporation", repo: repo, path: path };
   }
   /* Vérification en direct : compare l'état live des applis au référentiel. */
   function verifyAgainstKnowledge(liveApps, k) {
@@ -771,14 +820,14 @@
     state.gateCheckedOnce = true;
     if (!els.creatorBar) return;
     if (state.creatorVerified) {
-      els.creatorBar.innerHTML = "<span class=\"badge live\">Mode créateur — accès structure</span><span class=\"hint\">" + (state.autoConnected ? "Auto-connecté comme créateur" : "Connecté") + " : " + esc(state.creatorEmail || "Steve") + " — seul Steve peut faire travailler OMEGA sur la structure. Jetons en sessionStorage seulement, jamais de secret en clair. Révocation : « Se déconnecter » (jetons effacés + session supprimée côté serveur).</span>";
+      els.creatorBar.innerHTML = "<span class=\"badge live\">Mode créateur — accès structure</span><span class=\"hint\">" + (state.autoConnected ? "Auto-connecté comme créateur" : "Connecté") + " : " + esc(state.creatorEmail || "MAÎTRE FAME") + " — seul MAÎTRE FAME peut faire travailler OMEGA sur la structure. Jetons en sessionStorage seulement, jamais de secret en clair. Révocation : « Se déconnecter » (jetons effacés + session supprimée côté serveur).</span>";
       if (els.loginBtn) els.loginBtn.textContent = "Se déconnecter";
     } else {
-      var why = state.gateState === "need-login" ? "Non connecté — requêtes normales pour tout le monde ; le travail sur la structure est réservé à Steve."
+      var why = state.gateState === "need-login" ? "Non connecté — requêtes normales pour tout le monde ; le travail sur la structure est réservé à MAÎTRE FAME."
         : state.gateState === "need-pins" ? "Connecté — vérifie tes deux PIN pour débloquer l'accès structure (Steve seul)."
-        : state.gateState === "not-creator" ? "Compte connecté non créateur — requêtes normales seulement ; la structure est réservée à Steve."
+        : state.gateState === "not-creator" ? "Compte connecté non créateur — requêtes normales seulement ; la structure est réservée à MAÎTRE FAME."
         : state.gateState === "role-unavailable" ? "Vérification du rôle impossible pour l'instant — requêtes normales seulement."
-        : "Requêtes normales pour tout le monde ; le travail sur la structure est réservé à Steve.";
+        : "Requêtes normales pour tout le monde ; le travail sur la structure est réservé à MAÎTRE FAME.";
       els.creatorBar.innerHTML = "<span class=\"badge local\">Mode visiteur — requêtes normales</span><span class=\"hint\">" + esc(why) + "</span>";
       if (els.loginBtn) els.loginBtn.textContent = "Se connecter comme créateur";
     }
@@ -864,6 +913,35 @@
     }).catch(function () { return { ok: false, status: 0, error: "Serveur Cloudflare injoignable." }; });
   }
 
+  /* Lecture GitHub (Steve, 22:26 EST) : lit un fichier ou liste un
+     dossier via GET /api/omega/github/read (admin/créateur seul, session
+     créateur jointe par getJSON). Réponses honnêtes, jamais inventées :
+     503 = jeton GITHUB_READ_TOKEN pas encore posé par MAÎTRE FAME ;
+     401 = session créateur requise ; 404 = dépôt ou fichier introuvable
+     (les 5 dépôts artistes n'existent pas encore) ; 413 = fichier trop
+     gros (limite 1 Mo). Jamais de mot de passe ni de jeton demandé. */
+  function githubReadStep(plan) {
+    var q = GITHUB_READ_URL + "?owner=" + encodeURIComponent(plan.owner || "thefamecorporation") + "&repo=" + encodeURIComponent(plan.repo) + "&path=" + encodeURIComponent(plan.path || "");
+    var label = "GitHub — " + plan.repo + "/" + (plan.path || "(dossier)") + " : ";
+    return getJSON(q, true).then(function (res) {
+      if (res.ok && res.data) {
+        var d = res.data;
+        var content = d.content || d.text || (typeof d === "string" ? d : "");
+        if (content) return { ok: true, text: label + "\n" + String(content).slice(0, 2000) };
+        if (Array.isArray(d.entries) || Array.isArray(d.files)) {
+          var list = (d.entries || d.files).map(function (e) { return (e && (e.name || e.path)) || "?"; });
+          return { ok: true, text: label + "dossier — " + list.length + " entrée(s) : " + list.join(", ") + "." };
+        }
+        return { ok: true, text: label + "lu (aucun contenu texte à afficher)." };
+      }
+      if (res.status === 503) return { ok: false, text: label + "GitHub non configuré : le jeton de lecture doit encore être posé par MAÎTRE FAME (secret GITHUB_READ_TOKEN). Je ne peux pas lire le dépôt pour l'instant — je le signale honnêtement au lieu d'inventer." };
+      if (res.status === 401) return { ok: false, text: label + "session créateur requise — reconnecte-toi comme créateur pour lire GitHub." };
+      if (res.status === 404) return { ok: false, text: label + "dépôt ou fichier introuvable — vérifie le nom ; les 5 dépôts artistes (chikas, elpadredelacornus, kingcognacbear, famestyle, ftn) n'existent pas encore." };
+      if (res.status === 413) return { ok: false, text: label + "fichier trop gros pour la lecture (limite 1 Mo)." };
+      return { ok: false, text: label + "lecture impossible pour l'instant (HTTP " + (res.status || 0) + ")." };
+    }).catch(function () { return { ok: false, text: label + "lecture impossible : serveur injoignable." }; });
+  }
+
   /* ------------------- routage automatique -------------------------- */
   function backgroundFacts(route, text) {
     if (route === "markets") {
@@ -907,7 +985,7 @@
     card.className = "panel omega-simple-approval";
     card.innerHTML = "<h3>Commande du créateur — enregistrée</h3>"
       + "<p>" + esc(text) + "</p>"
-      + "<p class=\"hint\">Steve commande, OMEGA obéit : aucune approbation supplémentaire requise. OMEGA la réalisera lui-même en staging, puis les 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) la testeront ; si les tests passent, OMEGA mettra à jour l'écosystème lui-même. Aucune poussée en ligne sans ton feu vert explicite pour cette poussée. Rien n'est appliqué par cette boîte.</p>";
+      + "<p class=\"hint\">MAÎTRE FAME commande, OMEGA obéit : aucune approbation supplémentaire requise. OMEGA la réalisera lui-même en staging, puis les 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) la testeront ; si les tests passent, OMEGA mettra à jour l'écosystème lui-même. Aucune poussée en ligne sans ton feu vert explicite pour cette poussée. Rien n'est appliqué par cette boîte.</p>";
     var a = loadJSON(APPR_KEY, []);
     a.push({ at: new Date().toISOString(), text: text, decision: "commande-createur", by: "steve", kind: "self-modify", stage: "commande", validators: ["ALPHA", "BETA", "GAMMA", "DELTA", "EPSILON", "Kit"] });
     saveJSON(APPR_KEY, a);
@@ -1003,8 +1081,8 @@
     if (isSecretRequest(text)) {
       bubble("user", esc(text));
       bubble("omega", state.creatorVerified
-        ? "Je ne donne, ne demande et n'affiche jamais de mot de passe, de PIN ou de secret dans le chat — même pour toi, Steve. Utilise la boîte de connexion sécurisée : c'est le seul endroit où les identifiants se saisissent."
-        : "Je ne donne, ne demande et n'affiche jamais de mot de passe, de PIN ou de secret dans le chat. Si tu es Steve, utilise « Se connecter comme créateur » (boîte sécurisée) ; sinon, aucun mot de passe ne peut être obtenu par le chat.");
+        ? "Je ne donne, ne demande et n'affiche jamais de mot de passe, de PIN ou de secret dans le chat — même pour toi, MAÎTRE FAME. Utilise la boîte de connexion sécurisée : c'est le seul endroit où les identifiants se saisissent."
+        : "Je ne donne, ne demande et n'affiche jamais de mot de passe, de PIN ou de secret dans le chat. Si tu es MAÎTRE FAME, utilise « Se connecter comme créateur » (boîte sécurisée) ; sinon, aucun mot de passe ne peut être obtenu par le chat.");
       pushHist("user", text);
       pushHist("omega", "Refus : aucun secret via le chat.");
       return;
@@ -1013,7 +1091,7 @@
     var structure = isStructureRequest(text);
     var access = decideAccess({ structureRequest: structure, creatorVerified: state.creatorVerified });
     if (access === "structure-refused") {
-      bubble("omega", "Je ne peux pas faire ça : le travail sur la structure (applis, portails, serveur, architecture) est réservé à Steve, le créateur. Je peux par contre t'aider normalement — pose-moi ta question, ou demande-moi une recherche, les marchés, une image ou un état des applis.");
+      bubble("omega", "Je ne peux pas faire ça : le travail sur la structure (applis, portails, serveur, architecture) est réservé à MAÎTRE FAME, le créateur. Je peux par contre t'aider normalement — pose-moi ta question, ou demande-moi une recherche, les marchés, une image ou un état des applis.");
       pushHist("user", text); pushHist("omega", "Refus structure — non-créateur.");
       return;
     }
@@ -1022,6 +1100,23 @@
        découpé et exécuté en parallèle, pas une tâche à la fois. */
     var parts = splitCombinedTasks(text);
     if (parts.length > 1) { runCombinedTasks(text, parts); return; }
+    /* Lecture GitHub (Steve, 22:26 EST) : « lis le fichier X du dépôt
+       Y » — créateur seul ; sinon message honnête, jamais de contenu
+       inventé, jamais de secret demandé. */
+    var gh = githubReadPlan(text);
+    if (gh) {
+      bubble("user", esc(text)); pushHist("user", text);
+      if (!state.creatorVerified) {
+        bubble("omega", "La lecture GitHub est réservée à MAÎTRE FAME, le créateur — connecte-toi comme créateur pour lire un fichier ou un dépôt.");
+        pushHist("omega", "Lecture GitHub refusée — non-créateur.");
+        return;
+      }
+      githubReadStep(gh).then(function (r) {
+        bubble("omega", esc(r.text));
+        pushHist("omega", r.text);
+      });
+      return;
+    }
     if (cls.route === "upload") {
       openFilesPanel(true);
       bubble("omega", "Voici tous les fichiers téléversés via cette boîte. Tu peux les chercher, relancer un envoi ou retirer une entrée de la liste.");
