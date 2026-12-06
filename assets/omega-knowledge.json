@@ -346,12 +346,16 @@
    30,
    45,
    60,
+   75,
    90,
+   105,
    120,
+   135,
    150
   ],
   "current_tier": 15,
-  "decision": "OMEGA décide lui-même d’ouvrir plus de navigateurs quand il en ressent le besoin (browserTierFor) : demande ≤ 15 → 15 ; ≤ 30 → 30 ; ≤ 45 → 45 ; ≤ 60 → 60 ; ≤ 90 → 90 ; ≤ 120 → 120 ; sinon 150. Charge saturée → pas de montée ; charge tendue → montée plafonnée à 60.",
+  "decision": "OMEGA décide lui-même d’ouvrir plus de navigateurs quand il en ressent le besoin (browserTierFor) : demande ≤ 15 → 15 ; ≤ 30 → 30 ; ≤ 45 → 45 ; ≤ 60 → 60 ; ≤ 75 → 75 ; ≤ 90 → 90 ; ≤ 105 → 105 ; ≤ 120 → 120 ; ≤ 135 → 135 ; sinon 150. Charge saturée → pas de montée ; charge tendue → montée plafonnée à 60.",
+  "auto_switch": "Auto-switch entre les tranches de 15 (Steve, 2026-12-05 22:22 EST) : OMEGA bascule AUTOMATIQUEMENT entre les tranches (15, 30, 45, 60, 75, 90, 105, 120, 135, 150) selon l’achalandage et la charge — il monte d’UNE tranche quand il en a besoin, il redescend d’UNE tranche quand la charge baisse — pour garder tout l’écosystème stable. Une seule tranche par cycle de 60 s, jamais de saut brusque ; point dur 10 % de sécurité jamais franchi (à 10 % : ralentissement obligatoire, redescente à 15).",
   "extra_slots": "bunkers-os-16 à bunkers-os-150, flottants, attribués au site qui a le plus de travail en attente ; chacun reste un navigateur indépendant (son propre onglet).",
   "margin_rule": {
    "normal": "15 à 20 % de marge de sécurité réservée sur les serveurs (charge ≤ 80-85 %) — règle normale (Steve, 21:51 EST).",

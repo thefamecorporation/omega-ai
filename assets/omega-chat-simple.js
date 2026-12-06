@@ -127,12 +127,13 @@
      l'export Node (les `var` sont hissés mais pas leurs valeurs). */
   var CHUNK_SIZE = 5 * 1024 * 1024; // 5 Mo par morceau (reprise possible)
   var RETRY_DELAYS = [5000, 15000, 30000];
+  var TIERS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150]; // Tranches de 15 navigateurs (Steve, 21:49 + 22:21 EST) — déclarée ici car l'export Node ci-dessous fait return avant le code navigateur.
   var STRUCTURE_TARGETS = ["relay", "marketpulse", "business ultimum", "bunkers", "wb1", "omega ai", "omega", "stevefame", "steve fame", "famesoftware", "fame software", "the fame corporation", "corporation", "r3r", "chikas", "famestyle", "fame style", "ftn", "el padre", "king cognac", "portail", "application", "appli", "serveur", "architecture", "depot", "github", "code source", "site web", "site "];
   var STRUCTURE_ACTIONS = ["publie", "publier", "pousse", "pousser", "deploie", "deployer", "modifie", "modifier", "change", "changer", "supprime", "supprimer", "cree", "creer", "ajoute", "ajouter", "met a jour", "mettre a jour", "corrige", "corriger", "repare", "reparer", "code", "developpe", "developper"];
   /* Export Node (tests) : placé en tête car les déclarations de fonctions
      sont hissées — le code navigateur ci-dessous ne s'exécute jamais en Node. */
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, verifySites15: verifySites15, browserSlots15: browserSlots15, assignBrowserSlot15: assignBrowserSlot15, slotsStatus15: slotsStatus15, browserTierFor: browserTierFor, canOpenBrowser: canOpenBrowser, extraBrowserSlots: extraBrowserSlots, assignBrowserSlotScaled: assignBrowserSlotScaled, countOpenBrowsers: countOpenBrowsers, trafficLimit: trafficLimit, marginRule: marginRule, slowdownRequired: slowdownRequired, splitCombinedTasks: splitCombinedTasks, combinedPlan: combinedPlan, masterDecide: masterDecide, selfModifyStage: selfModifyStage };
+    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, verifySites15: verifySites15, browserSlots15: browserSlots15, assignBrowserSlot15: assignBrowserSlot15, slotsStatus15: slotsStatus15, browserTierFor: browserTierFor, TIERS: TIERS, autoSwitchTier: autoSwitchTier, canOpenBrowser: canOpenBrowser, extraBrowserSlots: extraBrowserSlots, assignBrowserSlotScaled: assignBrowserSlotScaled, countOpenBrowsers: countOpenBrowsers, trafficLimit: trafficLimit, marginRule: marginRule, slowdownRequired: slowdownRequired, splitCombinedTasks: splitCombinedTasks, combinedPlan: combinedPlan, masterDecide: masterDecide, selfModifyStage: selfModifyStage };
     return;
   }
   var SERVER = (window.Fame && Fame.SERVER) || "https://fame-server.thastevefame.workers.dev";
@@ -402,11 +403,16 @@
     out.idle = out.total - out.active - out.waiting;
     return out;
   }
-  /* Paliers de montée en charge (Steve, 21:49 + 21:51 EST : 15 / 30 / 45 /
-     60 / 90 / 120 / 150 navigateurs indépendants si OMEGA en ressent le
-     besoin) : 15 de base (un par site), puis 30, 45, 60, 90, 120, 150 selon
-     la demande. OMEGA décide lui-même d'ouvrir plus de navigateurs quand
-     il en ressent le besoin.
+  /* Paliers de montée en charge (Steve, 21:49 + 21:51 EST, complétés
+     22:21 EST : 15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 —
+     tranches de 15) : 15 de base (un par site), puis 30, 45, 60, 75, 90,
+     105, 120, 135, 150 selon la demande. OMEGA décide lui-même d'ouvrir
+     plus de navigateurs quand il en ressent le besoin.
+     AUTO-SWITCH (Steve, 22:22 EST) : OMEGA bascule AUTOMATIQUEMENT
+     entre les tranches — il monte d'UNE tranche quand il en a besoin,
+     il redescend d'UNE tranche quand la charge baisse — pour garder tout
+     l'écosystème stable. Une seule tranche par cycle de 60 s, jamais de
+     saut brusque ; le point dur de 10 % de sécurité n'est jamais franchi.
      RÈGLE DURE — marge serveur 15-20 % (Steve, 21:51 EST) : la charge des
      serveurs ne dépasse JAMAIS 80-85 % — toujours 15 à 20 % de marge
      réservée aux requêtes des clients, jamais 100 %. Le compteur bloque
@@ -418,16 +424,36 @@
      jamais sur un pourcentage inventé. */
   function browserTierFor(demand, level) {
     if (level === "sature") return 15;
-    var tier;
-    if (demand == null || demand <= 15) tier = 15;
-    else if (demand <= 30) tier = 30;
-    else if (demand <= 45) tier = 45;
-    else if (demand <= 60) tier = 60;
-    else if (demand <= 90) tier = 90;
-    else if (demand <= 120) tier = 120;
-    else tier = 150;
+    var tier = TIERS[TIERS.length - 1];
+    for (var i = 0; i < TIERS.length; i++) {
+      if (demand == null || demand <= TIERS[i]) { tier = TIERS[i]; break; }
+    }
     if (level === "tendu" && tier > 60) tier = 60;
     return tier;
+  }
+  /* Auto-switch entre les tranches (Steve, 22:22 EST) : à chaque cycle
+     de 60 s, OMEGA compare le palier cible (demande + achalandage +
+     charge, via trafficLimit) au palier courant et ne bouge que d'UNE
+     tranche — montée si la demande l'exige, descente si la charge baisse
+     — pour garder tout l'écosystème stable, sans à-coup. Charge saturée
+     (marge 10 % atteinte) = redescente immédiate au palier 15 et
+     ralentissement obligatoire ; le point dur n'est jamais franchi. */
+  function autoSwitchTier(currentTier, demand, level, traffic) {
+    traffic = traffic || {};
+    var target = trafficLimit({ demand: demand || 0, level: level || "ok", avgLatencyMs: traffic.avgLatencyMs != null ? traffic.avgLatencyMs : null, sitesOnline: traffic.sitesOnline != null ? traffic.sitesOnline : null }).tier;
+    var cur = currentTier;
+    if (cur == null || TIERS.indexOf(cur) === -1) cur = 15;
+    if (level === "sature") return { tier: 15, from: cur, action: "ralentir", note: "Auto-switch : charge saturée (marge 10 % atteinte) — redescente au palier 15, ralentissement obligatoire, point dur jamais franchi" };
+    var idx = TIERS.indexOf(cur);
+    if (target > cur) {
+      var up = TIERS[Math.min(idx + 1, TIERS.length - 1)];
+      return { tier: up, from: cur, action: "monter", note: "Auto-switch : montée d'une tranche, palier " + cur + " → " + up + " (cible " + target + " selon l'achalandage)" };
+    }
+    if (target < cur) {
+      var down = TIERS[Math.max(idx - 1, 0)];
+      return { tier: down, from: cur, action: "descendre", note: "Auto-switch : descente d'une tranche, palier " + cur + " → " + down + " (charge en baisse, cible " + target + ")" };
+    }
+    return { tier: cur, from: cur, action: "stable", note: "Auto-switch : palier stable à " + cur + " (cible " + target + ")" };
   }
   /* Blocage dur d'ouverture (règle des 15-20 % de marge) : jamais de
      nouvel onglet quand la charge est saturée, jamais au-delà du palier
@@ -593,7 +619,15 @@
     if (sites && sites.checked >= 15 && sites.ok === sites.checked) {
       out.action = "rien";
       out.note = "Maître : 15/15 sites conformes, charge normale — rien à faire";
-      if (tier > 15) { out.action = "monter"; out.note += " — palier navigateurs " + tier + " : OMEGA ouvre plus de navigateurs (demande élevée)"; }
+      if (f.currentTier != null) {
+        /* Auto-switch (Steve, 22:22 EST) : une tranche par cycle, montée
+           ou descente, pour garder l'écosystème stable. */
+        var sw = autoSwitchTier(f.currentTier, f.browserDemand || 0, level, f.traffic || {});
+        out.tier = sw.tier;
+        if (sw.action === "monter") { out.action = "monter"; out.note += " — " + sw.note; }
+        else if (sw.action === "descendre") { out.action = "descendre"; out.note += " — " + sw.note; }
+        else out.note += " — " + sw.note;
+      } else if (tier > 15) { out.action = "monter"; out.note += " — palier navigateurs " + tier + " : OMEGA ouvre plus de navigateurs (demande élevée)"; }
       if (lim.reason) out.note += " — limite fixée par l'achalandage : " + lim.reason;
       return out;
     }
