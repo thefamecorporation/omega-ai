@@ -448,3 +448,27 @@
         html { scroll-behavior: auto; }
         .spin { animation: none; }
       }
+/* OMEGA Chat v1 (OMEGA Test Lab, staging) */
+      .chat-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+      .lab-badge { font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+      .lang-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+      .lang-toggle button { appearance: none; background: none; border: 0; padding: 6px 12px; font: inherit; font-size: .85rem; cursor: pointer; color: var(--ink-2); }
+      .lang-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
+      .omega-chat-log { max-height: 60vh; overflow: auto; }
+      .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      .chip-btn { appearance: none; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; font: inherit; font-size: .88rem; cursor: pointer; color: inherit; }
+      .chip-btn:hover { border-color: var(--accent); }
+      .plan { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; background: var(--panel); }
+      .plan-head { font-size: .92rem; margin-bottom: 8px; }
+      .plan-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+      .plan-step { display: flex; gap: 8px; align-items: baseline; font-size: .92rem; }
+      .plan-as { font-weight: 700; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+      .plan-st { margin-left: auto; font-size: .82rem; color: var(--ink-2); white-space: nowrap; }
+      .plan-st[data-st="running"] { color: var(--accent); font-style: italic; }
+      .plan-st[data-st="done"] { color: var(--live); }
+      .plan-st[data-st="failed"] { color: var(--off); }
+      .approval { border: 2px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; background: var(--panel); }
+      .approval.decided { border-color: var(--line); }
+      .bugfix { border: 1px solid var(--live); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; background: var(--live-bg); }
+
+      
