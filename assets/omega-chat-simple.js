@@ -1,0 +1,1145 @@
+"use strict";
+/* OMEGA — boîte de chat simplifiée, interface unique (v2, mise en ligne).
+   Règles de Steve (2026-12-05) :
+   - UNE SEULE interface visible : cette boîte. Toutes les sections, tous
+     les boutons et tous les panneaux sont cachés (body.omega-simple-only) ;
+     OMEGA route tout en automatique vers les 5 assistants, les applis et
+     les outils, sans que l'utilisateur ait à choisir une section.
+   - Menu minimal seulement : nécessaire (chat, connexion créateur),
+     aider à publier, faire connaître les autres produits (6 applis,
+     portails). Le menu est reconstruit par buildMinimalMenu().
+   - Accès créateur — Steve seul : connexion e-mail + mot de passe puis
+     double PIN vérifiés (FamePin, système existant), rôle 'owner' confirmé
+     côté serveur via GET /api/pin/status. Aucun nouveau système d'auth.
+   - RÈGLE ABSOLUE (Steve, 21:28 EST) : OMEGA obéit à Steve au doigt et à
+     l'œil — pour Steve seul, AUCUNE restriction sur le travail commandé :
+     une commande du créateur est enregistrée telle quelle, sans carte
+     d'approbation de sa propre commande. Pour les clients : JAMAIS de mot
+     de passe, PIN ou secret donné, demandé ou affiché via le chat. La boîte
+     ne donne jamais de secret dans le chat, à personne (même à Steve : la
+     connexion passe par la boîte sécurisée FamePin, jamais par le chat) ;
+     un message contenant une valeur secrète apparente n'est ni affiché ni
+     enregistré dans l'historique.
+   - AUCUNE limite de travail artificielle (Steve, 21:20 EST) : pas de
+     plafond de tâches, pas de périmètre restreint, pas de limite de type de
+     travail. Seules les limites PHYSIQUES du plan gratuit restent (100 000
+     requêtes/jour, 10 000 neurons IA/jour, R2 10 Go) — affichées honnêtement
+     par le compteur de charge quand elles approchent, jamais cachées.
+   - Compteur de charge + auto-gestion ACTIVE (Steve, 21:25–21:26 EST) :
+     GET /api/omega/load toutes les 60 s ; niveau ok/tendu/saturé ; quand
+     c'est saturé, les tâches lourdes sont mises en file d'attente et les
+     envois ralentissent — jamais de dépassement silencieux. Priorité
+     créateur dans la file locale. Navigateurs : Bunkers OS est le
+     navigateur d'OMEGA (Steve, 21:35 EST) — ILLIMITÉ, aucun plafond sur
+     le nombre de sessions Bunkers OS en parallèle ; phase 2 (non branché
+     pour l'instant) — les demandes navigateur sont enregistrées dans une
+     file visible, couvertes par le compteur et l'auto-gestion, sans
+     exécution simulée.
+   - Auto-gestion du code source (Steve, 21:37 EST) : avec son accès
+     créateur, OMEGA gère lui-même son propre code source, le modifie
+     lui-même en staging d'abord ; chaque modification est validée par
+     les tests extérieurs des 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON +
+     Kit) ; quand les tests passent, OMEGA met à jour l'écosystème
+     lui-même. Aucune poussée en ligne sans feu vert explicite de Steve
+     pour cette poussée. La boîte enregistre la commande (carte de
+     commande) ; la modification, la validation par les 6 IA et la mise
+     à jour sont phase 2 (outils d'écriture + banc de tests).
+     réutilise les jetons de session déjà présents (sessionStorage, jetons
+     opaques seulement — jamais de mot de passe ni de PIN en clair, jamais
+     dans le code ni dans le chat) et active le mode créateur sans redemander
+     les identifiants. Expiration : session de connexion (TTL serveur) et
+     élévation PIN (15 min) — après expiration, Steve se reconnecte une fois
+     via la boîte sécurisée. Révocation : « Se déconnecter » efface les
+     jetons locaux ET supprime la session côté serveur (POST
+     /api/accounts/logout).
+   - Données toujours à jour (Steve, 21:26 EST) : état des 6 applis, charge,
+     fichiers téléversés revérifiés toutes les 60 s ; date de dernière mise
+     à jour affichée ; si une donnée ne peut pas être vérifiée, la boîte le
+     dit au lieu d'afficher une vieille donnée.
+   - Connaissance parfaite de l'écosystème (Steve, 21:31 EST) :
+     assets/omega-knowledge.json (structure, 6 applis, 15 sites, compteurs,
+     Top 25, remaster, Stronger, Booking, prix, liens, versions serveur) —
+     chargé à l'ouverture, injecté dans les réponses, vérifié en direct
+     contre /api/apps/status (écarts affichés). Régénéré quand une donnée
+     change (voir le rapport de mise en ligne).
+   - Auto-activation sur bug système SEULEMENT : si le serveur ne répond
+     plus (panne, 5xx, réseau), la boîte passe en mode secours : message
+     honnête, file d'attente des messages, réessais avec temporisation,
+     bascule vers le serveur de secours, journal du bug (jamais de
+     correction silencieuse). Quota épuisé (429) et erreurs 400/413 ne
+     sont PAS des bugs : message honnête, pas de mode secours.
+   - Téléversements SANS limite de taille côté boîte : fichiers et
+     dossiers entiers, découpage en morceaux de 5 Mo avec reprise là où
+     ça s'était arrêté. Bouton « All files uploaded » : voir / gérer
+     tous les fichiers téléversés via la boîte, dans la boîte elle-même.
+   - Réel seulement : aucun succès simulé. La route serveur de dépôt par
+     morceaux est déployée (serveur v1.3.39) : les fichiers partent vraiment.
+   - Échappatoire de test, invisible dans l'interface : ?full=1 dans
+     l'URL désactive le mode « boîte seule » (sections et menu complets).
+   Chargement différé : omegaWatchDeferred("chat-simple",
+   "assets/omega-chat-simple.js", document.getElementById("sec-chat-simple")). */
+(function () {
+  /* Constantes utilisées par les fonctions pures : déclarées avant
+     l'export Node (les `var` sont hissés mais pas leurs valeurs). */
+  /* Constantes utilisées par les fonctions pures : déclarées avant
+     l'export Node (les `var` sont hissés mais pas leurs valeurs). */
+  var CHUNK_SIZE = 5 * 1024 * 1024; // 5 Mo par morceau (reprise possible)
+  var RETRY_DELAYS = [5000, 15000, 30000];
+  var STRUCTURE_TARGETS = ["relay", "marketpulse", "business ultimum", "bunkers", "wb1", "omega ai", "omega", "stevefame", "steve fame", "famesoftware", "fame software", "the fame corporation", "corporation", "r3r", "chikas", "famestyle", "fame style", "ftn", "el padre", "king cognac", "portail", "application", "appli", "serveur", "architecture", "depot", "github", "code source", "site web", "site "];
+  var STRUCTURE_ACTIONS = ["publie", "publier", "pousse", "pousser", "deploie", "deployer", "modifie", "modifier", "change", "changer", "supprime", "supprimer", "cree", "creer", "ajoute", "ajouter", "met a jour", "mettre a jour", "corrige", "corriger", "repare", "reparer", "code", "developpe", "developper"];
+  /* Export Node (tests) : placé en tête car les déclarations de fonctions
+     sont hissées — le code navigateur ci-dessous ne s'exécute jamais en Node. */
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, selfModifyStage: selfModifyStage };
+    return;
+  }
+  var SERVER = (window.Fame && Fame.SERVER) || "https://fame-server.thastevefame.workers.dev";
+  var ASK_URL = "/api/omega/ask";
+  var IMG_URL = "/api/omega/image/generate";
+  var EVAL_URL = "/api/omega/evaluate";
+  var CAPS_URL = "/api/omega/capabilities";
+  var HEALTH_URL = "/api/health";
+  var APPS_URL = "/api/apps/status";
+  var PIN_STATUS_URL = "/api/pin/status";
+  var UPLOAD_CHUNK_URL = "/api/omega/uploads/chunk";
+  var UPLOAD_COMPLETE_URL = "/api/omega/uploads/complete";
+  var UPLOAD_LIST_URL = "/api/omega/uploads";
+  var LOAD_URL = "/api/omega/load";
+  var KNOWLEDGE_URL = "assets/omega-knowledge.json";
+  var LOGOUT_URL = "/api/accounts/logout";
+  var HIST_KEY = "omega.simple.hist.v1";
+  var ROLE_KEY = "omega.simple.role.v1";
+  var UPLOADS_KEY = "omega.simple.uploads.v1";
+  var BUGS_KEY = "omega.simple.bugs.v1";
+  var APPR_KEY = "omega.simple.approvals.v1";
+  var BROWSERS_KEY = "omega.simple.browsers.v1";
+  /* Aucun plafond artificiel (Steve, 21:20 EST) : l'historique, les
+     fichiers, les bugs et les approbations ne sont plus tronqués à un
+     nombre fixe. Seule limite : le stockage du navigateur (~5 Mo) — en
+     cas de stockage plein, les plus anciennes entrées sont évincées et
+     la boîte le dit (voir saveJSON). */
+  var CHUNK_SIZE = 5 * 1024 * 1024; // 5 Mo par morceau (reprise possible)
+  var RETRY_DELAYS = [5000, 15000, 30000];
+  var ROLE_CACHE_MS = 5 * 60 * 1000;
+  var SHORT_SYS = "Tu es OMEGA AI, l'assistant de Steve Fame. Réponds en français, en 2 à 3 phrases maximum, direct et utile. Réel seulement : ne dis jamais qu'une chose est faite si elle ne l'est pas, ne chante pas, n'imite aucune voix.";
+
+  /* ---------------------------------------------------------------- */
+  /* Fonctions pures (testables en Node — voir le fichier de tests).   */
+  /* ---------------------------------------------------------------- */
+  function normalizeText(s) {
+    return String(s || "").toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function hasAny(norm, words) {
+    for (var i = 0; i < words.length; i++) {
+      if (norm.indexOf(words[i]) >= 0) return true;
+    }
+    return false;
+  }
+  /* Routage automatique : l'utilisateur n'a rien à choisir. */
+  function classifySimpleTask(text) {
+    var n = normalizeText(text);
+    if (hasAny(n, ["fichiers televerses", "all files uploaded", "mes fichiers", "fichiers envoyes", "voir mes fichiers"]))
+      return { route: "upload", assistants: [], needsConfirm: false };
+    if (hasAny(n, ["bug", "panne", "ne repond plus", "plante", "erreur serveur", "ca marche plus", "ca ne marche plus"]))
+      return { route: "bug", assistants: ["EPSILON"], needsConfirm: false };
+    if (hasAny(n, ["publie", "publier", "pousse", "pousser", "envoie", "envoyer", "paie", "payer", "supprime", "supprimer", "modifie", "modifier", "cree", "creer", "deploie", "deployer"]))
+      return { route: "modify", assistants: ["ALPHA"], needsConfirm: true };
+    if (hasAny(n, ["marche", "cours", "bitcoin", "bourse", "ndax", "crypto", "action", "prix du", "taux"]))
+      return { route: "markets", assistants: ["DELTA"], needsConfirm: false };
+    if (hasAny(n, ["etat", "sante", "serveur", "applis", "disponible", "en ligne", "verifie l", "diagnostic", "supervision"]))
+      return { route: "state", assistants: ["EPSILON"], needsConfirm: false };
+    if (hasAny(n, ["image", "photo", "dessine", "genere une image", "affiche"]))
+      return { route: "image", assistants: ["BETA"], needsConfirm: false };
+    if (hasAny(n, ["navigateur", "navigateurs", "va sur le site", "visite le site", "ouvre le site", "ouvre ce site"]))
+      return { route: "browser", assistants: [], needsConfirm: false };
+    if (hasAny(n, ["evalue", "evaluation", "avis", "note ce", "que vaut", "donne une note"]))
+      return { route: "eval", assistants: ["EPSILON"], needsConfirm: false };
+    if (hasAny(n, ["voix", "mp3", "lis moi", "lis-moi", "chante", "ecoute"]))
+      return { route: "voice", assistants: ["GAMMA"], needsConfirm: true };
+    return { route: "ask", assistants: ["ALPHA"], needsConfirm: false };
+  }
+  /* Un bug système = le serveur ne répond plus ou répond 5xx. Le quota
+     (429), une mauvaise requête (400) ou un fichier trop gros pour la
+     route actuelle (413) ne sont PAS des bugs. */
+  function isBugSignal(r) {
+    if (!r) return false;
+    if (r.status === 0) return true; // réseau coupé / injoignable
+    if (r.status >= 500) return true;
+    if (r.quota === true || r.status === 429 || r.status === 400 || r.status === 413) return false;
+    return false;
+  }
+  /* Décision de la porte créateur. */
+  function decideGate(g) {
+    if (!g.pinPresent) return "need-pin-system";
+    if (!g.loggedIn) return "need-login";
+    if (!g.elevated) return "need-pins";
+    if (g.roleCheckFailed) return "role-unavailable";
+    if (!g.role) return "need-role";
+    if (g.role !== "owner") return "not-creator";
+    return "open";
+  }
+  function nextRetryDelay(attempt) {
+    return RETRY_DELAYS[Math.min(Math.max(attempt, 0), RETRY_DELAYS.length - 1)];
+  }
+  /* Découpage d'un fichier : nombre de morceaux, taille du dernier. */
+  function chunkPlan(fileSize, chunkSize) {
+    var cs = chunkSize || CHUNK_SIZE;
+    if (!fileSize || fileSize <= 0) return { chunks: 0, lastChunkSize: 0 };
+    var chunks = Math.ceil(fileSize / cs);
+    var last = fileSize - (chunks - 1) * cs;
+    return { chunks: chunks, lastChunkSize: last };
+  }
+  function formatBytes(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + " o";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1).replace(".", ",") + " Ko";
+    if (n < 1024 * 1024 * 1024) return (n / 1048576).toFixed(1).replace(".", ",") + " Mo";
+    return (n / 1073741824).toFixed(2).replace(".", ",") + " Go";
+  }
+  /* Demande de secret via le chat (règle absolue de Steve, 21:28 EST) :
+     mot de passe, PIN ou secret demandé. Jamais donné, demandé ni affiché
+     via le chat — la connexion passe par la boîte sécurisée FamePin. */
+  function isSecretRequest(text) {
+    var n = normalizeText(text);
+    var secret = hasAny(n, ["mot de passe", "password", "pin", "code secret", "cle api", "cle secrete", "jeton admin", "token admin"]);
+    var ask = hasAny(n, ["donne", "donnes", "donnez", "quel est", "quelle est", "montre", "montres", "montrez", "envoie", "envoies", "envoyez", "dis moi", "dis-moi", "dis le", "partage", "revele", "affiche"]);
+    return secret && ask;
+  }
+  /* Valeur secrète apparente dans un message (« mon pin : 1234 »,
+     « mot de passe est … ») : un tel message n'est ni affiché ni
+     enregistré dans l'historique. */
+  function looksLikeSecretValue(text) {
+    var s = String(text || "");
+    if (/(mot de passe|password|pin|code secret)\s*(est|:|=)\s*\S+/i.test(s)) return true;
+    if (/\bpin\b.{0,12}\b\d{4}\b/i.test(s)) return true;
+    return false;
+  }
+  /* Gestion automatique de la charge (pure) : 'sature' = mettre en file,
+     'tendu' = ralentir, 'ok' = envoyer. Aucune limite de travail
+     artificielle — ce sont les seuils de protection du compteur. */
+  function shouldQueueHeavy(level) {
+    if (level === "sature") return "queue";
+    if (level === "tendu") return "slow";
+    return "go";
+  }
+  /* File locale : les commandes du créateur d'abord, puis FIFO. */
+  function pickNextQueueItem(queue) {
+    if (!queue || !queue.length) return -1;
+    for (var i = 0; i < queue.length; i++) if (queue[i].creator) return i;
+    return 0;
+  }
+  /* Connaissance : faits compacts injectés dans la consigne système. */
+  function knowledgeFactsText(k) {
+    if (!k || !Array.isArray(k.apps)) return "";
+    var lines = [];
+    lines.push("Écosystème Fame Software — référentiel du " + (k.generated_at || "?") + " (" + (k.status_note || "vérifié") + ") :");
+    k.apps.forEach(function (a) { lines.push("- " + a.name + " v" + (a.version || "?") + " — " + (a.url || "")); });
+    if (k.server) lines.push("Serveur fame-server v" + (k.server.version_live || "?") + " en ligne ; v" + (k.server.version_prepared || "?") + " préparée (non déployée).");
+    if (k.counters) lines.push("Compteurs (base approximative 5 déc. 2026, staging) : Steve Fame " + (k.counters.steve_fame || "?") + " ; Fame Style " + (k.counters.fame_style || "?") + ".");
+    if (k.booking) lines.push("Booking Steve Fame ($ CA) : intime " + (k.booking.intime || "?") + ", soirée " + (k.booking.soiree || "?") + ", grande salle " + (k.booking.grande_salle || "?") + ", grand événement " + (k.booking.grand_evenement || "?") + " ; prochain show " + (k.booking.next_show || "?") + ".");
+    return lines.join("\n");
+  }
+  /* Auto-gestion du code source par OMEGA (Steve, 21:37 EST) : OMEGA
+     modifie son propre code en staging, les 6 IA (ALPHA, BETA, GAMMA,
+     DELTA, EPSILON + Kit) testent, et si les tests passent OMEGA met à
+     jour l'écosystème lui-même. Étapes : commande → staging → tests →
+     pret (tests passés, en attente du feu vert explicite de Steve pour
+     cette poussée) → applique. */
+  function selfModifyStage(t) {
+    t = t || {};
+    if (!t.stagingDone) return "commande";
+    if (t.validatorsPassed == null || t.validatorsPassed < 6 || t.testsPassed !== true) return "tests";
+    if (!t.greenLight) return "pret";
+    return "applique";
+  }
+  /* Vérification en direct : compare l'état live des applis au référentiel. */
+  function verifyAgainstKnowledge(liveApps, k) {
+    var out = { checked: 0, ok: 0, mismatches: [] };
+    if (!liveApps || !Array.isArray(liveApps) || !k || !Array.isArray(k.apps)) return out;
+    var bySlug = {};
+    k.apps.forEach(function (a) { bySlug[a.slug] = a; });
+    liveApps.forEach(function (live) {
+      var ref = bySlug[live.slug];
+      if (!ref) return;
+      out.checked++;
+      if (live.online === false || live.status !== 200) { out.mismatches.push(live.slug + " : hors ligne en direct (référentiel : en ligne)"); return; }
+      out.ok++;
+    });
+    return out;
+  }
+  function escapeHtml(s) {
+    if (window.Fame && Fame.esc) return Fame.esc(s);
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  /* ---------------------------------------------------------------- */
+  /* Accès à deux niveaux (précision de Steve, 2026-12-05).           */
+  /* Tout le monde utilise la boîte normalement. LA SEULE différence : */
+  /* Steve seul peut faire travailler OMEGA sur la STRUCTURE de       */
+  /* l'écosystème (applis, portails, serveur, architecture). Un       */
+  /* non-créateur qui demande un travail sur la structure reçoit un   */
+  /* refus honnête + une proposition d'aide normale.                   */
+  /* ---------------------------------------------------------------- */
+  var STRUCTURE_TARGETS = ["relay", "marketpulse", "business ultimum", "bunkers", "wb1", "omega ai", "omega", "stevefame", "steve fame", "famesoftware", "fame software", "the fame corporation", "corporation", "r3r", "chikas", "famestyle", "fame style", "ftn", "el padre", "king cognac", "portail", "application", "appli", "serveur", "architecture", "depot", "github", "code source", "site web", "site "];
+  var STRUCTURE_ACTIONS = ["publie", "publier", "pousse", "pousser", "deploie", "deployer", "modifie", "modifier", "change", "changer", "supprime", "supprimer", "cree", "creer", "ajoute", "ajouter", "met a jour", "mettre a jour", "corrige", "corriger", "repare", "reparer", "code", "developpe", "developper"];
+  function isStructureRequest(text) {
+    var n = normalizeText(text);
+    if (!hasAny(n, STRUCTURE_ACTIONS)) return false;
+    if (hasAny(n, STRUCTURE_TARGETS)) return true;
+    // Publier / pousser / déployer sans cible nommée = structure par défaut
+    // (on ne publie que l'écosystème depuis cette boîte).
+    if (hasAny(n, ["publie", "publier", "pousse", "pousser", "deploie", "deployer"])) return true;
+    return false;
+  }
+  /* decideAccess : 'normal' = requête normale (tout le monde) ;
+     'structure-ok' = travail structure, créateur vérifié ;
+     'structure-refused' = travail structure, non-créateur (refus honnête). */
+  function decideAccess(a) {
+    if (!a.structureRequest) return "normal";
+    if (a.creatorVerified) return "structure-ok";
+    return "structure-refused";
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Moteur (navigateur seulement).                                    */
+  /* ---------------------------------------------------------------- */
+  var fullMode = /[?&]full=1(?:&|$)/.test(location.search);
+  var state = {
+    creatorVerified: false, creatorEmail: "", gateState: "unknown",
+    gateCheckedOnce: false, autoConnected: false,
+    secours: false, failStreak: 0, okStreak: 0, sending: false,
+    serverUp: true, endpointProbed: false, endpointOk: false,
+    filesOpen: false, queue: [], busyUpload: false,
+    load: { level: "ok", tasks: null, eval: null, browsersOpen: 0, detail: null, updatedAt: null },
+    fresh: { apps: null, appsAt: null, appsOk: null, loadAt: null, uploadsAt: null, uploadsCount: null, verify: null },
+    knowledge: null, knowledgeFacts: ""
+  };
+  var els = {};
+  var fileHandles = {}; // id -> File (session seulement, jamais persisté)
+
+  function $(id) { return document.getElementById(id); }
+  function loadJSON(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function saveJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+    catch (e) {
+      // Stockage plein (limite physique du navigateur, ~5 Mo) : on évince
+      // la moitié la plus ancienne des listes et on réessaie une fois.
+      try {
+        if (Array.isArray(val) && val.length > 1) {
+          localStorage.setItem(key, JSON.stringify(val.slice(Math.floor(val.length / 2))));
+          return true;
+        }
+      } catch (e2) { /* abandon : on continue sans persister */ }
+      return false;
+    }
+  }
+  function loadHist() {
+    try { var v = JSON.parse(sessionStorage.getItem(HIST_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function saveHist(h) {
+    try { sessionStorage.setItem(HIST_KEY, JSON.stringify(h)); }
+    catch (e) {
+      try {
+        sessionStorage.setItem(HIST_KEY, JSON.stringify(h.slice(Math.floor(h.length / 2))));
+        systemLine("Historique tronqué — stockage du navigateur plein (limite physique).");
+      } catch (e2) { /* ignore */ }
+    }
+  }
+  function uid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "id-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e9).toString(36);
+  }
+  function esc(s) { return escapeHtml(s); }
+
+  /* ---------------- porte créateur (niveau structure) --------------- */
+  function pinApi() { return (window.FamePin || null); }
+  function readRoleCache() {
+    var c = loadJSON(ROLE_KEY, null);
+    if (c && c.expires > Date.now() && typeof c.role === "string") return c.role;
+    return null;
+  }
+  function writeRoleCache(role) { saveJSON(ROLE_KEY, { role: role, expires: Date.now() + ROLE_CACHE_MS }); }
+  function checkGate() {
+    var pin = pinApi();
+    if (!pin) { state.gateState = "need-pin-system"; state.creatorVerified = false; updateCreatorBar(); return Promise.resolve(state.gateState); }
+    if (!pin.isLoggedIn()) { state.gateState = "need-login"; state.creatorVerified = false; updateCreatorBar(); return Promise.resolve(state.gateState); }
+    if (!pin.isElevated()) { state.gateState = "need-pins"; state.creatorVerified = false; state.creatorEmail = pin.getEmail() || ""; updateCreatorBar(); return Promise.resolve(state.gateState); }
+    var cached = readRoleCache();
+    if (cached) {
+      state.gateState = cached === "owner" ? "open" : "not-creator";
+      state.creatorVerified = cached === "owner";
+      state.creatorEmail = pin.getEmail() || "";
+      updateCreatorBar();
+      return Promise.resolve(state.gateState);
+    }
+    var email = pin.getEmail() || "";
+    var headers = pin.authHeaders ? pin.authHeaders() : {};
+    return fetch(SERVER + PIN_STATUS_URL + "?email=" + encodeURIComponent(email), { headers: headers })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.data || typeof res.data.role !== "string") {
+          state.gateState = "role-unavailable"; state.creatorVerified = false;
+        } else {
+          writeRoleCache(res.data.role);
+          state.gateState = res.data.role === "owner" ? "open" : "not-creator";
+          state.creatorVerified = res.data.role === "owner";
+          state.creatorEmail = email;
+        }
+        updateCreatorBar();
+        return state.gateState;
+      })
+      .catch(function () {
+        state.gateState = "role-unavailable"; state.creatorVerified = false;
+        updateCreatorBar();
+        return state.gateState;
+      });
+  }
+  function updateCreatorBar() {
+    // Auto-connexion : si le mode créateur est actif dès la première
+    // vérification après l'ouverture, c'est que les jetons de session
+    // déjà présents ont été réutilisés — sans redemander les identifiants.
+    if (state.creatorVerified && !state.gateCheckedOnce) state.autoConnected = true;
+    state.gateCheckedOnce = true;
+    if (!els.creatorBar) return;
+    if (state.creatorVerified) {
+      els.creatorBar.innerHTML = "<span class=\"badge live\">Mode créateur — accès structure</span><span class=\"hint\">" + (state.autoConnected ? "Auto-connecté comme créateur" : "Connecté") + " : " + esc(state.creatorEmail || "Steve") + " — seul Steve peut faire travailler OMEGA sur la structure. Jetons en sessionStorage seulement, jamais de secret en clair. Révocation : « Se déconnecter » (jetons effacés + session supprimée côté serveur).</span>";
+      if (els.loginBtn) els.loginBtn.textContent = "Se déconnecter";
+    } else {
+      var why = state.gateState === "need-login" ? "Non connecté — requêtes normales pour tout le monde ; le travail sur la structure est réservé à Steve."
+        : state.gateState === "need-pins" ? "Connecté — vérifie tes deux PIN pour débloquer l'accès structure (Steve seul)."
+        : state.gateState === "not-creator" ? "Compte connecté non créateur — requêtes normales seulement ; la structure est réservée à Steve."
+        : state.gateState === "role-unavailable" ? "Vérification du rôle impossible pour l'instant — requêtes normales seulement."
+        : "Requêtes normales pour tout le monde ; le travail sur la structure est réservé à Steve.";
+      els.creatorBar.innerHTML = "<span class=\"badge local\">Mode visiteur — requêtes normales</span><span class=\"hint\">" + esc(why) + "</span>";
+      if (els.loginBtn) els.loginBtn.textContent = "Se connecter comme créateur";
+    }
+    if (els.status) els.status.textContent = state.secours ? "Mode secours — bug système détecté." : "OMEGA prêt — écris ta demande, il route tout seul.";
+  }
+
+  /* ------------------- affichage ------------------------------------ */
+  function bubble(who, html, extraClass) {
+    var d = document.createElement("div");
+    d.className = "bubble " + (who === "user" ? "user" : "omega") + (extraClass ? " " + extraClass : "");
+    d.innerHTML = "<span class=\"who\">" + (who === "user" ? "Toi" : "OMEGA") + "</span><div class=\"body\">" + html + "</div>";
+    els.log.appendChild(d);
+    els.log.scrollTop = els.log.scrollHeight;
+    return d;
+  }
+  function systemLine(text) {
+    var d = document.createElement("p");
+    d.className = "hint omega-simple-sys";
+    d.textContent = text;
+    els.log.appendChild(d);
+    els.log.scrollTop = els.log.scrollHeight;
+  }
+  function setMsg(text, kind) {
+    if (!els.msg) return;
+    els.msg.textContent = text || "";
+    els.msg.className = "msg" + (kind ? " " + kind : "") + (text ? " show" : "");
+  }
+  function renderHistory() {
+    var h = loadHist();
+    h.forEach(function (m) { bubble(m.role === "user" ? "user" : "omega", esc(m.content)); });
+  }
+  function pushHist(role, content) {
+    // Règle absolue : jamais de valeur secrète apparente dans l'historique.
+    if (role === "user" && looksLikeSecretValue(content)) return;
+    var h = loadHist();
+    h.push({ role: role, content: content });
+    saveHist(h);
+  }
+
+  /* ------------------- appels serveur (routes live V1) -------------- */
+  function authHeaders() {
+    var pin = pinApi();
+    if (pin && pin.authHeaders) {
+      try { return pin.authHeaders() || {}; } catch (e) { return {}; }
+    }
+    return {};
+  }
+  function postJSON(path, body) {
+    // Correctif mise en ligne : les en-têtes de session (X-Login-Session,
+    // X-Pin-Session) sont joints à chaque appel — sans eux, chaque
+    // téléversement créateur échouait en 401.
+    var headers = { "content-type": "application/json" };
+    var ah = authHeaders();
+    for (var k in ah) headers[k] = ah[k];
+    var raw = (window.Fame && Fame.fetchRaw) ? Fame.fetchRaw(path, { method: "POST", body: JSON.stringify(body), headers: headers })
+      : fetch(SERVER + path, { method: "POST", body: JSON.stringify(body), headers: headers }).then(function (r) { return { response: r, server: null }; });
+    return Promise.resolve(raw).then(function (res) {
+      return res.response.json().then(function (d) { return { ok: res.response.ok, status: res.response.status, data: d }; })
+        .catch(function () { return { ok: res.response.ok, status: res.response.status, data: null }; });
+    });
+  }
+  function getJSON(path, withAuth) {
+    var headers = {};
+    if (withAuth) {
+      var ah = authHeaders();
+      for (var k in ah) headers[k] = ah[k];
+    }
+    if (window.Fame && Fame.fetchJSON) return Fame.fetchJSON(path).then(function (d) { return { ok: true, status: 200, data: d }; });
+    return fetch(SERVER + path, { headers: headers }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); });
+  }
+  function askServer(messages) {
+    return postJSON(ASK_URL, { messages: messages }).then(function (res) {
+      if (res.ok && res.data) {
+        var ans = res.data.answer || res.data.response || res.data.text || "";
+        if (typeof ans === "string" && ans.trim()) return { ok: true, answer: ans };
+      }
+      if (res.status === 429) return { ok: false, quota: true, status: 429, error: "Quota quotidien épuisé — les questions reprendront demain." };
+      if (res.status === 400) return postJSON(ASK_URL, { prompt: messages[messages.length - 1].content }).then(function (r2) {
+        if (r2.ok && r2.data && typeof (r2.data.answer || r2.data.response || r2.data.text) === "string") return { ok: true, answer: r2.data.answer || r2.data.response || r2.data.text };
+        return { ok: false, status: r2.status, error: "OMEGA n'a pas pu répondre." };
+      });
+      return { ok: false, status: res.status, error: (res.data && (res.data.message || res.data.error)) || "OMEGA n'a pas pu répondre." };
+    }).catch(function () { return { ok: false, status: 0, error: "Serveur Cloudflare injoignable." }; });
+  }
+
+  /* ------------------- routage automatique -------------------------- */
+  function backgroundFacts(route, text) {
+    if (route === "markets") {
+      var getQ = (window.Fame && Fame.getQuotes) ? Fame.getQuotes() : getJSON("/api/quotes");
+      return Promise.resolve(getQ).then(function (r) {
+        var d = r && (r.data || r);
+        var lines = [];
+        if (d && Array.isArray(d.quotes)) {
+          d.quotes.slice(0, 6).forEach(function (q) { lines.push((q.symbol || q.name || "?") + " : " + (q.price != null ? q.price : "?")); });
+        }
+        return { note: "DELTA — cours réels", facts: lines.length ? "Cours vérifiés à l'instant : " + lines.join(" ; ") + "." : "" };
+      }).catch(function () { return { note: "DELTA — cours indisponibles", facts: "" }; });
+    }
+    if (route === "state" || route === "bug") {
+      var health = (window.Fame && Fame.fetchTimedFailover) ? Fame.fetchTimedFailover(HEALTH_URL, 8000) : getJSON(HEALTH_URL);
+      return Promise.all([
+        Promise.resolve(health).catch(function () { return { ok: false }; }),
+        getJSON(CAPS_URL).catch(function () { return { ok: false }; }),
+        getJSON(APPS_URL).catch(function () { return { ok: false }; })
+      ]).then(function (rs) {
+        var h = rs[0] && (rs[0].data || rs[0]);
+        var facts = "État vérifié à l'instant : serveur " + ((h && (h.version || h.status)) ? ("en ligne (v" + (h.version || h.status) + ")") : "injoignable") + ".";
+        if (state.knowledge && rs[2] && rs[2].data && Array.isArray(rs[2].data.apps)) {
+          var v = verifyAgainstKnowledge(rs[2].data.apps, state.knowledge);
+          facts += " Référentiel : " + v.ok + "/" + v.checked + " applis conformes en direct" + (v.mismatches.length ? " — écarts : " + v.mismatches.join(" ; ") : " — aucun écart.");
+        }
+        return { note: "EPSILON — diagnostic réel", facts: facts };
+      });
+    }
+    return Promise.resolve({ note: "", facts: "" });
+  }
+  /* Commande du créateur (règle absolue de Steve, 21:28 EST : OMEGA obéit
+     à Steve au doigt et à l'œil — AUCUNE restriction pour Steve seul ;
+     auto-gestion 21:37 EST : OMEGA modifie lui-même son code en staging,
+     les 6 IA testent, puis OMEGA met à jour lui-même).
+     Une commande du créateur est enregistrée telle quelle : pas de carte
+     d'approbation de sa propre commande. Exécution avec les outils
+     d'écriture (phase 2) ; rien n'est appliqué par cette boîte. */
+  function commandCard(text) {
+    var card = document.createElement("div");
+    card.className = "panel omega-simple-approval";
+    card.innerHTML = "<h3>Commande du créateur — enregistrée</h3>"
+      + "<p>" + esc(text) + "</p>"
+      + "<p class=\"hint\">Steve commande, OMEGA obéit : aucune approbation supplémentaire requise. OMEGA la réalisera lui-même en staging, puis les 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) la testeront ; si les tests passent, OMEGA mettra à jour l'écosystème lui-même. Aucune poussée en ligne sans ton feu vert explicite pour cette poussée. Rien n'est appliqué par cette boîte.</p>";
+    var a = loadJSON(APPR_KEY, []);
+    a.push({ at: new Date().toISOString(), text: text, decision: "commande-createur", by: "steve", kind: "self-modify", stage: "commande", validators: ["ALPHA", "BETA", "GAMMA", "DELTA", "EPSILON", "Kit"] });
+    saveJSON(APPR_KEY, a);
+    els.log.appendChild(card);
+    els.log.scrollTop = els.log.scrollHeight;
+  }
+  function sendToOmega(text) {
+    // Règle absolue : un message contenant une valeur secrète apparente
+    // n'est ni affiché ni enregistré — jamais de secret dans le chat.
+    if (looksLikeSecretValue(text)) {
+      bubble("omega", "Ton message semble contenir une valeur secrète (mot de passe, PIN, code) — je ne l'affiche pas et je ne l'enregistre pas. Ne partage jamais de mot de passe ou de PIN dans le chat ; la connexion passe par la boîte sécurisée « Se connecter comme créateur ».");
+      pushHist("user", "Message contenant une valeur secrète apparente — non affiché, non enregistré.");
+      return;
+    }
+    if (isSecretRequest(text)) {
+      bubble("user", esc(text));
+      bubble("omega", state.creatorVerified
+        ? "Je ne donne, ne demande et n'affiche jamais de mot de passe, de PIN ou de secret dans le chat — même pour toi, Steve. Utilise la boîte de connexion sécurisée : c'est le seul endroit où les identifiants se saisissent."
+        : "Je ne donne, ne demande et n'affiche jamais de mot de passe, de PIN ou de secret dans le chat. Si tu es Steve, utilise « Se connecter comme créateur » (boîte sécurisée) ; sinon, aucun mot de passe ne peut être obtenu par le chat.");
+      pushHist("user", text);
+      pushHist("omega", "Refus : aucun secret via le chat.");
+      return;
+    }
+    var cls = classifySimpleTask(text);
+    var structure = isStructureRequest(text);
+    var access = decideAccess({ structureRequest: structure, creatorVerified: state.creatorVerified });
+    if (access === "structure-refused") {
+      bubble("omega", "Je ne peux pas faire ça : le travail sur la structure (applis, portails, serveur, architecture) est réservé à Steve, le créateur. Je peux par contre t'aider normalement — pose-moi ta question, ou demande-moi une recherche, les marchés, une image ou un état des applis.");
+      pushHist("user", text); pushHist("omega", "Refus structure — non-créateur.");
+      return;
+    }
+    if (cls.route === "upload") {
+      openFilesPanel(true);
+      bubble("omega", "Voici tous les fichiers téléversés via cette boîte. Tu peux les chercher, relancer un envoi ou retirer une entrée de la liste.");
+      return;
+    }
+    if (cls.route === "browser") {
+      bubble("user", esc(text)); pushHist("user", text);
+      var bCount = recordBrowserTask(text);
+      bubble("omega", "Demande navigateur Bunkers OS n° " + bCount + " enregistrée — Bunkers OS est le navigateur d'OMEGA, en illimité (aucun plafond de sessions en parallèle). Le pont navigateur arrive en phase 2 : pour l'instant aucune session Bunkers OS n'est branchée à cette boîte, donc je ne peux pas encore naviguer. Ta demande est en file d'attente visible (compteur de charge, ligne Sessions Bunkers OS) et sera exécutée quand le pont sera branché. Aucune exécution simulée.");
+      pushHist("omega", "Demande navigateur enregistrée (phase 2, non branchée).");
+      return;
+    }
+    if (cls.route === "modify" && access === "structure-ok") {
+      bubble("user", esc(text)); pushHist("user", text);
+      commandCard(text);
+      return;
+    }
+    if (cls.route === "voice") {
+      bubble("user", esc(text)); pushHist("user", text);
+      if (!state.creatorVerified) {
+        bubble("omega", "La voix serveur MP3 coûte 0,02 $ / 1 000 caractères : seul le créateur peut la confirmer. Par contre, je peux lire mes réponses à voix haute dans ton navigateur, gratuitement — dis-moi « lis ta dernière réponse ».");
+        pushHist("omega", "Voix MP3 : confirmation créateur requise.");
+        return;
+      }
+      bubble("omega", "La voix serveur MP3 coûte 0,02 $ / 1 000 caractères. Je la génère pour ta dernière réponse ?");
+      return;
+    }
+    state.sending = true;
+    if (els.send) els.send.disabled = true;
+    // Auto-gestion de la charge : saturé = file d'attente (rien n'est
+    // perdu, rien n'est refusé en silence) ; tendu = on envoie quand même,
+    // le serveur garde le dernier mot (429 honnête).
+    if (shouldQueueHeavy(state.load.level) === "queue") {
+      bubble("user", esc(text)); pushHist("user", text);
+      queueMessage(text, state.creatorVerified);
+      bubble("omega", "Charge élevée (niveau saturé) — ta demande est mise en file d'attente et sera envoyée automatiquement quand la charge redescend. Rien n'est perdu, rien n'est refusé en silence.");
+      pushHist("omega", "Demande mise en file d'attente (charge saturée).");
+      state.sending = false;
+      if (els.send) els.send.disabled = false;
+      return;
+    }
+    bubble("user", esc(text)); pushHist("user", text);
+    var thinking = bubble("omega", "<i>OMEGA réfléchit…</i>");
+    backgroundFacts(cls.route, text).then(function (bg) {
+      var hist = loadHist().slice(-8).map(function (m) { return { role: m.role, content: m.content }; });
+      var userContent = text + (bg.facts ? "\n[Faits vérifiés à l'instant : " + bg.facts + "]" : "");
+      var sysContent = SHORT_SYS + (state.knowledgeFacts ? "\n[Faits vérifiés — référentiel OMEGA :\n" + state.knowledgeFacts + "]" : "");
+      var messages = [{ role: "system", content: sysContent }].concat(hist, [{ role: "user", content: userContent }]);
+      return askServer(messages).then(function (res) {
+        thinking.remove();
+        if (!res.ok) {
+          if (res.quota || res.status === 429) {
+            bubble("omega", "Quota quotidien épuisé — les questions reprendront demain. Le serveur lui-même fonctionne, ce n'est pas un bug.");
+            pushHist("omega", "Quota épuisé.");
+          } else if (isBugSignal(res)) {
+            enterSecours("ask", "HTTP " + res.status);
+            queueMessage(text);
+            bubble("omega", "Bug système détecté — mode secours activé. Ton message est en file d'attente, OMEGA réessaie automatiquement.");
+          } else {
+            bubble("omega", esc(res.error || "OMEGA n'a pas pu répondre."));
+            pushHist("omega", res.error || "Erreur.");
+          }
+          return;
+        }
+        var b = bubble("omega", esc(res.answer));
+        if (bg.note) {
+          var n = document.createElement("p");
+          n.className = "hint omega-simple-deleg";
+          n.textContent = "Vérifié en arrière-plan : " + bg.note + ".";
+          b.appendChild(n);
+        }
+        pushHist("omega", res.answer);
+      });
+    }).catch(function () {
+      thinking.remove();
+      enterSecours("ask", "réseau");
+      queueMessage(text);
+      bubble("omega", "Bug système détecté — mode secours activé. Ton message est en file d'attente, OMEGA réessaie automatiquement.");
+    }).finally(function () {
+      state.sending = false;
+      if (els.send) els.send.disabled = false;
+    });
+  }
+
+  /* ------------------- file d'attente (mode secours + charge) -------- */
+  function queueMessage(text, creator) {
+    // Aucune limite artificielle de file : tout est gardé (en mémoire de
+    // l'onglet). La file est vidée par retryQueue, créateur d'abord.
+    state.queue.push({ text: text, attempts: 0, creator: !!creator });
+  }
+  function retryQueue() {
+    if (!state.queue.length || state.sending) return;
+    var idx = pickNextQueueItem(state.queue);
+    if (idx < 0) return;
+    var item = state.queue[idx];
+    item.attempts++;
+    state.queue.splice(idx, 1);
+    systemLine("Nouvel essai automatique (" + item.attempts + "/3)…");
+    sendToOmega(item.text);
+  }
+
+  /* ------------------- chien de garde bugs -------------------------- */
+  function logBug(source, detail) {
+    var bugs = loadJSON(BUGS_KEY, []);
+    bugs.push({ at: new Date().toISOString(), source: source, detail: detail, secours: true });
+    saveJSON(BUGS_KEY, bugs);
+    renderBugLog();
+  }
+  function renderBugLog() {
+    if (!els.bugLog) return;
+    var bugs = loadJSON(BUGS_KEY, []);
+    if (!bugs.length) { els.bugLog.innerHTML = "<p class=\"hint\">Aucun bug système signalé pour l'instant.</p>"; return; }
+    els.bugLog.innerHTML = bugs.slice().reverse().map(function (b) {
+      return "<p><b>" + esc(b.at) + "</b> — " + esc(b.source) + " : " + esc(b.detail) + "</p>";
+    }).join("");
+  }
+  function enterSecours(source, detail) {
+    var first = !state.secours;
+    state.secours = true; state.failStreak++;
+    if (els.bug) { els.bug.hidden = false; els.bug.textContent = "Bug système détecté — mode secours activé. OMEGA réessaie automatiquement (serveur principal puis secours)."; }
+    if (first) { logBug(source, detail); systemLine("Bug système détecté — mode secours activé."); }
+    updateCreatorBar();
+  }
+  function exitSecours() {
+    if (!state.secours) return;
+    state.secours = false; state.failStreak = 0; state.okStreak = 0;
+    if (els.bug) els.bug.hidden = true;
+    systemLine("Serveur revenu — mode normal repris. Le bug reste signalé dans le journal ci-dessous.");
+    updateCreatorBar();
+    retryQueue();
+  }
+  function probe() {
+    var healthP = (window.Fame && Fame.fetchTimedFailover)
+      ? Fame.fetchTimedFailover(HEALTH_URL, 8000).then(function (r) { return { ok: !!r.ok, status: r.status || 0 }; }).catch(function () { return { ok: false, status: 0 }; })
+      : getJSON(HEALTH_URL).then(function (r) { return { ok: !!r.ok, status: r.status || 0 }; }).catch(function () { return { ok: false, status: 0 }; });
+    var capsP = getJSON(CAPS_URL).then(function (r) { return { ok: !!r.ok, status: r.status || 0 }; }).catch(function () { return { ok: false, status: 0 }; });
+    return Promise.all([healthP, capsP]).then(function (rs) {
+      var healthDown = !rs[0].ok;
+      var capsFail = !rs[1].ok;
+      var bug = healthDown || (capsFail && state.failStreak >= 1);
+      if (bug) {
+        state.okStreak = 0;
+        if (healthDown) enterSecours("watchdog", "santé injoignable (principal + secours)" + (rs[0].status ? " HTTP " + rs[0].status : ""));
+        else { state.failStreak++; if (state.failStreak >= 2) enterSecours("watchdog", "capacités injoignables 2 fois de suite"); }
+      } else {
+        state.failStreak = 0; state.okStreak++;
+        if (state.secours && state.okStreak >= 2) exitSecours();
+      }
+      return !bug;
+    }).catch(function () { enterSecours("watchdog", "sonde impossible"); return false; });
+  }
+  function startWatchdog() {
+    probe();
+    setInterval(function () {
+      if (document.hidden) return;
+      probe().then(function (ok) { if (!ok && state.secours) retryQueue(); });
+    }, 60000);
+    setInterval(function () { if (state.secours && !document.hidden) probe(); }, 30000);
+  }
+
+  /* ------------- compteur de charge, fraîcheur, connaissance --------- */
+  function fmtTime(d) {
+    try { return new Date(d).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+    catch (e) { return String(d || ""); }
+  }
+  function renderLoad() {
+    if (!els.loadBar) return;
+    var l = state.load;
+    var label = l.level === "sature" ? "Saturée" : l.level === "tendu" ? "Tendue" : "Normale";
+    var sum = "Charge OMEGA : " + label;
+    if (l.tasks) sum += " — tâches en cours " + (l.tasks.running || 0) + ", en file " + (l.tasks.queued || 0);
+    if (l.eval) sum += " — évaluations IA " + l.eval.today + "/" + l.eval.cap + " aujourd'hui";
+    sum += " — sessions Bunkers OS : " + loadBrowserTasks().length + " demandée(s), 0 ouverte(s) (phase 2, non branché — illimité, sans plafond)";
+    if (l.updatedAt) sum += " — vérifié à " + fmtTime(l.updatedAt);
+    els.loadBar.textContent = sum;
+    els.loadBar.className = "omega-simple-load" + (l.level === "sature" ? " sature" : l.level === "tendu" ? " tendu" : "");
+    if (els.loadDetail) {
+      if (state.creatorVerified && l.detail) {
+        els.loadDetail.hidden = false;
+        var det = l.detail;
+        var html = "<b>Détail créateur</b>";
+        if (det.evolution) html += " — évaluations " + (det.evolution.eval_calls_today != null ? det.evolution.eval_calls_today : "?") + ", propositions en file " + (det.evolution.proposals_queued != null ? det.evolution.proposals_queued : "?") + ", changements aujourd'hui " + (det.evolution.changes_applied_today != null ? det.evolution.changes_applied_today : "?");
+        if (det.tasks_recent && det.tasks_recent.length) html += " — dernières tâches : " + det.tasks_recent.map(function (t) { return esc(t.id || "?") + " (" + esc(t.status || "?") + ")"; }).join(", ");
+        els.loadDetail.innerHTML = html;
+      } else { els.loadDetail.hidden = true; els.loadDetail.innerHTML = ""; }
+    }
+  }
+  function fetchLoad() {
+    return getJSON(LOAD_URL, state.creatorVerified).then(function (r) {
+      if (!r.ok || !r.data) return;
+      state.load.level = r.data.level || "ok";
+      state.load.tasks = r.data.tasks || null;
+      state.load.eval = r.data.eval || null;
+      state.load.browsersOpen = (r.data.browsers && r.data.browsers.open) || 0;
+      state.load.detail = r.data.detail || null;
+      state.load.updatedAt = r.data.updated_at || new Date().toISOString();
+      state.fresh.loadAt = state.load.updatedAt;
+      renderLoad();
+      renderFresh();
+    }).catch(function () { /* la sonde watchdog signale déjà les pannes */ });
+  }
+  function renderFresh() {
+    if (!els.fresh) return;
+    var parts = [];
+    if (state.fresh.appsAt) parts.push("applis : " + (state.fresh.appsOk != null ? state.fresh.appsOk + "/6 en ligne" : "vérification échouée") + " à " + fmtTime(state.fresh.appsAt));
+    else parts.push("applis : vérification en cours…");
+    if (state.fresh.loadAt) parts.push("charge : vérifiée à " + fmtTime(state.fresh.loadAt));
+    else parts.push("charge : vérification en cours…");
+    if (state.creatorVerified) parts.push(state.fresh.uploadsAt ? ("fichiers serveur : " + state.fresh.uploadsCount + " à " + fmtTime(state.fresh.uploadsAt)) : "fichiers serveur : non vérifiés");
+    if (state.knowledge) parts.push("référentiel : " + (state.knowledge.generated_at || "?"));
+    els.fresh.textContent = "Données à jour — " + parts.join(" · ") + ". Si une donnée ne peut pas être vérifiée, elle est marquée comme telle au lieu d'afficher une vieille valeur.";
+  }
+  function renderKnowledge() {
+    if (!els.knowledge) return;
+    if (!state.knowledge) { els.knowledge.textContent = "Référentiel : chargement…"; return; }
+    var v = state.fresh.verify || { checked: 0, ok: 0, mismatches: [] };
+    els.knowledge.textContent = "Référentiel écosystème du " + (state.knowledge.generated_at || "?") + " — " + v.ok + "/" + v.checked + " applis conformes en direct" + (v.mismatches.length ? " — écarts : " + v.mismatches.join(" ; ") : " — aucun écart détecté") + ".";
+  }
+  function loadKnowledge() {
+    return fetch(KNOWLEDGE_URL).then(function (r) { return r.json(); }).then(function (k) {
+      state.knowledge = k;
+      state.knowledgeFacts = knowledgeFactsText(k);
+      renderKnowledge();
+      renderFresh();
+    }).catch(function () {
+      state.knowledge = null;
+      if (els.knowledge) els.knowledge.textContent = "Référentiel : indisponible — les réponses ne s'appuient pas sur des faits vérifiés, OMEGA le dira.";
+    });
+  }
+  function fetchFreshness() {
+    var appsP = getJSON(APPS_URL).then(function (r) { return r; }).catch(function () { return { ok: false }; });
+    var loadP = fetchLoad();
+    var upP = state.creatorVerified
+      ? getJSON(UPLOAD_LIST_URL, true).then(function (r) { return r; }).catch(function () { return { ok: false }; })
+      : Promise.resolve(null);
+    return Promise.all([appsP, loadP, upP]).then(function (rs) {
+      var appsR = rs[0];
+      if (appsR && appsR.ok && appsR.data && Array.isArray(appsR.data.apps)) {
+        state.fresh.apps = appsR.data.apps;
+        state.fresh.appsAt = appsR.data.checked_at || new Date().toISOString();
+        state.fresh.appsOk = appsR.data.online_count != null ? appsR.data.online_count : appsR.data.apps.filter(function (a) { return a.online; }).length;
+        if (state.knowledge) state.fresh.verify = verifyAgainstKnowledge(appsR.data.apps, state.knowledge);
+      } else if (appsR) {
+        state.fresh.appsAt = new Date().toISOString();
+        state.fresh.appsOk = null;
+      }
+      var upR = rs[2];
+      if (upR && upR.ok && upR.data && Array.isArray(upR.data.entries)) {
+        state.fresh.uploadsAt = new Date().toISOString();
+        state.fresh.uploadsCount = upR.data.entries.length;
+      } else if (upR) {
+        state.fresh.uploadsAt = null;
+        state.fresh.uploadsCount = null;
+      }
+      renderFresh();
+      renderKnowledge();
+    });
+  }
+  function startLoadAndFreshness() {
+    loadKnowledge();
+    fetchFreshness();
+    setInterval(function () { if (!document.hidden) fetchFreshness(); }, 60000);
+  }
+  /* Demandes navigateur Bunkers OS (multi-navigateur illimité, phase 2) :
+     enregistrées dans une file visible, sans plafond artificiel, sans
+     exécution simulée. Bunkers OS est le navigateur d'OMEGA (Steve,
+     21:35 EST) : autant de sessions en parallèle qu'il faut, le compteur
+     de charge et l'auto-gestion protègent l'écosystème. */
+  function loadBrowserTasks() { var b = loadJSON(BROWSERS_KEY, []); return Array.isArray(b) ? b : []; }
+  function recordBrowserTask(text) {
+    var list = loadBrowserTasks();
+    list.push({ id: uid(), at: new Date().toISOString(), text: text, status: "queued", browser: "bunkers-os", by: state.creatorVerified ? "createur" : "visiteur" });
+    saveJSON(BROWSERS_KEY, list);
+    renderLoad();
+    return list.length;
+  }
+
+  /* ------------------- téléversements (sans limite côté boîte) ------- */
+  function loadUploads() { var u = loadJSON(UPLOADS_KEY, []); return Array.isArray(u) ? u : []; }
+  function saveUploads(u) { saveJSON(UPLOADS_KEY, u); }
+  function fileToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result).split(",")[1] || ""); };
+      r.onerror = function () { reject(new Error("lecture impossible")); };
+      r.readAsDataURL(blob);
+    });
+  }
+  function queueFiles(list, viaDir) {
+    var uploads = loadUploads();
+    var added = 0;
+    Array.prototype.forEach.call(list, function (f) {
+      var plan = chunkPlan(f.size);
+      var entry = {
+        id: uid(), name: f.name, relPath: (viaDir && f.webkitRelativePath) ? f.webkitRelativePath : f.name,
+        size: f.size, type: f.type || "application/octet-stream",
+        addedAt: new Date().toISOString(), status: "queued",
+        chunksDone: 0, chunksTotal: plan.chunks, url: null, error: null
+      };
+      fileHandles[entry.id] = f;
+      uploads.push(entry);
+      added++;
+    });
+    saveUploads(uploads);
+    renderFilesPanel();
+    systemLine(added + " fichier(s) ajouté(s) à la file — aucune limite de taille côté boîte, découpage en morceaux de 5 Mo avec reprise.");
+    processUploads();
+  }
+  function uploadEntry(entry) {
+    var file = fileHandles[entry.id];
+    if (!file) { entry.status = "interrupted"; entry.error = "Fichier non relu — rouvre le fichier pour reprendre l'envoi."; return Promise.resolve(entry); }
+    if (!state.creatorVerified) {
+      entry.status = "waiting-creator";
+      entry.error = "Dépôt dans l'écosystème réservé au créateur (structure). Fichier conservé dans ta liste.";
+      return Promise.resolve(entry);
+    }
+    entry.status = "uploading";
+    var total = entry.chunksTotal || chunkPlan(file.size).chunks;
+    var chain = Promise.resolve(true);
+    for (var i = entry.chunksDone; i < total; i++) {
+      (function (index) {
+        chain = chain.then(function (ok) {
+          if (ok !== true) return ok;
+          // Auto-gestion de la charge : saturé = pause (reprise auto plus
+          // tard, fichier conservé), tendu = 500 ms entre les morceaux.
+          if (state.load.level === "sature") {
+            entry.status = "queued";
+            entry.error = "Charge saturée — envoi mis en pause, reprise automatique quand la charge redescend.";
+            return false;
+          }
+          var pace = state.load.level === "tendu"
+            ? new Promise(function (res) { setTimeout(function () { res(true); }, 500); })
+            : Promise.resolve(true);
+          return pace.then(function () {
+            var slice = file.slice(index * CHUNK_SIZE, (index + 1) * CHUNK_SIZE);
+            return fileToBase64(slice);
+          }).then(function (b64) {
+            return postJSON(UPLOAD_CHUNK_URL, { uploadId: entry.id, index: index, total: total, name: entry.name, size: entry.size, type: entry.type, data: b64 })
+              .then(function (res) {
+                if (res.status === 404) { entry.status = "waiting-server"; entry.error = "Envoi serveur non branché (route de dépôt par morceaux absente) — fichier conservé, réessai possible."; state.endpointOk = false; return false; }
+                if (res.status === 401 || res.status === 403) { entry.status = "failed"; entry.error = "Non autorisé par le serveur (HTTP " + res.status + ")."; return false; }
+                if (!res.ok) { entry.status = "failed"; entry.error = "Morceau " + (index + 1) + "/" + total + " refusé (HTTP " + res.status + ")."; return false; }
+                entry.chunksDone = index + 1;
+                saveUploads(loadUploads().map(function (u) { return u.id === entry.id ? entry : u; }));
+                renderFilesPanel();
+                return true;
+              });
+          }).catch(function () { entry.status = "failed"; entry.error = "Morceau " + (index + 1) + " : réseau coupé — reprise possible."; return false; });
+        });
+      })(i);
+    }
+    return chain.then(function (ok) {
+      if (ok !== true) return entry;
+      return postJSON(UPLOAD_COMPLETE_URL, { uploadId: entry.id, name: entry.name, size: entry.size, type: entry.type }).then(function (res) {
+        if (res.ok && res.data && res.data.url) { entry.status = "done"; entry.url = res.data.url; entry.error = null; }
+        else if (res.status === 404) { entry.status = "waiting-server"; entry.error = "Envoi serveur non branché (route de dépôt par morceaux absente) — fichier conservé, réessai possible."; }
+        else { entry.status = "failed"; entry.error = "Assemblage refusé (HTTP " + res.status + ")."; }
+        return entry;
+      }).catch(function () { entry.status = "failed"; entry.error = "Assemblage impossible — réseau coupé."; return entry; });
+    });
+  }
+  function processUploads() {
+    if (state.busyUpload) return;
+    var next = loadUploads().find(function (u) { return u.status === "queued" || u.status === "failed"; });
+    if (!next) return;
+    state.busyUpload = true;
+    uploadEntry(next).then(function (entry) {
+      saveUploads(loadUploads().map(function (u) { return u.id === entry.id ? entry : u; }));
+      renderFilesPanel();
+      state.busyUpload = false;
+      processUploads();
+    });
+  }
+  function renderFilesPanel() {
+    if (!els.filesList) return;
+    var uploads = loadUploads();
+    var q = (els.filesSearch && els.filesSearch.value || "").toLowerCase();
+    var shown = uploads.filter(function (u) { return !q || (u.name + " " + u.relPath).toLowerCase().indexOf(q) >= 0; }).slice().reverse();
+    var totalBytes = uploads.reduce(function (a, u) { return a + (Number(u.size) || 0); }, 0);
+    if (els.filesTotal) els.filesTotal.textContent = uploads.length + " fichier(s) — " + formatBytes(totalBytes) + " au total. Aucune limite de taille côté boîte.";
+    if (!shown.length) { els.filesList.innerHTML = "<p class=\"hint\">Aucun fichier téléversé via cette boîte pour l'instant (cet appareil).</p>"; return; }
+    els.filesList.innerHTML = "";
+    shown.forEach(function (u) {
+      var pct = u.chunksTotal ? Math.round(100 * (u.chunksDone || 0) / u.chunksTotal) : 0;
+      var row = document.createElement("div");
+      row.className = "omega-simple-file";
+      row.innerHTML = "<div class=\"omega-simple-file-head\"><b>" + esc(u.name) + "</b><span>" + formatBytes(u.size) + " · " + esc(u.addedAt.slice(0, 10)) + "</span></div>"
+        + "<div class=\"omega-simple-file-path\">" + esc(u.relPath) + "</div>"
+        + "<div class=\"omega-simple-progress\"><span style=\"width:" + pct + "%\"></span></div>"
+        + "<div class=\"omega-simple-file-status\">" + esc(statusLabel(u)) + (u.error ? " — " + esc(u.error) : "") + (u.url ? " — <a href=\"" + esc(u.url) + "\" target=\"_blank\" rel=\"noopener\">Ouvrir</a>" : "") + "</div>"
+        + "<div class=\"form-row omega-simple-file-actions\">"
+        + "<button type=\"button\" class=\"btn small\" data-act=\"retry\">Réessayer</button>"
+        + "<button type=\"button\" class=\"btn small\" data-act=\"copy\">Copier le nom</button>"
+        + "<button type=\"button\" class=\"btn small\" data-act=\"remove\">Retirer de la liste</button></div>";
+      row.querySelector("[data-act=retry]").addEventListener("click", function () {
+        var us = loadUploads();
+        var e = us.find(function (x) { return x.id === u.id; });
+        if (e) { e.status = "queued"; e.chunksDone = 0; e.error = null; saveUploads(us); renderFilesPanel(); processUploads(); }
+      });
+      row.querySelector("[data-act=copy]").addEventListener("click", function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(u.name).catch(function () {});
+        setMsg("Nom copié : " + u.name, "ok");
+      });
+      row.querySelector("[data-act=remove]").addEventListener("click", function () {
+        saveUploads(loadUploads().filter(function (x) { return x.id !== u.id; }));
+        delete fileHandles[u.id];
+        renderFilesPanel();
+      });
+      els.filesList.appendChild(row);
+    });
+  }
+  function statusLabel(u) {
+    return { queued: "En file d'attente", uploading: "Envoi en cours", done: "Téléversé", failed: "Échoué", "waiting-server": "En attente — envoi serveur non branché", "waiting-creator": "En attente — dépôt réservé au créateur", interrupted: "Interrompu" }[u.status] || u.status;
+  }
+  function openFilesPanel(open) {
+    state.filesOpen = !!open;
+    if (els.filesPanel) els.filesPanel.hidden = !state.filesOpen;
+    if (state.filesOpen) renderFilesPanel();
+    if (els.filesBtn) els.filesBtn.setAttribute("aria-expanded", String(state.filesOpen));
+  }
+
+  /* ------------------- menu minimal ---------------------------------- */
+  var MENU_APPS = [
+    ["Relay", "https://thefamecorporation.github.io/relay"],
+    ["MarketPulse", "https://thefamecorporation.github.io/marketpulse"],
+    ["Business Ultimum", "https://thefamecorporation.github.io/business-ultimum"],
+    ["Bunkers OS Zeta", "https://thefamecorporation.github.io/bunkers-os-zeta"],
+    ["WB1", "https://thefamecorporation.github.io/wb1"]
+  ];
+  var MENU_PORTALS = [
+    ["Fame Software", "https://thefamecorporation.github.io/famesoftware"],
+    ["The Fame Corporation", "https://thefamecorporation.github.io/thefamecorporation"],
+    ["R3R Production", "https://thefamecorporation.github.io/r3rproduction"],
+    ["Steve Fame", "https://thefamecorporation.github.io/stevefame"]
+  ];
+  function menuButton(label, onClick) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.addEventListener("click", function () { closeNavPanel(); onClick(); });
+    return b;
+  }
+  function menuLink(label, href) {
+    var a = document.createElement("a");
+    a.textContent = label;
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.addEventListener("click", function () { closeNavPanel(); });
+    return a;
+  }
+  function menuGroup(label) {
+    var g = document.createElement("div");
+    g.className = "fame-nav-group";
+    g.textContent = label;
+    return g;
+  }
+  function closeNavPanel() {
+    var p = $("fame-nav-panel"), o = $("fame-nav-overlay"), b = $("fame-nav-btn");
+    if (p) p.classList.remove("open");
+    if (o) o.classList.remove("open");
+    if (b) b.setAttribute("aria-expanded", "false");
+  }
+  function buildMinimalMenu() {
+    var list = $("fame-nav-list");
+    if (!list) return;
+    while (list.firstChild) list.removeChild(list.firstChild);
+    list.appendChild(menuButton("Chat OMEGA", function () {
+      var s = $("sec-chat-simple");
+      if (s) s.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (els.input) els.input.focus();
+    }));
+    list.appendChild(menuButton(state.creatorVerified ? "Mon compte — créateur" : "Se connecter comme créateur", function () {
+      var pin = pinApi();
+      if (pin && pin.openLoginBox) pin.openLoginBox();
+      else if (pin && pin.openPinBox) pin.openPinBox();
+    }));
+    list.appendChild(menuButton("Publier", function () {
+      if (els.input) { els.input.value = "Publie : "; els.input.focus(); }
+      var s = $("sec-chat-simple");
+      if (s) s.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+    list.appendChild(menuGroup("Les 6 applis"));
+    MENU_APPS.forEach(function (a) { list.appendChild(menuLink(a[0], a[1])); });
+    list.appendChild(menuGroup("Portails"));
+    MENU_PORTALS.forEach(function (a) { list.appendChild(menuLink(a[0], a[1])); });
+  }
+
+  /* ------------------- init ------------------------------------------ */
+  function init() {
+    els = {
+      section: $("sec-chat-simple"), status: $("omegaSimpleStatus"),
+      creatorBar: $("omegaSimpleCreatorBar"), loginBtn: $("omegaSimpleLoginBtn"),
+      filesBtn: $("omegaSimpleFilesBtn"), log: $("omegaSimpleLog"),
+      filesPanel: $("omegaSimpleFiles"), filesList: $("omegaSimpleFilesList"),
+      filesSearch: $("omegaSimpleFilesSearch"), filesTotal: $("omegaSimpleFilesTotal"),
+      form: $("omegaSimpleForm"), input: $("omegaSimpleInput"),
+      attachBtn: $("omegaSimpleAttachBtn"), dirBtn: $("omegaSimpleDirBtn"),
+      fileInput: $("omegaSimpleFileInput"), dirInput: $("omegaSimpleDirInput"),
+      send: $("omegaSimpleSend"), msg: $("omegaSimpleMsg"),
+      bug: $("omegaSimpleBug"), bugLog: $("omegaSimpleBugLog"),
+      copyBug: $("omegaSimpleCopyBug"), exportBtn: $("omegaSimpleFilesExport"),
+      loadBar: $("omegaSimpleLoad"), loadDetail: $("omegaSimpleLoadDetail"),
+      fresh: $("omegaSimpleFresh"), knowledge: $("omegaSimpleKnowledge")
+    };
+    if (!els.section || !els.log || !els.form) return;
+    if (!fullMode) {
+      document.body.classList.add("omega-simple-only");
+      buildMinimalMenu();
+      setTimeout(buildMinimalMenu, 300);
+      setTimeout(buildMinimalMenu, 1500);
+    }
+    renderHistory();
+    renderBugLog();
+    renderFilesPanel();
+    renderLoad();
+    checkGate();
+    startWatchdog();
+    startLoadAndFreshness();
+    setInterval(checkGate, 30000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) checkGate(); });
+    if (els.loginBtn) els.loginBtn.addEventListener("click", function () {
+      var pin = pinApi();
+      if (!pin) { setMsg("Système de connexion indisponible pour l'instant.", "err"); return; }
+      if (state.creatorVerified && pin.logout) {
+        // Révocation complète : la session est supprimée côté serveur
+        // (POST /api/accounts/logout) ET les jetons locaux sont effacés.
+        var done = function () { pin.logout(); state.creatorVerified = false; state.autoConnected = false; checkGate(); };
+        postJSON(LOGOUT_URL, {}).then(done, done);
+        return;
+      }
+      if (pin.isLoggedIn() && !pin.isElevated() && pin.elevate) {
+        pin.elevate("accès créateur — boîte chat simplifiée").then(function () { checkGate(); });
+      } else if (pin.openLoginBox) pin.openLoginBox();
+      else if (pin.openPinBox) pin.openPinBox();
+      setTimeout(checkGate, 1000);
+    });
+    if (els.filesBtn) els.filesBtn.addEventListener("click", function () { openFilesPanel(!state.filesOpen); });
+    if (els.filesSearch) els.filesSearch.addEventListener("input", renderFilesPanel);
+    if (els.exportBtn) els.exportBtn.addEventListener("click", function () {
+      var blob = new Blob([JSON.stringify(loadUploads(), null, 2)], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "omega-fichiers-televerses.json";
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    });
+    if (els.copyBug) els.copyBug.addEventListener("click", function () {
+      var txt = JSON.stringify(loadJSON(BUGS_KEY, []), null, 2);
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { setMsg("Rapport de bug copié.", "ok"); }).catch(function () { setMsg("Copie impossible — sélectionne le journal ci-dessus.", "err"); });
+    });
+    if (els.attachBtn && els.fileInput) els.attachBtn.addEventListener("click", function () { els.fileInput.click(); });
+    if (els.dirBtn && els.dirInput) els.dirBtn.addEventListener("click", function () { els.dirInput.click(); });
+    if (els.fileInput) els.fileInput.addEventListener("change", function () { if (els.fileInput.files.length) queueFiles(els.fileInput.files, false); els.fileInput.value = ""; });
+    if (els.dirInput) els.dirInput.addEventListener("change", function () { if (els.dirInput.files.length) queueFiles(els.dirInput.files, true); els.dirInput.value = ""; });
+    els.form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var text = (els.input.value || "").trim();
+      if (!text) { setMsg("Écris ta demande, ou joins un fichier.", "err"); return; }
+      if (!state.creatorVerified) checkGate();
+      els.input.value = "";
+      setMsg("", "");
+      sendToOmega(text);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

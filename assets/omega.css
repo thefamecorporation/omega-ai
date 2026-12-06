@@ -472,3 +472,31 @@
       .bugfix { border: 1px solid var(--live); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; background: var(--live-bg); }
 
       
+
+/* ---- OMEGA boîte de chat simplifiée, interface unique (staging v1) ---- */
+/* Mode « boîte seule » : tout est caché sauf la boîte. Le menu minimal
+   (bouton #fame-nav-btn + panneau) et la boîte flottante PIN restent
+   visibles : ils sont hors des <section>. Échappatoire de test : ?full=1. */
+body.omega-simple-only section:not(#sec-chat-simple) { display: none !important; }
+body.omega-simple-only #ticker,
+body.omega-simple-only #sp-mp-top-btn { display: none !important; }
+.omega-simple-creator { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.omega-simple-creator .hint { flex: 1 1 220px; }
+.omega-simple-sys { font-size: .85rem; opacity: .8; margin: 6px 0; }
+.omega-simple-deleg { font-size: .8rem; opacity: .75; margin: 4px 0 0; }
+.omega-simple-approval { border: 1px solid var(--warn, #9a6200); border-radius: 10px; padding: 12px; margin: 10px 0; }
+.omega-simple-approval h3 { margin: 0 0 6px; font-size: 1rem; }
+.omega-simple-file { border-top: 1px solid var(--line, #d3dade); padding: 10px 0; }
+.omega-simple-file-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.omega-simple-file-path { font-size: .82rem; opacity: .75; word-break: break-all; }
+.omega-simple-progress { height: 8px; border-radius: 999px; background: var(--panel-2, #f4f6f7); overflow: hidden; margin: 6px 0; }
+.omega-simple-progress span { display: block; height: 100%; background: var(--live, #0d7a4a); }
+.omega-simple-file-status { font-size: .85rem; }
+.omega-simple-file-actions { margin-top: 6px; }
+#omegaSimpleLog { min-height: 120px; }
+
+.omega-simple-load{margin:8px 0 0;padding:8px 10px;border:1px solid var(--line,#ccc);border-radius:8px;font-size:.9rem}
+.omega-simple-load.tendu{border-color:#d97706}
+.omega-simple-load.sature{border-color:#dc2626;background:rgba(220,38,38,.08)}
+.omega-simple-load-detail{margin:6px 0 0;font-size:.85rem;color:var(--muted,#555)}
+.omega-simple-fresh,.omega-simple-knowledge{margin:6px 0 0;font-size:.85rem}
