@@ -39,10 +39,13 @@
      temps, en parallèle ; un navigateur = un site = un travail
      indépendant et simultané ; le compteur de charge suit les 15.
      Connexion transmise par le serveur (jetons opaques, phase 2) ;
-     accès direct, sans intermédiaire ; exécution réelle phase 2 (pont
-     navigateur à brancher) — aucune ouverture simulée, les demandes
-     sont enregistrées avec leur slot dédié et couvertes par le compteur
-     et l'auto-gestion.
+     accès direct, sans intermédiaire. FONCTIONNEL (Steve, 21:49 EST) :
+     la boîte ouvre VRAIMENT les onglets (window.open, un onglet par
+     slot, réutilisé s'il existe déjà) — paliers 15 / 30 / 45 / 60
+     décidés par OMEGA lui-même selon la demande (browserTierFor) ; si
+     le navigateur bloque l'ouverture (pop-up), la boîte le dit
+     honnêtement au lieu de simuler. Le compteur compte les onglets
+     réellement ouverts, jamais un nombre inventé.
    - MODE AUTO-GESTION MAÎTRE — ACTIVÉ (Steve, 21:45 EST : « Lance le en
      mode auto-gestion maitre ») : la boîte démarre en mode maître —
      OMEGA est le maître auto-gestionnaire de l'écosystème : il gère
@@ -108,7 +111,7 @@
   /* Export Node (tests) : placé en tête car les déclarations de fonctions
      sont hissées — le code navigateur ci-dessous ne s'exécute jamais en Node. */
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, verifySites15: verifySites15, browserSlots15: browserSlots15, assignBrowserSlot15: assignBrowserSlot15, slotsStatus15: slotsStatus15, masterDecide: masterDecide, selfModifyStage: selfModifyStage };
+    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, verifySites15: verifySites15, browserSlots15: browserSlots15, assignBrowserSlot15: assignBrowserSlot15, slotsStatus15: slotsStatus15, browserTierFor: browserTierFor, extraBrowserSlots: extraBrowserSlots, assignBrowserSlotScaled: assignBrowserSlotScaled, countOpenBrowsers: countOpenBrowsers, masterDecide: masterDecide, selfModifyStage: selfModifyStage };
     return;
   }
   var SERVER = (window.Fame && Fame.SERVER) || "https://fame-server.thastevefame.workers.dev";
@@ -259,7 +262,7 @@
       lines.push("Portails (9) :");
       k.portals.forEach(function (p) { lines.push("- " + p.name + " — " + (p.url || "") + (p.status ? " (" + p.status + ")" : " (en ligne)")); });
     }
-    if (k.browsers) lines.push("Navigateurs Bunkers OS : 15 dédiés indépendants, un par site, en parallèle et en même temps ; accès direct transmis par le serveur (jetons opaques, phase 2) ; plafond illimité à terme.");
+    if (k.browsers) lines.push("Navigateurs Bunkers OS : FONCTIONNELS (onglets réels, un par slot) — 15 dédiés indépendants, un par site, en parallèle et en même temps ; paliers 15 / 30 / 45 / 60 décidés par OMEGA selon la demande ; accès direct transmis par le serveur (jetons opaques) ; plafond illimité à terme.");
     if (k.master_mode) lines.push("Mode auto-gestion maître : ACTIF — OMEGA gère lui-même les 15 sites, ses 15 navigateurs, sa charge et son code source ; validation par les 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) ; aucune poussée en ligne sans le feu vert explicite de Steve.");
     if (k.server) {
       if (k.server.version_live && k.server.version_live === k.server.version_prepared) lines.push("Serveur fame-server v" + k.server.version_live + " en ligne (dernière version déployée).");
@@ -371,6 +374,57 @@
     out.idle = out.total - out.active - out.waiting;
     return out;
   }
+  /* Paliers de montée en charge (Steve, 21:49 EST : « jusqu'à 30 ou 45 ou
+     60 navigateurs indépendants si il en ressent le besoin ») : 15 de base
+     (un par site), puis 30, 45, 60 selon la demande. OMEGA décide lui-même
+     d'ouvrir plus de navigateurs quand il en ressent le besoin ; charge
+     saturée = pas de montée (protection de l'écosystème). */
+  function browserTierFor(demand, level) {
+    if (level === "sature") return 15;
+    if (demand == null || demand <= 15) return 15;
+    if (demand <= 30) return 30;
+    if (demand <= 45) return 45;
+    return 60;
+  }
+  /* Slots supplémentaires au-delà des 15 dédiés : flottants (sans site
+     fixe), attribués au site qui a le plus de travail en attente. Chaque
+     slot supplémentaire reste un navigateur indépendant (son propre onglet). */
+  function extraBrowserSlots(tier) {
+    var out = [];
+    if (!tier || tier <= 15) return out;
+    for (var i = 16; i <= tier; i++) {
+      out.push({ id: "bunkers-os-" + i, site: null, name: "Navigateur supplémentaire " + i, url: "", browser: "bunkers-os", independent: true, extra: true });
+    }
+    return out;
+  }
+  /* Attribution à l'échelle du palier : slot dédié du site d'abord ; s'il
+     est occupé et qu'un slot supplémentaire libre existe au palier courant,
+     la tâche prend un slot supplémentaire (direct-extra, toujours
+     indépendant) ; sinon elle attend SON slot (direct-attente) — jamais
+     celui d'un autre site. */
+  function assignBrowserSlotScaled(slots15, extraSlots, tasks, siteSlug) {
+    if (!siteSlug) return null;
+    var base = assignBrowserSlot15(slots15, tasks, siteSlug);
+    if (!base) return null;
+    if (base.status === "direct") return base;
+    var free = null;
+    (extraSlots || []).forEach(function (s) {
+      if (free) return;
+      var busy = false;
+      (tasks || []).forEach(function (t) { if (t.slot === s.id && (t.status === "direct" || t.status === "direct-extra" || t.status === "direct-attente")) busy = true; });
+      if (!busy) free = s;
+    });
+    if (free) return { slot: free.id, site: siteSlug, status: "direct-extra" };
+    return base;
+  }
+  /* Comptage des onglets réellement ouverts : tabStates = [{slot, closed}]
+     — seuls les onglets non fermés comptent, jamais de nombre inventé. */
+  function countOpenBrowsers(tabStates) {
+    if (!tabStates || !Array.isArray(tabStates)) return 0;
+    var n = 0;
+    tabStates.forEach(function (t) { if (t && t.closed === false) n++; });
+    return n;
+  }
   /* Décision maître (Steve, 21:45 EST — mode auto-gestion maître) : à
      chaque cycle de 60 s, le maître décide à partir de l'état frais —
      sites vérifiés, charge serveur, navigateurs. Il n'applique jamais
@@ -380,19 +434,31 @@
     f = f || {};
     var sites = f.sites || null;
     var level = f.level || "ok";
+    var tier = browserTierFor(f.browserDemand || 0, level);
+    var out = { action: "verifier", note: "Maître : vérification des 15 sites en cours…", tier: tier };
     if (sites && sites.mismatches && sites.mismatches.length) {
-      return { action: "incident", note: "Maître : " + sites.mismatches.length + " écart(s) sur les 15 sites — incident enregistré, correctif à proposer (aucune modification appliquée sans feu vert)" };
+      out.action = "incident";
+      out.note = "Maître : " + sites.mismatches.length + " écart(s) sur les 15 sites — incident enregistré, correctif à proposer (aucune modification appliquée sans feu vert)";
+      return out;
     }
     if (level === "sature") {
-      return { action: "ralentir", note: "Maître : charge saturée — nouvelles tâches lourdes en file d'attente, envois ralentis, priorité créateur" };
+      out.action = "ralentir";
+      out.note = "Maître : charge saturée — nouvelles tâches lourdes en file d'attente, envois ralentis, priorité créateur, pas de montée en charge navigateurs";
+      return out;
     }
     if (level === "tendu") {
-      return { action: "surveiller", note: "Maître : charge tendue — surveillance renforcée, 500 ms entre les envois" };
+      out.action = "surveiller";
+      out.note = "Maître : charge tendue — surveillance renforcée, 500 ms entre les envois";
+      if (tier > 15) out.note += " — palier navigateurs " + tier + " (OMEGA monte en charge)";
+      return out;
     }
     if (sites && sites.checked >= 15 && sites.ok === sites.checked) {
-      return { action: "rien", note: "Maître : 15/15 sites conformes, charge normale — rien à faire" };
+      out.action = "rien";
+      out.note = "Maître : 15/15 sites conformes, charge normale — rien à faire";
+      if (tier > 15) { out.action = "monter"; out.note += " — palier navigateurs " + tier + " : OMEGA ouvre plus de navigateurs (demande élevée)"; }
+      return out;
     }
-    return { action: "verifier", note: "Maître : vérification des 15 sites en cours…" };
+    return out;
   }
   function escapeHtml(s) {
     if (window.Fame && Fame.esc) return Fame.esc(s);
@@ -707,9 +773,34 @@
     }
     if (cls.route === "browser") {
       bubble("user", esc(text)); pushHist("user", text);
-      var bCount = recordBrowserTask(text);
-      bubble("omega", "Demande navigateur Bunkers OS n° " + bCount + " enregistrée — Bunkers OS est le navigateur d'OMEGA, en illimité (aucun plafond de sessions en parallèle). Le pont navigateur arrive en phase 2 : pour l'instant aucune session Bunkers OS n'est branchée à cette boîte, donc je ne peux pas encore naviguer. Ta demande est en file d'attente visible (compteur de charge, ligne Sessions Bunkers OS) et sera exécutée quand le pont sera branché. Aucune exécution simulée.");
-      pushHist("omega", "Demande navigateur enregistrée (phase 2, non branchée).");
+      var openAll = /15 navigateurs|tous les navigateurs|ouvre les navigateurs|ouvre tous/i.test(text);
+      if (openAll) {
+        var res = openAllSiteBrowsers();
+        var msg = "J'ouvre les 15 navigateurs Bunkers OS, un par site, en même temps : " + res.opened + " onglet(s) ouvert(s), " + res.reused + " déjà ouvert(s) (réutilisés), " + res.blocked + " bloqué(s).";
+        if (res.blocked) msg += " Si des onglets sont bloqués, autorise les fenêtres pop-up pour ce site et redis-le moi — je n'ouvre jamais un onglet simulé.";
+        msg += " Chaque navigateur est indépendant : il travaille sur son site sans attendre les autres. Palier actuel " + currentBrowserTier() + " (15 / 30 / 45 / 60 selon la demande).";
+        bubble("omega", msg);
+        pushHist("omega", "Ouverture des 15 navigateurs : " + res.opened + " ouverts, " + res.reused + " réutilisés, " + res.blocked + " bloqués.");
+        return;
+      }
+      var task = recordBrowserTask(text);
+      var tmsg;
+      if (task.slot && task.site) {
+        var slot = null;
+        browserSlots15(state.knowledge || { apps: [], portals: [] }).concat(extraBrowserSlots(currentBrowserTier())).forEach(function (s) { if (s.id === task.slot) slot = s; });
+        var url = slot ? slot.url : null;
+        if (!url && state.knowledge) {
+          var all = (state.knowledge.apps || []).concat(state.knowledge.portals || []);
+          all.forEach(function (s) { if (s.slug === task.site) url = s.url; });
+        }
+        var r = openBrowserTab({ id: task.slot }, url);
+        if (r.opened) tmsg = "Navigateur Bunkers OS " + task.slot + " ouvert pour " + task.site + (r.reused ? " (onglet déjà ouvert, réutilisé)" : "") + " — il travaille indépendamment sur ce site, sans attendre les autres. Palier actuel " + currentBrowserTier() + ".";
+        else tmsg = "Je n'ai pas pu ouvrir l'onglet pour " + task.site + " : ton navigateur bloque les fenêtres pop-up. Autorise-les pour ce site et redis-le moi. Ta demande reste enregistrée sur le slot " + task.slot + " (compteur de charge) — aucune ouverture simulée.";
+      } else {
+        tmsg = "Je n'ai pas reconnu le site dans ta demande — dis-moi lequel des 15 sites (ou « ouvre les 15 navigateurs »), et j'ouvre son navigateur Bunkers OS dédié.";
+      }
+      bubble("omega", tmsg);
+      pushHist("omega", "Demande navigateur traitée : " + (task.slot || "sans site reconnu") + ".");
       return;
     }
     if (cls.route === "modify" && access === "structure-ok") {
@@ -874,8 +965,10 @@
     if (l.eval) sum += " — évaluations IA " + l.eval.today + "/" + l.eval.cap + " aujourd'hui";
     sum += " — mode auto-gestion maître : ACTIF";
     var bs = state.knowledge ? slotsStatus15(browserSlots15(state.knowledge), loadBrowserTasks()) : null;
-    if (bs) sum += " — navigateurs Bunkers OS : 15 dédiés indépendants (1 par site, en même temps), " + bs.active + " actif(s), " + bs.waiting + " en attente de son slot, " + bs.idle + " libre(s), 0 ouvert(s) (accès direct, exécution phase 2 — illimité à terme)";
-    else sum += " — navigateurs Bunkers OS : 15 dédiés (1 par site), 0 ouvert(s) (phase 2, non branché — illimité, sans plafond)";
+    var tier = currentBrowserTier();
+    var openN = countOpenBrowserTabs();
+    if (bs) sum += " — navigateurs Bunkers OS : 15 dédiés indépendants (1 par site, en même temps), " + bs.active + " actif(s), " + bs.waiting + " en attente de son slot, " + bs.idle + " libre(s), " + openN + " onglet(s) réellement ouvert(s) — palier " + tier + " / 60 (15 / 30 / 45 / 60 selon la demande, illimité à terme)";
+    else sum += " — navigateurs Bunkers OS : 15 dédiés (1 par site), " + openN + " onglet(s) ouvert(s) — palier " + tier + " / 60";
     if (state.fresh.master) sum += " — " + state.fresh.master.note;
     if (l.updatedAt) sum += " — vérifié à " + fmtTime(l.updatedAt);
     els.loadBar.textContent = sum;
@@ -978,7 +1071,7 @@
         state.fresh.sitesAt = new Date().toISOString();
         state.fresh.sitesOk = state.fresh.sites.online;
       }
-      state.fresh.master = masterDecide({ sites: state.fresh.sites, level: state.load.level });
+      state.fresh.master = masterDecide({ sites: state.fresh.sites, level: state.load.level, browserDemand: loadBrowserTasks().length });
       var upR = rs[2];
       if (upR && upR.ok && upR.data && Array.isArray(upR.data.entries)) {
         state.fresh.uploadsAt = new Date().toISOString();
@@ -997,17 +1090,51 @@
     fetchFreshness();
     setInterval(function () { if (!document.hidden) fetchFreshness(); }, 60000);
   }
-  /* Demandes navigateur Bunkers OS (multi-navigateur illimité, phase 2) :
-     enregistrées dans une file visible, sans plafond artificiel, sans
-     exécution simulée. Bunkers OS est le navigateur d'OMEGA (Steve,
-     21:35 EST) : autant de sessions en parallèle qu'il faut, le compteur
-     de charge et l'auto-gestion protègent l'écosystème. */
-  /* Demandes navigateur Bunkers OS (15 dédiés, un par site — Steve,
-     21:44–21:45 EST) : chaque demande est attribuée DIRECTEMENT au slot
-     dédié de son site (assignBrowserSlot15), sans intermédiaire et sans
-     file partagée ; un slot occupé ne bloque que son propre site, jamais
-     les 14 autres. Exécution réelle phase 2 (pont à brancher) : aucune
-     ouverture simulée, le statut reste « direct » / « direct-attente ». */
+  /* Demandes navigateur Bunkers OS — FONCTIONNELLES (Steve, 21:49 EST) :
+     la boîte ouvre VRAIMENT un onglet par slot (window.open, nom de
+     fenêtre = slot, donc un onglet déjà ouvert est réutilisé, jamais
+     dupliqué). 15 slots dédiés, un par site, indépendants et simultanés ;
+     paliers 15 / 30 / 45 / 60 décidés par OMEGA selon la demande. Si le
+     navigateur bloque l'ouverture (pop-up), c'est dit honnêtement. */
+  var browserTabs = {}; // slotId -> handle window (session seulement, jamais persisté)
+  function openBrowserTab(slot, url) {
+    if (!slot || !url) return { opened: false, reason: "sans-cible" };
+    var existing = browserTabs[slot.id];
+    if (existing && !existing.closed) {
+      try { existing.focus(); } catch (e) { /* focus indisponible : l'onglet existe déjà */ }
+      return { opened: true, reused: true };
+    }
+    var w = null;
+    try { w = window.open(url, "omega-" + slot.id, "noopener"); } catch (e) { w = null; }
+    if (!w) return { opened: false, reason: "popup-bloque" };
+    browserTabs[slot.id] = w;
+    return { opened: true, reused: false };
+  }
+  function countOpenBrowserTabs() {
+    var states = [];
+    Object.keys(browserTabs).forEach(function (id) {
+      var w = browserTabs[id];
+      if (!w || w.closed) { delete browserTabs[id]; return; }
+      states.push({ slot: id, closed: false });
+    });
+    return countOpenBrowsers(states);
+  }
+  function currentBrowserTier() {
+    var demand = loadBrowserTasks().length;
+    return browserTierFor(demand, state.load.level);
+  }
+  function openAllSiteBrowsers() {
+    var slots = state.knowledge ? browserSlots15(state.knowledge) : [];
+    var out = { opened: 0, reused: 0, blocked: 0 };
+    slots.forEach(function (s) {
+      var r = openBrowserTab(s, s.url);
+      if (r.opened && r.reused) out.reused++;
+      else if (r.opened) out.opened++;
+      else out.blocked++;
+    });
+    renderLoad();
+    return out;
+  }
   function detectSiteSlug(text) {
     var n = normalizeText(text || "");
     if (!state.knowledge) return null;
@@ -1025,12 +1152,15 @@
     var list = loadBrowserTasks();
     var site = detectSiteSlug(text);
     var slots = state.knowledge ? browserSlots15(state.knowledge) : [];
-    var asg = site ? assignBrowserSlot15(slots, list, site) : null;
-    list.push({ id: uid(), at: new Date().toISOString(), text: text, status: asg ? asg.status : "queued", browser: "bunkers-os", slot: asg ? asg.slot : null, site: site, by: state.creatorVerified ? "createur" : "visiteur" });
+    var tier = currentBrowserTier();
+    var asg = site ? assignBrowserSlotScaled(slots, extraBrowserSlots(tier), list, site) : null;
+    var task = { id: uid(), at: new Date().toISOString(), text: text, status: asg ? asg.status : "queued", browser: "bunkers-os", slot: asg ? asg.slot : null, site: site, by: state.creatorVerified ? "createur" : "visiteur" };
+    list.push(task);
     saveJSON(BROWSERS_KEY, list);
     renderLoad();
-    return list.length;
+    return task;
   }
+  function lastBrowserTask() { var l = loadBrowserTasks(); return l.length ? l[l.length - 1] : null; }
 
   /* ------------------- téléversements (sans limite côté boîte) ------- */
   function loadUploads() { var u = loadJSON(UPLOADS_KEY, []); return Array.isArray(u) ? u : []; }

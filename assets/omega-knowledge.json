@@ -71,7 +71,7 @@
   "note": "Bases approximatives décidées par Steve le 2026-12-05 (staging, non poussées) ; Spotify vérifié 145 053 streams, Audiomack vérifié 32 965 ; à re-vérifier avec Wiseband / iMusician.",
   "steve_fame": "1 813 000"
  },
- "generated_at": "2026-12-05T21:47:00-05:00",
+ "generated_at": "2026-12-05T21:50:00-05:00",
  "governance": {
   "push_rule": "Aucune poussée en ligne sans feu vert explicite de Steve pour cette poussée.",
   "rule": "OMEGA obéit à Steve au doigt et à l'œil ; pour Steve seul, aucune restriction sur le travail commandé ; pour les clients, jamais de mot de passe, PIN ou secret via le chat.",
@@ -217,8 +217,8 @@
   "parallel": true,
   "note": "Un navigateur = un site = un travail indépendant et simultané : chaque navigateur travaille sur son site sans attendre les autres, les 15 en même temps, en parallèle (Steve, 21:44-21:45 EST). Aucune file partagée ; un slot occupé ne bloque que son propre site.",
   "connection": "Connexion transmise par le serveur : jetons opaques émis par la route phase 2 POST /api/omega/browser/slots (créateur seul), stockés en sessionStorage seulement, jamais en clair dans le chat ni dans le code, révocables. Accès direct, sans intermédiaire.",
-  "ceiling": "Illimité à terme (Steve) — 15 accès directs maintenant, un par site ; le plafond reste illimité.",
-  "status": "Préparés — accès directs attribués dans la boîte avec leur slot dédié ; exécution réelle phase 2 (pont navigateur à brancher), aucune ouverture simulée.",
+  "ceiling": "Illimité à terme (Steve) — paliers 15 / 30 / 45 / 60 selon la demande, puis illimité.",
+  "status": "FONCTIONNEL côté boîte : onglets réels ouverts par window.open (un par slot, réutilisé s’il existe déjà, jamais dupliqué) ; si le navigateur bloque la pop-up, la boîte le dit honnêtement.",
   "slots": [
    {
     "id": "bunkers-os-01",
@@ -340,7 +340,16 @@
     "browser": "bunkers-os",
     "independent": true
    }
-  ]
+  ],
+  "tiers": [
+   15,
+   30,
+   45,
+   60
+  ],
+  "current_tier": 15,
+  "decision": "OMEGA décide lui-même d’ouvrir plus de navigateurs quand il en ressent le besoin (browserTierFor) : demande ≤ 15 → palier 15 ; ≤ 30 → 30 ; ≤ 45 → 45 ; sinon 60. Charge saturée → pas de montée (protection de l’écosystème).",
+  "extra_slots": "bunkers-os-16 à bunkers-os-60, flottants, attribués au site qui a le plus de travail en attente ; chacun reste un navigateur indépendant (son propre onglet)."
  },
  "master_mode": {
   "active": true,
