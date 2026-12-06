@@ -90,6 +90,14 @@
      90 % max) = RALENTISSEMENT OBLIGATOIRE : à 10 %, OMEGA ferme les
      navigateurs supplémentaires et met en file d'attente — jamais
      franchi. Le compteur bloque les ouvertures avant 100 %.
+   - Multi-tâches combiné au maximum (Steve, 21:56 EST) : un message qui
+     mélange plusieurs tâches (navigation + vérification + recherche +
+     fichiers + code) est découpé (splitCombinedTasks) et exécuté EN
+     MÊME TEMPS (combinedPlan) — navigation sur les onglets
+     indépendants, vérification des 15 sites, recherche par ask/ALPHA,
+     fichiers, code — avec l'auto-gestion maître et le compteur de
+     charge ; les tâches lourdes sont mises en file si la charge est
+     saturée (marge 10 %).
    - Connaissance parfaite de l'écosystème (Steve, 21:31 EST) :
      assets/omega-knowledge.json (structure, 6 applis, 15 sites, compteurs,
      Top 25, remaster, Stronger, Booking, prix, liens, versions serveur) —
@@ -124,7 +132,7 @@
   /* Export Node (tests) : placé en tête car les déclarations de fonctions
      sont hissées — le code navigateur ci-dessous ne s'exécute jamais en Node. */
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, verifySites15: verifySites15, browserSlots15: browserSlots15, assignBrowserSlot15: assignBrowserSlot15, slotsStatus15: slotsStatus15, browserTierFor: browserTierFor, canOpenBrowser: canOpenBrowser, extraBrowserSlots: extraBrowserSlots, assignBrowserSlotScaled: assignBrowserSlotScaled, countOpenBrowsers: countOpenBrowsers, trafficLimit: trafficLimit, marginRule: marginRule, slowdownRequired: slowdownRequired, masterDecide: masterDecide, selfModifyStage: selfModifyStage };
+    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, verifySites15: verifySites15, browserSlots15: browserSlots15, assignBrowserSlot15: assignBrowserSlot15, slotsStatus15: slotsStatus15, browserTierFor: browserTierFor, canOpenBrowser: canOpenBrowser, extraBrowserSlots: extraBrowserSlots, assignBrowserSlotScaled: assignBrowserSlotScaled, countOpenBrowsers: countOpenBrowsers, trafficLimit: trafficLimit, marginRule: marginRule, slowdownRequired: slowdownRequired, splitCombinedTasks: splitCombinedTasks, combinedPlan: combinedPlan, masterDecide: masterDecide, selfModifyStage: selfModifyStage };
     return;
   }
   var SERVER = (window.Fame && Fame.SERVER) || "https://fame-server.thastevefame.workers.dev";
@@ -187,6 +195,11 @@
     if (hasAny(n, ["image", "photo", "dessine", "genere une image", "affiche"]))
       return { route: "image", assistants: ["BETA"], needsConfirm: false };
     if (hasAny(n, ["navigateur", "navigateurs", "va sur le site", "visite le site", "ouvre le site", "ouvre ce site"]))
+      return { route: "browser", assistants: [], needsConfirm: false };
+    /* « Ouvre Relay / le portail Steve Fame / WB1… » : ouvrir + nom d'un
+       des 15 sites = navigateur (route combinée : chaque site a son
+       navigateur Bunkers OS dédié). */
+    if (n.indexOf("ouvr") !== -1 && hasAny(n, ["relay", "marketpulse", "business ultimum", "bunkers", "wb1", "omega", "stevefame", "steve fame", "famesoftware", "fame software", "corporation", "r3r", "chikas", "famestyle", "fame style", "ftn", "el padre", "king cognac", "portail", "appli", "application", "site"]))
       return { route: "browser", assistants: [], needsConfirm: false };
     if (hasAny(n, ["evalue", "evaluation", "avis", "note ce", "que vaut", "donne une note"]))
       return { route: "eval", assistants: ["EPSILON"], needsConfirm: false };
@@ -277,6 +290,7 @@
     }
     if (k.browsers) lines.push("Navigateurs Bunkers OS : FONCTIONNELS (onglets réels, un par slot) — 15 dédiés indépendants, un par site, en parallèle et en même temps ; paliers 15 / 30 / 45 / 60 / 90 / 120 / 150 décidés par OMEGA selon la demande ; règle dure : charge serveur jamais au-delà de 80-85 %, toujours 15-20 % de marge réservée aux requêtes des clients, ouvertures bloquées avant 100 % ; point dur 10 % de marge = ralentissement obligatoire, jamais franchi ; accès direct transmis par le serveur (jetons opaques) ; plafond illimité à terme.");
     if (k.traffic) lines.push("Achalandage (mesuré par OMEGA lui-même, " + (k.traffic.measured_at || "?") + ") : " + (k.traffic.sites_online != null ? k.traffic.sites_online + "/15 sites en ligne" : "sites non mesurés") + ", latence moyenne " + (k.traffic.avg_latency_ms != null ? k.traffic.avg_latency_ms + " ms" : "non mesurée") + " — la limite (navigateurs + charge max) est fixée par cet achalandage et recalculée à chaque cycle ; visites : non mesurables (beacon inactif) ; écoutes : non mesurables.");
+    if (k.multitask) lines.push("Multi-tâches combiné au maximum : OMEGA combine navigation, vérification, recherche, fichiers et code en même temps, sur ses navigateurs indépendants, avec l'auto-gestion maître et le compteur de charge ; tâches lourdes en file si charge saturée (marge 10 %).");
     if (k.master_mode) lines.push("Mode auto-gestion maître : ACTIF — OMEGA gère lui-même les 15 sites, ses 15 navigateurs, sa charge et son code source ; validation par les 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) ; aucune poussée en ligne sans le feu vert explicite de Steve.");
     if (k.server) {
       if (k.server.version_live && k.server.version_live === k.server.version_prepared) lines.push("Serveur fame-server v" + k.server.version_live + " en ligne (dernière version déployée).");
@@ -506,6 +520,45 @@
     var n = 0;
     tabStates.forEach(function (t) { if (t && t.closed === false) n++; });
     return n;
+  }
+  /* Multi-tâches combiné (Steve, 21:56 EST : « update OMEGA au maximum
+     pour faire des multi-tâches combinées ») : OMEGA combine plusieurs
+     tâches en même temps — navigation, vérification, recherche, fichiers,
+     code — sur ses navigateurs indépendants, avec l'auto-gestion maître
+     et le compteur de charge. Un message est combiné seulement si ses
+     parties relèvent d'au moins 2 routes différentes (sinon c'est une
+     seule tâche : une question avec « et » ne se découpe pas). */
+  function splitCombinedTasks(text) {
+    if (!text || typeof text !== "string") return [];
+    var parts = text.split(/[,;]+|\s+et\s+|\s+puis\s+/i);
+    var out = [];
+    parts.forEach(function (p) {
+      var t = String(p).replace(/^\s+|\s+$/g, "");
+      if (t.length < 4) return;
+      var c = classifySimpleTask(t);
+      out.push({ text: t, route: c.route, assistants: c.assistants || [], needsConfirm: !!c.needsConfirm });
+    });
+    if (out.length < 2) return out;
+    var routes = {};
+    out.forEach(function (o) { routes[o.route] = true; });
+    if (Object.keys(routes).length < 2) return [ { text: text, route: out[0].route, assistants: out[0].assistants, needsConfirm: out[0].needsConfirm } ];
+    return out;
+  }
+  /* Plan d'exécution combinée : en parallèle tout ce qui peut l'être ;
+     les tâches lourdes (voix MP3, image, modification) sont mises en file
+     quand la charge est saturée (marge 10 % — jamais franchie), jamais
+     perdues, jamais refusées en silence. */
+  function combinedPlan(subTasks, level) {
+    var heavy = { voice: true, image: true, modify: true };
+    var out = { parallel: [], queued: [], note: "" };
+    (subTasks || []).forEach(function (s) {
+      if (level === "sature" && heavy[s.route]) out.queued.push(s);
+      else out.parallel.push(s);
+    });
+    out.note = out.queued.length
+      ? "Charge saturée (marge 10 %) : " + out.queued.length + " tâche(s) lourde(s) en file d'attente, " + out.parallel.length + " en parallèle maintenant."
+      : out.parallel.length + " tâche(s) combinée(s) en parallèle, sur les navigateurs indépendants.";
+    return out;
   }
   /* Décision maître (Steve, 21:45 EST — mode auto-gestion maître) : à
      chaque cycle de 60 s, le maître décide à partir de l'état frais —
@@ -827,6 +880,84 @@
     els.log.appendChild(card);
     els.log.scrollTop = els.log.scrollHeight;
   }
+  /* Multi-tâches combiné (Steve, 21:56 EST) : exécute les sous-tâches en
+     même temps — navigation (onglets indépendants), vérification (15
+     sites), recherche (ask/ALPHA), fichiers, code (commande créateur) —
+     avec l'auto-gestion maître et le compteur de charge. Les tâches
+     lourdes en file quand la charge est saturée (marge 10 %). */
+  function runCombinedTasks(text, parts) {
+    bubble("user", esc(text)); pushHist("user", text);
+    var plan = combinedPlan(parts, state.load.level);
+    var done = 0;
+    var total = plan.parallel.length;
+    var finish = function () {
+      done++;
+      if (done < total) return;
+      var summary = "Tâches combinées terminées : " + plan.parallel.length + " exécutée(s) en parallèle (navigation, vérification, recherche, fichiers, code) sur les navigateurs indépendants, avec l'auto-gestion maître et le compteur de charge.";
+      if (plan.queued.length) summary += " " + plan.queued.length + " tâche(s) lourde(s) en file d'attente (charge saturée, marge 10 %) — exécutées quand la charge redescendra, rien n'est perdu.";
+      bubble("omega", summary);
+      pushHist("omega", summary);
+    };
+    if (!total) { finish(); }
+    plan.parallel.forEach(function (sub) {
+      if (sub.route === "browser") {
+        var msg;
+        if (/15 navigateurs|tous les navigateurs|ouvre les navigateurs/i.test(sub.text)) {
+          var res = openAllSiteBrowsers();
+          msg = "Navigateurs : " + res.opened + " onglet(s) ouvert(s), " + res.reused + " réutilisé(s), " + res.blocked + " bloqué(s) — les 15 sites en même temps, chacun indépendant.";
+        } else {
+          var task = recordBrowserTask(sub.text);
+          if (task.slot && task.site) {
+            var url = null;
+            if (state.knowledge) {
+              var all = (state.knowledge.apps || []).concat(state.knowledge.portals || []);
+              all.forEach(function (s) { if (s.slug === task.site) url = s.url; });
+            }
+            var r = openBrowserTab({ id: task.slot }, url);
+            if (r.opened) msg = "Navigateur " + task.slot + " ouvert pour " + task.site + (r.reused ? " (onglet déjà ouvert, réutilisé)" : "") + " — indépendant, sans attendre les autres.";
+            else if (r.reason === "charge-bloque") msg = "Navigateur " + task.site + " bloqué par le compteur (marge 10 %) — demande gardée sur " + task.slot + ", ouverture quand la charge redescendra.";
+            else msg = "Navigateur " + task.site + " : pop-up bloquée — autorise les fenêtres pop-up pour ce site. Demande gardée sur " + task.slot + ".";
+          } else {
+            msg = "Navigateur : site non reconnu dans « " + esc(sub.text) + " » — précise le site.";
+          }
+        }
+        bubble("omega", msg); pushHist("omega", msg); finish();
+      } else if (sub.route === "state" || sub.route === "bug") {
+        fetchFreshness().then(function () {
+          var f = state.fresh;
+          bubble("omega", "Vérification : " + (f.appsOk != null ? f.appsOk + "/6 applis en ligne" : "applis non vérifiées") + (f.sites ? ", " + f.sites.online + "/15 sites en ligne (" + f.sites.staging + " en staging)" : "") + (f.traffic && f.traffic.avgLatencyMs != null ? ", latence moyenne " + f.traffic.avgLatencyMs + " ms" : "") + ".");
+          pushHist("omega", "Vérification combinée terminée.");
+          finish();
+        }).catch(function () { bubble("omega", "Vérification impossible pour l'instant (serveur injoignable)."); finish(); });
+      } else if (sub.route === "upload") {
+        openFilesPanel(true);
+        bubble("omega", "Fichiers : panneau « All files uploaded » ouvert — tous les fichiers téléversés sont là.");
+        pushHist("omega", "Panneau fichiers ouvert (combiné).");
+        finish();
+      } else if (sub.route === "modify") {
+        commandCard(sub.text);
+        pushHist("omega", "Commande créateur enregistrée (combiné).");
+        finish();
+      } else {
+        var thinking = bubble("omega", "<i>OMEGA réfléchit… (« " + esc(sub.text) + " »)</i>");
+        backgroundFacts(sub.route, sub.text).then(function (bg) {
+          var sysContent = SHORT_SYS + (state.knowledgeFacts ? "\n[Faits vérifiés — référentiel OMEGA :\n" + state.knowledgeFacts + "]" : "");
+          var messages = [{ role: "system", content: sysContent }, { role: "user", content: sub.text + (bg.facts ? "\n[Faits vérifiés à l'instant : " + bg.facts + "]" : "") }];
+          return askServer(messages).then(function (res) {
+            thinking.remove();
+            if (res.ok) { bubble("omega", esc(res.answer)); pushHist("omega", res.answer); }
+            else { bubble("omega", esc(res.error || "OMEGA n'a pas pu répondre.")); pushHist("omega", res.error || "Erreur."); }
+            finish();
+          });
+        }).catch(function () { thinking.remove(); bubble("omega", "Je n'ai pas pu traiter « " + esc(sub.text) + " » pour l'instant."); finish(); });
+      }
+    });
+    plan.queued.forEach(function (sub) {
+      queueMessage(sub.text, state.creatorVerified);
+      bubble("omega", "« " + esc(sub.text) + " » mis en file d'attente (charge saturée, marge 10 %) — exécuté quand la charge redescendra.");
+      pushHist("omega", "Tâche lourde mise en file (combiné).");
+    });
+  }
   function sendToOmega(text) {
     // Règle absolue : un message contenant une valeur secrète apparente
     // n'est ni affiché ni enregistré — jamais de secret dans le chat.
@@ -852,6 +983,11 @@
       pushHist("user", text); pushHist("omega", "Refus structure — non-créateur.");
       return;
     }
+    /* Multi-tâches combiné (Steve, 21:56 EST) : un message qui mélange
+       plusieurs tâches (navigation + vérification + recherche…) est
+       découpé et exécuté en parallèle, pas une tâche à la fois. */
+    var parts = splitCombinedTasks(text);
+    if (parts.length > 1) { runCombinedTasks(text, parts); return; }
     if (cls.route === "upload") {
       openFilesPanel(true);
       bubble("omega", "Voici tous les fichiers téléversés via cette boîte. Tu peux les chercher, relancer un envoi ou retirer une entrée de la liste.");

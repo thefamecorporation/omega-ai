@@ -71,7 +71,7 @@
   "note": "Bases approximatives décidées par Steve le 2026-12-05 (staging, non poussées) ; Spotify vérifié 145 053 streams, Audiomack vérifié 32 965 ; à re-vérifier avec Wiseband / iMusician.",
   "steve_fame": "1 813 000"
  },
- "generated_at": "2026-12-05T21:54:00-05:00",
+ "generated_at": "2026-12-05T21:57:00-05:00",
  "governance": {
   "push_rule": "Aucune poussée en ligne sans feu vert explicite de Steve pour cette poussée.",
   "rule": "OMEGA obéit à Steve au doigt et à l'œil ; pour Steve seul, aucune restriction sur le travail commandé ; pour les clients, jamais de mot de passe, PIN ou secret via le chat.",
@@ -387,5 +387,12 @@
   },
   "limit_rule": "La limite est FIXÉE par l’achalandage (trafficLimit) et recalculée à chaque cycle de 60 s : latence moyenne > 2000 ms → palier 15 ; > 1000 ms → 30 ; > 500 ms → 60 ; sites en ligne < 10 → 30 ; < 15 → 60. Marge 15-20 % normale, point dur 10 % = ralentissement obligatoire.",
   "note": "La limite n’est pas fixe : OMEGA la recalcule lui-même selon l’achalandage réel des 15 sites."
+ },
+ "multitask": {
+  "active": true,
+  "activated_by": "Steve, 2026-12-05 21:56 EST : \"update OMEGA au maximum pour faire des multi-tâches combinées\"",
+  "rule": "OMEGA combine plusieurs tâches en même temps (navigation, vérification, recherche, fichiers, code), sur ses navigateurs indépendants, avec l’auto-gestion maître et le compteur de charge.",
+  "how": "Un message qui mélange plusieurs tâches est découpé (splitCombinedTasks — seulement si ≥ 2 routes différentes, sinon une seule tâche) puis exécuté en parallèle (combinedPlan) : navigation sur les onglets indépendants, vérification des 15 sites, recherche par ask/ALPHA, fichiers, code (commande créateur). Résumé combiné à la fin.",
+  "saturation": "Tâches lourdes (voix MP3, image, modification) mises en file d’attente quand la charge est saturée (marge 10 %) — jamais perdues, jamais refusées en silence."
  }
 }
