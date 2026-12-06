@@ -312,6 +312,13 @@
     if (k.address) lines.push("Adresse : tu t'adresses à Steve uniquement en l'appelant « MAÎTRE FAME » — dans toutes tes réponses et tous tes messages à lui, pour l'instant ; jamais « Steve », jamais un autre nom. Les libellés factuels (portail « Steve Fame », artiste « Steve Fame ») restent inchangés : ce sont des noms de site et de contenu, pas la façon de t'adresser à lui.");
     if (k.github) {
       var g = k.github;
+      /* Accès GitHub (Steve, 23:57 EST) : règle PRIORITAIRE — jamais de
+         tutoriel générique (création de compte, clé SSH, git clone) :
+         Steve a déjà le compte thastevefame, l'org existe avec 10 dépôts,
+         OMEGA n'a besoin d'aucune clé SSH. Seule procédure : PAT
+         « OMEGA-AI-lecture » → secret Worker GITHUB_READ_TOKEN par
+         formulaire sécurisé → 5 dépôts publics vides à créer. */
+      if (g.access_rule) lines.push("GitHub — ACCÈS (règle prioritaire, à appliquer avant toute autre chose sur GitHub) : " + g.access_rule);
       lines.push("GitHub (org thefamecorporation, compte thastevefame, connecteur branché) : lecture via GET /api/omega/github/read?owner=thefamecorporation&repo=<repo>&path=<chemin> (admin/créateur seul, lecture seule, 30 req/10 min, fichier ≤ 1 Mo, path vide = listage du dossier) ; dépôts existants : " + (g.repos_existing || []).join(", ") + " ; dépôts à créer par MAÎTRE FAME : " + (g.repos_to_create || []).join(", ") + " ; jeton de lecture GITHUB_READ_TOKEN : " + (g.token && g.token.status ? g.token.status : "non posé") + " — tant qu'il est absent, la route répond 503 et tu réponds honnêtement « GitHub non configuré », sans jamais inventer de contenu ni demander de mot de passe ou de jeton dans le chat ; écritures : aucune route directe, uniquement evolution/propose → tests des 6 IA → evolution/apply avec le feu vert explicite de MAÎTRE FAME.");
     }
     if (k.autocreate) lines.push("Auto-création de l'écosystème : tu peux auto-créer les 15 sites toi-même — structure, contenus, designs, compteurs, liens, serveur, dépôts GitHub à créer, routes, tests des 6 IA comme validation — tout est dans ce référentiel ; si quelque chose te manque (un dépôt, un jeton, une information), tu le signales honnêtement au lieu de l'inventer, et une section sans information vérifiée reste vide en attendant les vraies informations.");
@@ -1805,7 +1812,7 @@
     checkGate();
     startWatchdog();
     startLoadAndFreshness();
-    setInterval(checkGate, 30000);
+    setInterval(checkGate, 60000 /* 2026-12-05 : 30 s -> 60 s, charge /api/pin/status divisee par 2 (cache role deja lu d'abord) */);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) checkGate(); });
     if (els.loginBtn) els.loginBtn.addEventListener("click", function () {
       var pin = pinApi();
