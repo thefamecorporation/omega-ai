@@ -71,7 +71,7 @@
   "note": "Bases approximatives décidées par Steve le 2026-12-05 (staging, non poussées) ; Spotify vérifié 145 053 streams, Audiomack vérifié 32 965 ; à re-vérifier avec Wiseband / iMusician.",
   "steve_fame": "1 813 000"
  },
- "generated_at": "2026-12-05T21:50:00-05:00",
+ "generated_at": "2026-12-05T21:54:00-05:00",
  "governance": {
   "push_rule": "Aucune poussée en ligne sans feu vert explicite de Steve pour cette poussée.",
   "rule": "OMEGA obéit à Steve au doigt et à l'œil ; pour Steve seul, aucune restriction sur le travail commandé ; pour les clients, jamais de mot de passe, PIN ou secret via le chat.",
@@ -345,11 +345,20 @@
    15,
    30,
    45,
-   60
+   60,
+   90,
+   120,
+   150
   ],
   "current_tier": 15,
-  "decision": "OMEGA décide lui-même d’ouvrir plus de navigateurs quand il en ressent le besoin (browserTierFor) : demande ≤ 15 → palier 15 ; ≤ 30 → 30 ; ≤ 45 → 45 ; sinon 60. Charge saturée → pas de montée (protection de l’écosystème).",
-  "extra_slots": "bunkers-os-16 à bunkers-os-60, flottants, attribués au site qui a le plus de travail en attente ; chacun reste un navigateur indépendant (son propre onglet)."
+  "decision": "OMEGA décide lui-même d’ouvrir plus de navigateurs quand il en ressent le besoin (browserTierFor) : demande ≤ 15 → 15 ; ≤ 30 → 30 ; ≤ 45 → 45 ; ≤ 60 → 60 ; ≤ 90 → 90 ; ≤ 120 → 120 ; sinon 150. Charge saturée → pas de montée ; charge tendue → montée plafonnée à 60.",
+  "extra_slots": "bunkers-os-16 à bunkers-os-150, flottants, attribués au site qui a le plus de travail en attente ; chacun reste un navigateur indépendant (son propre onglet).",
+  "margin_rule": {
+   "normal": "15 à 20 % de marge de sécurité réservée sur les serveurs (charge ≤ 80-85 %) — règle normale (Steve, 21:51 EST).",
+   "hard_point": "10 % de sécurité restante (charge 90 % maximum) = POINT À NE JAMAIS FRANCHIR — à 10 %, OMEGA DOIT ralentir : fermer les navigateurs supplémentaires, mettre en file d’attente (Steve, 21:53 EST).",
+   "enforcement": "Le compteur de charge bloque l’ouverture de nouveaux navigateurs avant 100 % (canOpenBrowser) ; charge saturée = aucune nouvelle ouverture ; charge tendue = montée plafonnée à 60.",
+   "honesty": "Requêtes/jour et neurons/jour non mesurables via l’API : la marge est appliquée sur les compteurs mesurables (évaluations, tâches, file), jamais sur un pourcentage inventé."
+  }
  },
  "master_mode": {
   "active": true,
@@ -358,5 +367,25 @@
   "cycle": "Cycle maître toutes les 60 s : vérifie les 15 sites + charge + fichiers, décide (masterDecide) et enregistre.",
   "validation": "Tests extérieurs des 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) comme validation.",
   "rule": "Aucune poussée en ligne sans le feu vert explicite de Steve pour cette poussée ; le maître propose et enregistre, il n’applique jamais en ligne."
+ },
+ "traffic": {
+  "measured_at": "2026-12-05T21:53:00-05:00",
+  "measured_by": "OMEGA lui-même (Steve, 21:52 EST) : latence HEAD des 9 portails chronométrée par la boîte + response_ms des 6 applis via /api/apps/status + demande navigateur enregistrée + niveau de charge serveur.",
+  "sources": {
+   "apps_status": "RÉELLE : /api/apps/status — état + response_ms des 6 applis (108-145 ms mesurés 21:53 EST).",
+   "portals_head": "RÉELLE : HEAD des 9 portails par la boîte, chronométré (latence moyenne page complète mesurée par curl 21:53 EST : ~1 140 ms ; la boîte mesure HEAD, plus léger).",
+   "load_counter": "RÉEL : GET /api/omega/load — tâches, évaluations, file.",
+   "browser_demand": "RÉELLE : demandes navigateur enregistrées dans la boîte.",
+   "visits": "NON MESURABLE : Web Analytics, beacon inactif (jeton __CF_BEACON_TOKEN__ jamais déployé) — affiché comme tel, jamais inventé.",
+   "listens": "NON MESURABLE : /api/listens/total répond 404 en live (endpoints écoutes non déployés) — affiché comme tel."
+  },
+  "current": {
+   "sites_online": 10,
+   "sites_total": 15,
+   "avg_latency_ms": 1140,
+   "apps_avg_ms": 120
+  },
+  "limit_rule": "La limite est FIXÉE par l’achalandage (trafficLimit) et recalculée à chaque cycle de 60 s : latence moyenne > 2000 ms → palier 15 ; > 1000 ms → 30 ; > 500 ms → 60 ; sites en ligne < 10 → 30 ; < 15 → 60. Marge 15-20 % normale, point dur 10 % = ralentissement obligatoire.",
+  "note": "La limite n’est pas fixe : OMEGA la recalcule lui-même selon l’achalandage réel des 15 sites."
  }
 }
