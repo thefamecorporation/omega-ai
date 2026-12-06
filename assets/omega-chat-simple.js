@@ -31,10 +31,26 @@
      envois ralentissent — jamais de dépassement silencieux. Priorité
      créateur dans la file locale. Navigateurs : Bunkers OS est le
      navigateur d'OMEGA (Steve, 21:35 EST) — ILLIMITÉ, aucun plafond sur
-     le nombre de sessions Bunkers OS en parallèle ; phase 2 (non branché
-     pour l'instant) — les demandes navigateur sont enregistrées dans une
-     file visible, couvertes par le compteur et l'auto-gestion, sans
-     exécution simulée.
+     le nombre de sessions Bunkers OS en parallèle. Périmètre (Steve,
+     21:42 EST) : OMEGA gère les 15 sites, pas seulement les 6 applis
+     (6 applis + 9 portails). 15 navigateurs dédiés (Steve, 21:44–21:45
+     EST) : UN navigateur Bunkers OS par site, chacun INDÉPENDANT — il
+     travaille sur son site sans attendre les autres, les 15 en même
+     temps, en parallèle ; un navigateur = un site = un travail
+     indépendant et simultané ; le compteur de charge suit les 15.
+     Connexion transmise par le serveur (jetons opaques, phase 2) ;
+     accès direct, sans intermédiaire ; exécution réelle phase 2 (pont
+     navigateur à brancher) — aucune ouverture simulée, les demandes
+     sont enregistrées avec leur slot dédié et couvertes par le compteur
+     et l'auto-gestion.
+   - MODE AUTO-GESTION MAÎTRE — ACTIVÉ (Steve, 21:45 EST : « Lance le en
+     mode auto-gestion maitre ») : la boîte démarre en mode maître —
+     OMEGA est le maître auto-gestionnaire de l'écosystème : il gère
+     lui-même les 15 sites, ses 15 navigateurs indépendants, sa charge
+     de travail et son code source ; chaque cycle de 60 s vérifie,
+     décide et enregistre (masterDecide) ; validation par les tests des
+     6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) ; aucune poussée
+     en ligne sans le feu vert explicite de Steve pour cette poussée.
    - Auto-gestion du code source (Steve, 21:37 EST) : avec son accès
      créateur, OMEGA gère lui-même son propre code source, le modifie
      lui-même en staging d'abord ; chaque modification est validée par
@@ -52,10 +68,12 @@
      via la boîte sécurisée. Révocation : « Se déconnecter » efface les
      jetons locaux ET supprime la session côté serveur (POST
      /api/accounts/logout).
-   - Données toujours à jour (Steve, 21:26 EST) : état des 6 applis, charge,
-     fichiers téléversés revérifiés toutes les 60 s ; date de dernière mise
-     à jour affichée ; si une donnée ne peut pas être vérifiée, la boîte le
-     dit au lieu d'afficher une vieille donnée.
+   - Données toujours à jour (Steve, 21:26 EST, périmètre 15 sites
+     21:42 EST) : état des 15 sites (6 applis via /api/apps/status +
+     9 portails vérifiés en direct), charge, fichiers téléversés
+     revérifiés toutes les 60 s ; date de dernière mise à jour affichée ;
+     si une donnée ne peut pas être vérifiée, la boîte le dit au lieu
+     d'afficher une vieille donnée.
    - Connaissance parfaite de l'écosystème (Steve, 21:31 EST) :
      assets/omega-knowledge.json (structure, 6 applis, 15 sites, compteurs,
      Top 25, remaster, Stronger, Booking, prix, liens, versions serveur) —
@@ -90,7 +108,7 @@
   /* Export Node (tests) : placé en tête car les déclarations de fonctions
      sont hissées — le code navigateur ci-dessous ne s'exécute jamais en Node. */
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, selfModifyStage: selfModifyStage };
+    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, verifySites15: verifySites15, browserSlots15: browserSlots15, assignBrowserSlot15: assignBrowserSlot15, slotsStatus15: slotsStatus15, masterDecide: masterDecide, selfModifyStage: selfModifyStage };
     return;
   }
   var SERVER = (window.Fame && Fame.SERVER) || "https://fame-server.thastevefame.workers.dev";
@@ -235,8 +253,18 @@
     if (!k || !Array.isArray(k.apps)) return "";
     var lines = [];
     lines.push("Écosystème Fame Software — référentiel du " + (k.generated_at || "?") + " (" + (k.status_note || "vérifié") + ") :");
+    lines.push("Périmètre OMEGA : 15 sites (6 applis + 9 portails) — OMEGA gère les 15 sites, pas seulement les 6 applis.");
     k.apps.forEach(function (a) { lines.push("- " + a.name + " v" + (a.version || "?") + " — " + (a.url || "")); });
-    if (k.server) lines.push("Serveur fame-server v" + (k.server.version_live || "?") + " en ligne ; v" + (k.server.version_prepared || "?") + " préparée (non déployée).");
+    if (Array.isArray(k.portals)) {
+      lines.push("Portails (9) :");
+      k.portals.forEach(function (p) { lines.push("- " + p.name + " — " + (p.url || "") + (p.status ? " (" + p.status + ")" : " (en ligne)")); });
+    }
+    if (k.browsers) lines.push("Navigateurs Bunkers OS : 15 dédiés indépendants, un par site, en parallèle et en même temps ; accès direct transmis par le serveur (jetons opaques, phase 2) ; plafond illimité à terme.");
+    if (k.master_mode) lines.push("Mode auto-gestion maître : ACTIF — OMEGA gère lui-même les 15 sites, ses 15 navigateurs, sa charge et son code source ; validation par les 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) ; aucune poussée en ligne sans le feu vert explicite de Steve.");
+    if (k.server) {
+      if (k.server.version_live && k.server.version_live === k.server.version_prepared) lines.push("Serveur fame-server v" + k.server.version_live + " en ligne (dernière version déployée).");
+      else lines.push("Serveur fame-server v" + (k.server.version_live || "?") + " en ligne ; v" + (k.server.version_prepared || "?") + " préparée (non déployée).");
+    }
     if (k.counters) lines.push("Compteurs (base approximative 5 déc. 2026, staging) : Steve Fame " + (k.counters.steve_fame || "?") + " ; Fame Style " + (k.counters.fame_style || "?") + ".");
     if (k.booking) lines.push("Booking Steve Fame ($ CA) : intime " + (k.booking.intime || "?") + ", soirée " + (k.booking.soiree || "?") + ", grande salle " + (k.booking.grande_salle || "?") + ", grand événement " + (k.booking.grand_evenement || "?") + " ; prochain show " + (k.booking.next_show || "?") + ".");
     return lines.join("\n");
@@ -268,6 +296,103 @@
       out.ok++;
     });
     return out;
+  }
+  /* Vérification 15 sites (Steve, 21:42 EST) : siteStatuses = [{slug, status}]
+     (status HTTP : 200/301 en ligne, 404, 0 = non vérifiable). Les 5 portails
+     artistes en staging sont conformes à l'attendu en 404 (dépôts à créer) ;
+     un 200 pour l'un d'eux est une bonne nouvelle (dépôt créé), pas un écart. */
+  function verifySites15(siteStatuses, k) {
+    var out = { checked: 0, ok: 0, online: 0, staging: 0, mismatches: [] };
+    if (!siteStatuses || !Array.isArray(siteStatuses) || !k) return out;
+    var refs = {};
+    (k.apps || []).forEach(function (a) { refs[a.slug] = { expected: "online" }; });
+    (k.portals || []).forEach(function (p) {
+      refs[p.slug] = { expected: (p.status && p.status.indexOf("staging") === 0) ? "staging" : "online" };
+    });
+    siteStatuses.forEach(function (s) {
+      var ref = refs[s.slug];
+      if (!ref) return;
+      out.checked++;
+      if (ref.expected === "staging") {
+        if (s.status === 404) { out.ok++; out.staging++; return; }
+        if (s.status === 200 || s.status === 301) { out.ok++; out.online++; out.mismatches.push(s.slug + " : en ligne en direct (référentiel : staging — dépôt créé depuis, bonne nouvelle)"); return; }
+        out.mismatches.push(s.slug + " : non vérifiable en direct (référentiel : staging)");
+        return;
+      }
+      if (s.status === 200 || s.status === 301) { out.ok++; out.online++; return; }
+      if (s.status === 0) { out.mismatches.push(s.slug + " : non vérifiable en direct"); return; }
+      out.mismatches.push(s.slug + " : HTTP " + s.status + " en direct (référentiel : en ligne)");
+    });
+    return out;
+  }
+  /* Navigateurs dédiés (Steve, 21:44–21:45 EST) : 15 slots Bunkers OS, un
+     par site, INDÉPENDANTS — chacun travaille sur son site sans attendre
+     les autres, les 15 en même temps, en parallèle. Un navigateur = un
+     site = un travail indépendant et simultané. Aucune file partagée. */
+  function browserSlots15(k) {
+    if (!k || !Array.isArray(k.apps) || !Array.isArray(k.portals)) return [];
+    var slots = [];
+    var all = k.apps.concat(k.portals);
+    all.forEach(function (s, i) {
+      var n = i + 1;
+      slots.push({ id: "bunkers-os-" + (n < 10 ? "0" + n : "" + n), site: s.slug, name: s.name, url: s.url || "", browser: "bunkers-os", independent: true });
+    });
+    return slots;
+  }
+  /* Attribution directe : une tâche pour un site va sur LE slot dédié de
+     ce site, jamais sur celui d'un autre site. Si le slot dédié est occupé,
+     la tâche attend SON slot seulement (direct-attente) — elle ne bloque
+     jamais les autres sites. Site inconnu : aucune attribution (null). */
+  function assignBrowserSlot15(slots, tasks, siteSlug) {
+    if (!slots || !Array.isArray(slots) || !siteSlug) return null;
+    var slot = null;
+    slots.forEach(function (s) { if (s.site === siteSlug) slot = s; });
+    if (!slot) return null;
+    var busy = false;
+    (tasks || []).forEach(function (t) { if (t.slot === slot.id && (t.status === "direct" || t.status === "direct-attente")) busy = true; });
+    return { slot: slot.id, site: slot.site, status: busy ? "direct-attente" : "direct" };
+  }
+  /* État des 15 slots pour le compteur de charge : combien de navigateurs
+     travaillent (direct), combien attendent leur propre slot, combien sont
+     libres — suivi des 15, sans jamais en simuler un ouvert. */
+  function slotsStatus15(slots, tasks) {
+    var out = { total: 0, active: 0, waiting: 0, idle: 0, open: 0 };
+    if (!slots || !Array.isArray(slots)) return out;
+    out.total = slots.length;
+    var used = {};
+    (tasks || []).forEach(function (t) {
+      if (!t.slot) return;
+      used[t.slot] = t.status;
+    });
+    Object.keys(used).forEach(function (id) {
+      if (used[id] === "direct") out.active++;
+      else if (used[id] === "direct-attente") out.waiting++;
+    });
+    out.idle = out.total - out.active - out.waiting;
+    return out;
+  }
+  /* Décision maître (Steve, 21:45 EST — mode auto-gestion maître) : à
+     chaque cycle de 60 s, le maître décide à partir de l'état frais —
+     sites vérifiés, charge serveur, navigateurs. Il n'applique jamais
+     rien en ligne : il enregistre et propose ; la poussée reste au feu
+     vert explicite de Steve. */
+  function masterDecide(f) {
+    f = f || {};
+    var sites = f.sites || null;
+    var level = f.level || "ok";
+    if (sites && sites.mismatches && sites.mismatches.length) {
+      return { action: "incident", note: "Maître : " + sites.mismatches.length + " écart(s) sur les 15 sites — incident enregistré, correctif à proposer (aucune modification appliquée sans feu vert)" };
+    }
+    if (level === "sature") {
+      return { action: "ralentir", note: "Maître : charge saturée — nouvelles tâches lourdes en file d'attente, envois ralentis, priorité créateur" };
+    }
+    if (level === "tendu") {
+      return { action: "surveiller", note: "Maître : charge tendue — surveillance renforcée, 500 ms entre les envois" };
+    }
+    if (sites && sites.checked >= 15 && sites.ok === sites.checked) {
+      return { action: "rien", note: "Maître : 15/15 sites conformes, charge normale — rien à faire" };
+    }
+    return { action: "verifier", note: "Maître : vérification des 15 sites en cours…" };
   }
   function escapeHtml(s) {
     if (window.Fame && Fame.esc) return Fame.esc(s);
@@ -314,7 +439,7 @@
     serverUp: true, endpointProbed: false, endpointOk: false,
     filesOpen: false, queue: [], busyUpload: false,
     load: { level: "ok", tasks: null, eval: null, browsersOpen: 0, detail: null, updatedAt: null },
-    fresh: { apps: null, appsAt: null, appsOk: null, loadAt: null, uploadsAt: null, uploadsCount: null, verify: null },
+    fresh: { apps: null, appsAt: null, appsOk: null, loadAt: null, uploadsAt: null, uploadsCount: null, verify: null, sites: null, sitesAt: null, sitesOk: null, master: null },
     knowledge: null, knowledgeFacts: ""
   };
   var els = {};
@@ -747,7 +872,11 @@
     var sum = "Charge OMEGA : " + label;
     if (l.tasks) sum += " — tâches en cours " + (l.tasks.running || 0) + ", en file " + (l.tasks.queued || 0);
     if (l.eval) sum += " — évaluations IA " + l.eval.today + "/" + l.eval.cap + " aujourd'hui";
-    sum += " — sessions Bunkers OS : " + loadBrowserTasks().length + " demandée(s), 0 ouverte(s) (phase 2, non branché — illimité, sans plafond)";
+    sum += " — mode auto-gestion maître : ACTIF";
+    var bs = state.knowledge ? slotsStatus15(browserSlots15(state.knowledge), loadBrowserTasks()) : null;
+    if (bs) sum += " — navigateurs Bunkers OS : 15 dédiés indépendants (1 par site, en même temps), " + bs.active + " actif(s), " + bs.waiting + " en attente de son slot, " + bs.idle + " libre(s), 0 ouvert(s) (accès direct, exécution phase 2 — illimité à terme)";
+    else sum += " — navigateurs Bunkers OS : 15 dédiés (1 par site), 0 ouvert(s) (phase 2, non branché — illimité, sans plafond)";
+    if (state.fresh.master) sum += " — " + state.fresh.master.note;
     if (l.updatedAt) sum += " — vérifié à " + fmtTime(l.updatedAt);
     els.loadBar.textContent = sum;
     els.loadBar.className = "omega-simple-load" + (l.level === "sature" ? " sature" : l.level === "tendu" ? " tendu" : "");
@@ -781,6 +910,8 @@
     var parts = [];
     if (state.fresh.appsAt) parts.push("applis : " + (state.fresh.appsOk != null ? state.fresh.appsOk + "/6 en ligne" : "vérification échouée") + " à " + fmtTime(state.fresh.appsAt));
     else parts.push("applis : vérification en cours…");
+    if (state.fresh.sitesAt && state.fresh.sites) parts.push("sites : " + state.fresh.sites.online + "/15 en ligne (" + state.fresh.sites.staging + " portails artistes en staging) à " + fmtTime(state.fresh.sitesAt));
+    else parts.push("sites : vérification des 15 en cours…");
     if (state.fresh.loadAt) parts.push("charge : vérifiée à " + fmtTime(state.fresh.loadAt));
     else parts.push("charge : vérification en cours…");
     if (state.creatorVerified) parts.push(state.fresh.uploadsAt ? ("fichiers serveur : " + state.fresh.uploadsCount + " à " + fmtTime(state.fresh.uploadsAt)) : "fichiers serveur : non vérifiés");
@@ -791,7 +922,14 @@
     if (!els.knowledge) return;
     if (!state.knowledge) { els.knowledge.textContent = "Référentiel : chargement…"; return; }
     var v = state.fresh.verify || { checked: 0, ok: 0, mismatches: [] };
-    els.knowledge.textContent = "Référentiel écosystème du " + (state.knowledge.generated_at || "?") + " — " + v.ok + "/" + v.checked + " applis conformes en direct" + (v.mismatches.length ? " — écarts : " + v.mismatches.join(" ; ") : " — aucun écart détecté") + ".";
+    var s = state.fresh.sites;
+    var txt = "Référentiel écosystème du " + (state.knowledge.generated_at || "?") + " — " + v.ok + "/" + v.checked + " applis conformes en direct";
+    if (s) txt += " — " + s.online + "/15 sites en ligne (" + s.staging + " portails artistes en staging, dépôts à créer)";
+    if (s && s.mismatches.length) txt += " — écarts sites : " + s.mismatches.join(" ; ");
+    else if (v.mismatches.length) txt += " — écarts : " + v.mismatches.join(" ; ");
+    else txt += " — aucun écart détecté";
+    txt += " — mode auto-gestion maître : ACTIF.";
+    els.knowledge.textContent = txt;
   }
   function loadKnowledge() {
     return fetch(KNOWLEDGE_URL).then(function (r) { return r.json(); }).then(function (k) {
@@ -810,7 +948,18 @@
     var upP = state.creatorVerified
       ? getJSON(UPLOAD_LIST_URL, true).then(function (r) { return r; }).catch(function () { return { ok: false }; })
       : Promise.resolve(null);
-    return Promise.all([appsP, loadP, upP]).then(function (rs) {
+    /* Vérification des 9 portails en direct (HEAD, même origine) — avec
+       les 6 applis de /api/apps/status, cela fait les 15 sites vérifiés
+       toutes les 60 s par le maître. Sans référentiel chargé, ce tour est
+       sauté (le tour suivant le fera). */
+    var sitesP = (!state.knowledge || !Array.isArray(state.knowledge.portals))
+      ? Promise.resolve(null)
+      : Promise.all(state.knowledge.portals.map(function (p) {
+          return fetch(p.url, { method: "HEAD", cache: "no-store" })
+            .then(function (r) { return { slug: p.slug, status: r.status }; })
+            .catch(function () { return { slug: p.slug, status: 0 }; });
+        }));
+    return Promise.all([appsP, loadP, upP, sitesP]).then(function (rs) {
       var appsR = rs[0];
       if (appsR && appsR.ok && appsR.data && Array.isArray(appsR.data.apps)) {
         state.fresh.apps = appsR.data.apps;
@@ -821,6 +970,15 @@
         state.fresh.appsAt = new Date().toISOString();
         state.fresh.appsOk = null;
       }
+      var portalsR = rs[3];
+      if (portalsR && state.knowledge) {
+        var siteStatuses = portalsR.slice();
+        if (state.fresh.apps) state.fresh.apps.forEach(function (a) { siteStatuses.push({ slug: a.slug, status: a.online ? 200 : 0 }); });
+        state.fresh.sites = verifySites15(siteStatuses, state.knowledge);
+        state.fresh.sitesAt = new Date().toISOString();
+        state.fresh.sitesOk = state.fresh.sites.online;
+      }
+      state.fresh.master = masterDecide({ sites: state.fresh.sites, level: state.load.level });
       var upR = rs[2];
       if (upR && upR.ok && upR.data && Array.isArray(upR.data.entries)) {
         state.fresh.uploadsAt = new Date().toISOString();
@@ -831,6 +989,7 @@
       }
       renderFresh();
       renderKnowledge();
+      renderLoad();
     });
   }
   function startLoadAndFreshness() {
@@ -843,10 +1002,31 @@
      exécution simulée. Bunkers OS est le navigateur d'OMEGA (Steve,
      21:35 EST) : autant de sessions en parallèle qu'il faut, le compteur
      de charge et l'auto-gestion protègent l'écosystème. */
+  /* Demandes navigateur Bunkers OS (15 dédiés, un par site — Steve,
+     21:44–21:45 EST) : chaque demande est attribuée DIRECTEMENT au slot
+     dédié de son site (assignBrowserSlot15), sans intermédiaire et sans
+     file partagée ; un slot occupé ne bloque que son propre site, jamais
+     les 14 autres. Exécution réelle phase 2 (pont à brancher) : aucune
+     ouverture simulée, le statut reste « direct » / « direct-attente ». */
+  function detectSiteSlug(text) {
+    var n = normalizeText(text || "");
+    if (!state.knowledge) return null;
+    var all = (state.knowledge.apps || []).concat(state.knowledge.portals || []);
+    var found = null;
+    all.forEach(function (s) {
+      if (found) return;
+      var name = normalizeText(s.name || "");
+      if ((s.slug && n.indexOf(s.slug) !== -1) || (name && n.indexOf(name) !== -1)) found = s.slug;
+    });
+    return found;
+  }
   function loadBrowserTasks() { var b = loadJSON(BROWSERS_KEY, []); return Array.isArray(b) ? b : []; }
   function recordBrowserTask(text) {
     var list = loadBrowserTasks();
-    list.push({ id: uid(), at: new Date().toISOString(), text: text, status: "queued", browser: "bunkers-os", by: state.creatorVerified ? "createur" : "visiteur" });
+    var site = detectSiteSlug(text);
+    var slots = state.knowledge ? browserSlots15(state.knowledge) : [];
+    var asg = site ? assignBrowserSlot15(slots, list, site) : null;
+    list.push({ id: uid(), at: new Date().toISOString(), text: text, status: asg ? asg.status : "queued", browser: "bunkers-os", slot: asg ? asg.slot : null, site: site, by: state.creatorVerified ? "createur" : "visiteur" });
     saveJSON(BROWSERS_KEY, list);
     renderLoad();
     return list.length;
