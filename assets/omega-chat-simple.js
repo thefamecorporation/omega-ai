@@ -141,17 +141,23 @@
 (function () {
   /* Constantes utilisées par les fonctions pures : déclarées avant
      l'export Node (les `var` sont hissés mais pas leurs valeurs). */
-  /* Constantes utilisées par les fonctions pures : déclarées avant
-     l'export Node (les `var` sont hissés mais pas leurs valeurs). */
   var CHUNK_SIZE = 5 * 1024 * 1024; // 5 Mo par morceau (reprise possible)
   var RETRY_DELAYS = [5000, 15000, 30000];
   var TIERS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210]; // Tranches de 15 navigateurs (Steve, 21:49 + 22:21 EST ; +165/180/195/210 le 2026-12-05 22:31 EST : 4 serveurs stand-by Cloudflare Pages branchés, fame-standby-01 à 04 — limite gratuite Pages atteinte à 20 projets) — déclarée ici car l'export Node ci-dessous fait return avant le code navigateur.
   var STRUCTURE_TARGETS = ["relay", "marketpulse", "business ultimum", "bunkers", "wb1", "omega ai", "omega", "stevefame", "steve fame", "famesoftware", "fame software", "the fame corporation", "corporation", "r3r", "chikas", "famestyle", "fame style", "ftn", "el padre", "king cognac", "portail", "application", "appli", "serveur", "architecture", "depot", "github", "code source", "site web", "site "];
   var STRUCTURE_ACTIONS = ["publie", "publier", "pousse", "pousser", "deploie", "deployer", "modifie", "modifier", "change", "changer", "supprime", "supprimer", "cree", "creer", "ajoute", "ajouter", "met a jour", "mettre a jour", "corrige", "corriger", "repare", "reparer", "code", "developpe", "developper"];
+  /* Réponse déterministe d'accès GitHub (gabarit 00:15 EST) + clés
+     appareil + bornes des check-up PIN variables : déclarées ici,
+     avant l'export Node, sinon elles vaudraient undefined en tests. */
+  var GITHUB_ACCESS_ANSWER = "MAÎTRE FAME, GitHub est non configuré pour l'instant : le jeton n'est pas posé. La procédure est : 1) créer le PAT lecture seule « OMEGA-AI-lecture » (fine-grained, contents:read, org thefamecorporation, 90 jours) ; 2) le poser comme secret Worker GITHUB_READ_TOKEN par formulaire sécurisé — jamais en chat, jamais en clair ; 3) créer les 5 dépôts publics vides chikas, elpadredelacornus, kingcognacbear, famestyle, ftn. OMEGA ne reçoit jamais le jeton.";
+  var DEVICE_ID_KEY = "omega-device-id-v1";
+  var DEVICE_TRUST_KEY = "omega-trusted-device-v1";
+  var PIN_CHECKUP_MIN_MS = 5 * 60 * 1000;
+  var PIN_CHECKUP_MAX_MS = 25 * 60 * 1000;
   /* Export Node (tests) : placé en tête car les déclarations de fonctions
      sont hissées — le code navigateur ci-dessous ne s'exécute jamais en Node. */
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, verifySites15: verifySites15, browserSlots15: browserSlots15, assignBrowserSlot15: assignBrowserSlot15, slotsStatus15: slotsStatus15, browserTierFor: browserTierFor, TIERS: TIERS, autoSwitchTier: autoSwitchTier, canOpenBrowser: canOpenBrowser, extraBrowserSlots: extraBrowserSlots, assignBrowserSlotScaled: assignBrowserSlotScaled, countOpenBrowsers: countOpenBrowsers, trafficLimit: trafficLimit, marginRule: marginRule, slowdownRequired: slowdownRequired, splitCombinedTasks: splitCombinedTasks, combinedPlan: combinedPlan, masterDecide: masterDecide, selfModifyStage: selfModifyStage, githubReadPlan: githubReadPlan };
+    module.exports = { normalizeText: normalizeText, classifySimpleTask: classifySimpleTask, isBugSignal: isBugSignal, decideGate: decideGate, decideAccess: decideAccess, isStructureRequest: isStructureRequest, nextRetryDelay: nextRetryDelay, chunkPlan: chunkPlan, formatBytes: formatBytes, CHUNK_SIZE: CHUNK_SIZE, isSecretRequest: isSecretRequest, looksLikeSecretValue: looksLikeSecretValue, shouldQueueHeavy: shouldQueueHeavy, pickNextQueueItem: pickNextQueueItem, knowledgeFactsText: knowledgeFactsText, verifyAgainstKnowledge: verifyAgainstKnowledge, verifySites15: verifySites15, browserSlots15: browserSlots15, assignBrowserSlot15: assignBrowserSlot15, slotsStatus15: slotsStatus15, browserTierFor: browserTierFor, TIERS: TIERS, autoSwitchTier: autoSwitchTier, canOpenBrowser: canOpenBrowser, extraBrowserSlots: extraBrowserSlots, assignBrowserSlotScaled: assignBrowserSlotScaled, countOpenBrowsers: countOpenBrowsers, trafficLimit: trafficLimit, marginRule: marginRule, slowdownRequired: slowdownRequired, splitCombinedTasks: splitCombinedTasks, combinedPlan: combinedPlan, masterDecide: masterDecide, selfModifyStage: selfModifyStage, githubReadPlan: githubReadPlan, githubAccessAnswer: githubAccessAnswer, GITHUB_ACCESS_ANSWER: GITHUB_ACCESS_ANSWER, copyMethodAvailable: copyMethodAvailable, copyTextToClipboard: copyTextToClipboard, copyFeedbackLabel: copyFeedbackLabel, deviceIdFor: deviceIdFor, markDeviceTrusted: markDeviceTrusted, readDeviceTrust: readDeviceTrust, isDeviceTrusted: isDeviceTrusted, clearDeviceTrust: clearDeviceTrust, DEVICE_ID_KEY: DEVICE_ID_KEY, DEVICE_TRUST_KEY: DEVICE_TRUST_KEY, randomCheckupDelayMs: randomCheckupDelayMs, PIN_CHECKUP_MIN_MS: PIN_CHECKUP_MIN_MS, PIN_CHECKUP_MAX_MS: PIN_CHECKUP_MAX_MS, dispatchPanelText: dispatchPanelText };
     return;
   }
   var SERVER = (window.Fame && Fame.SERVER) || "https://fame-server.thastevefame.workers.dev";
@@ -308,6 +314,12 @@
        jamais transmis à OMEGA, jamais demandés par OMEGA. Injectée en
        tête des faits, avant toute autre règle. */
     if (k.work_rule) lines.push("RÈGLE DE FONCTIONNEMENT (prioritaire) : " + (typeof k.work_rule === "string" ? k.work_rule : (k.work_rule.rule || "")));
+    /* Connexion flottante + appareil + check-up variables (Steve,
+       00:15 EST) : menu Connexion/Déconnexion, fenêtres flottantes
+       seulement, appareil reconnu, re-vérification PIN aléatoire. */
+    if (k.login) lines.push("Connexion (flottante seulement, jamais intégrée dans la page) : " + (typeof k.login === "string" ? k.login : (k.login.flow || "")) + (k.login.menu_buttons ? " Menu : " + k.login.menu_buttons : ""));
+    if (k.device) lines.push("Vérification de l'appareil (sécurité renforcée) : " + (typeof k.device === "string" ? k.device : (k.device.rule || "")));
+    if (k.checkups) lines.push("Check-up double PIN variables : " + (typeof k.checkups === "string" ? k.checkups : (k.checkups.rule || "")));
     lines.push("Périmètre OMEGA : 15 sites (6 applis + 9 portails) — OMEGA gère les 15 sites, pas seulement les 6 applis.");
     k.apps.forEach(function (a) { lines.push("- " + a.name + " v" + (a.version || "?") + " — " + (a.url || "")); });
     if (Array.isArray(k.portals)) {
@@ -331,12 +343,134 @@
     if (k.traffic) lines.push("Achalandage (mesuré par OMEGA lui-même, " + (k.traffic.measured_at || "?") + ") : " + (k.traffic.sites_online != null ? k.traffic.sites_online + "/15 sites en ligne" : "sites non mesurés") + ", latence moyenne " + (k.traffic.avg_latency_ms != null ? k.traffic.avg_latency_ms + " ms" : "non mesurée") + " — la limite (navigateurs + charge max) est fixée par cet achalandage et recalculée à chaque cycle ; visites : non mesurables (beacon inactif) ; écoutes : non mesurables.");
     if (k.multitask) lines.push("Multi-tâches combiné au maximum : OMEGA combine navigation, vérification, recherche, fichiers et code en même temps, sur ses navigateurs indépendants, avec l'auto-gestion maître et le compteur de charge ; tâches lourdes en file si charge saturée (marge 10 %).");
     if (k.master_mode) lines.push("Mode auto-gestion maître : ACTIF — OMEGA gère lui-même les 15 sites, ses 15 navigateurs, sa charge et son code source ; validation par les 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) ; aucune poussée en ligne sans le feu vert explicite de MAÎTRE FAME.");
+    if (k.chat) lines.push("Boîte de chat : " + (typeof k.chat === "string" ? k.chat : (k.chat.copy || "")));
+    if (k.dispatch) lines.push("Répartiteur & SAO : " + (typeof k.dispatch === "string" ? k.dispatch : (k.dispatch.panel || "")));
     if (k.server) {
       if (k.server.version_live && k.server.version_live === k.server.version_prepared) lines.push("Serveur fame-server v" + k.server.version_live + " en ligne (dernière version déployée).");
       else lines.push("Serveur fame-server v" + (k.server.version_live || "?") + " en ligne ; v" + (k.server.version_prepared || "?") + " préparée (non déployée).");
     }
     if (k.counters) lines.push("Compteurs (base approximative 5 déc. 2026, staging) : Steve Fame " + (k.counters.steve_fame || "?") + " ; Fame Style " + (k.counters.fame_style || "?") + ".");
     if (k.booking) lines.push("Booking Steve Fame ($ CA) : intime " + (k.booking.intime || "?") + ", soirée " + (k.booking.soiree || "?") + ", grande salle " + (k.booking.grande_salle || "?") + ", grand événement " + (k.booking.grand_evenement || "?") + " ; prochain show " + (k.booking.next_show || "?") + ".");
+    return lines.join("\n");
+  }
+  /* Accès GitHub (Steve, 23:57 EST, gabarit 00:15 EST) : réponse
+     DÉTERMINISTE à « comment créer un accès via GitHub ? » — la vraie
+     procédure, noms exacts, jamais de tutoriel générique. Renvoie le
+     texte de la réponse ou null si ce n'est pas cette question. Ne
+     contient et ne demande aucun secret. (Texte déclaré en tête de
+     fichier, avant l'export Node.) */
+  function githubAccessAnswer(text) {
+    var n = normalizeText(text || "");
+    if (!n) return null;
+    if (n.indexOf("github") === -1) return null;
+    var isHow = n.indexOf("comment") !== -1;
+    var isAccess = n.indexOf("acces") !== -1 || n.indexOf("connecter") !== -1 || n.indexOf("connexion") !== -1 || n.indexOf("connecte") !== -1;
+    if (!isHow || !isAccess) return null;
+    return GITHUB_ACCESS_ANSWER;
+  }
+  /* Bouton Copier (Steve, 00:03 EST) : chaque bulle (OMEGA + Steve)
+     copie son texte exact. Presse-papiers moderne, repli textarea +
+     execCommand pour les anciens navigateurs. */
+  function copyMethodAvailable() {
+    try {
+      if (typeof navigator !== "undefined" && navigator && navigator.clipboard && typeof navigator.clipboard.writeText === "function") return "clipboard";
+      if (typeof document !== "undefined" && document && typeof document.createElement === "function") return "textarea";
+    } catch (e) { /* indisponible */ }
+    return "none";
+  }
+  function copyFeedbackLabel(copied) { return copied ? "Copié" : "Copier"; }
+  function copyTextFallback(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = String(text == null ? "" : text);
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function copyTextToClipboard(text) {
+    var method = copyMethodAvailable();
+    if (method === "clipboard") {
+      try { return navigator.clipboard.writeText(String(text == null ? "" : text)).then(function () { return true; }, function () { return copyTextFallback(text); }); }
+      catch (e) { return Promise.resolve(copyTextFallback(text)); }
+    }
+    if (method === "textarea") return Promise.resolve(copyTextFallback(text));
+    return Promise.resolve(false);
+  }
+  /* Vérification de l'appareil (Steve, 00:09 EST) : identifiant local
+     persistant + appareil reconnu. Le stockage est injecté (localStorage
+     en page, objet simple en tests). L'identifiant n'est jamais un
+     secret et ne quitte jamais l'appareil. (Clés déclarées en tête de
+     fichier, avant l'export Node.) */
+  function deviceIdFor(storage, randomFn) {
+    try {
+      var existing = storage && typeof storage.getItem === "function" ? storage.getItem(DEVICE_ID_KEY) : null;
+      if (existing && typeof existing === "string" && /^dev-[0-9a-f]{32}$/.test(existing)) return existing;
+      var rand = typeof randomFn === "function" ? randomFn : Math.random;
+      var hex = "";
+      for (var i = 0; i < 32; i++) hex += "0123456789abcdef"[Math.floor(rand() * 16)];
+      var id = "dev-" + hex;
+      if (storage && typeof storage.setItem === "function") { try { storage.setItem(DEVICE_ID_KEY, id); } catch (e) { /* stockage indisponible */ } }
+      return id;
+    } catch (e) { return "dev-unknown"; }
+  }
+  function markDeviceTrusted(storage, deviceId, email, nowMs) {
+    try {
+      if (!storage || typeof storage.setItem !== "function" || !deviceId || !email) return false;
+      storage.setItem(DEVICE_TRUST_KEY, JSON.stringify({ v: 1, deviceId: deviceId, email: String(email).toLowerCase(), trustedAt: nowMs || Date.now() }));
+      return true;
+    } catch (e) { return false; }
+  }
+  function readDeviceTrust(storage) {
+    try {
+      if (!storage || typeof storage.getItem !== "function") return null;
+      var raw = storage.getItem(DEVICE_TRUST_KEY);
+      if (!raw) return null;
+      var rec = JSON.parse(raw);
+      if (!rec || rec.v !== 1 || typeof rec.deviceId !== "string" || typeof rec.email !== "string") return null;
+      return rec;
+    } catch (e) { return null; }
+  }
+  function isDeviceTrusted(storage, deviceId, email) {
+    var rec = readDeviceTrust(storage);
+    if (!rec || !deviceId || !email) return false;
+    return rec.deviceId === deviceId && rec.email === String(email).toLowerCase();
+  }
+  function clearDeviceTrust(storage) {
+    try { if (storage && typeof storage.removeItem === "function") storage.removeItem(DEVICE_TRUST_KEY); return true; } catch (e) { return false; }
+  }
+  /* Check-up double PIN variables (Steve, 00:10 EST) : délai aléatoire
+     entre 5 et 25 minutes — jamais d'intervalle fixe prévisible.
+     (Bornes déclarées en tête de fichier, avant l'export Node.) */
+  function randomCheckupDelayMs(rand) {
+    var r = typeof rand === "function" ? rand() : Math.random();
+    if (!(r >= 0 && r <= 1)) r = Math.random();
+    return PIN_CHECKUP_MIN_MS + Math.floor(r * (PIN_CHECKUP_MAX_MS - PIN_CHECKUP_MIN_MS));
+  }
+  /* Panneau Répartiteur & SAO (Steve, 00:13 EST) : texte visible de la
+     file, des métriques de routage, des serveurs et des bascules.
+     `d` = OmegaDispatch.status() (ou null si non branché), `sao` =
+     { level, scheduled, analyses } (ou null). */
+  function dispatchPanelText(d, sao) {
+    if (!d) return "Répartiteur non branché — omega-dispatch.js n'est pas chargé dans cette page.";
+    var r = d.routing || {};
+    var lines = [];
+    lines.push("Répartiteur " + (d.started ? "démarré" : "arrêté") + (d.registryVersion ? " (registre v" + d.registryVersion + ")" : " (registre non chargé)") + " — local seulement.");
+    lines.push("File des tâches : " + (d.queued != null ? d.queued : "?") + " en file.");
+    lines.push("Routage : " + (r.decisions != null ? r.decisions : 0) + " décision(s), " + (r.routed != null ? r.routed : 0) + " routée(s), " + (r.queued != null ? r.queued : 0) + " mise(s) en file, " + (r.refused != null ? r.refused : 0) + " refusée(s), " + (r.fallbacks != null ? r.fallbacks : 0) + " secours hors rôle ; décision " + (r.decisionMsAvg != null ? r.decisionMsAvg + " ms en moyenne (max " + r.decisionMsMax + " ms)" : "non mesurée") + ".");
+    lines.push("Bascules serveurs : " + (r.switchAttempts != null ? r.switchAttempts : 0) + " tentative(s), " + (r.switchOk != null ? r.switchOk : 0) + " réussie(s), " + (r.switchFailed != null ? r.switchFailed : 0) + " échouée(s).");
+    var servers = d.servers || {};
+    var ids = Object.keys(servers);
+    if (!ids.length) lines.push("Serveurs : aucun état enregistré par le répartiteur pour l'instant.");
+    else ids.forEach(function (id) { var s = servers[id] || {}; lines.push("Serveur " + id + " : " + (s.status || "état inconnu") + (s.latencyMs != null ? ", " + s.latencyMs + " ms" : "") + (s.writes === false ? " (lecture seule)" : "")); });
+    if (d.channel) lines.push(d.channel);
+    if (!sao) lines.push("SAO non branché — omega-sao.js n'est pas chargé dans cette page.");
+    else lines.push("SAO : charge « " + (sao.level || "inconnue") + " », " + (sao.scheduled != null ? sao.scheduled : "?") + " tâche(s) planifiée(s), " + (sao.analyses != null ? sao.analyses : "?") + " constat(s) d'analyse conservé(s).");
     return lines.join("\n");
   }
   /* Auto-gestion du code source par OMEGA (Steve, 21:37 EST) : OMEGA
@@ -743,7 +877,8 @@
     filesOpen: false, queue: [], busyUpload: false,
     load: { level: "ok", tasks: null, eval: null, browsersOpen: 0, detail: null, updatedAt: null },
     fresh: { apps: null, appsAt: null, appsOk: null, loadAt: null, uploadsAt: null, uploadsCount: null, verify: null, sites: null, sitesAt: null, sitesOk: null, traffic: null, master: null },
-    knowledge: null, knowledgeFacts: ""
+    knowledge: null, knowledgeFacts: "",
+    deviceId: "", deviceRecognized: false, wasCreator: false, reverifyPrompted: false, checkupStarted: false
   };
   var els = {};
   var fileHandles = {}; // id -> File (session seulement, jamais persisté)
@@ -792,16 +927,138 @@
     return null;
   }
   function writeRoleCache(role) { saveJSON(ROLE_KEY, { role: role, expires: Date.now() + ROLE_CACHE_MS }); }
+  /* ---------- appareil + check-up PIN variables + panneau répartiteur ---------- */
+  var deviceMemStore = null;
+  function deviceStorage() {
+    try { if (typeof localStorage !== "undefined" && localStorage) return localStorage; } catch (e) { /* indisponible */ }
+    if (!deviceMemStore) {
+      var m = {};
+      deviceMemStore = {
+        getItem: function (k) { return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; },
+        setItem: function (k, v) { m[k] = String(v); },
+        removeItem: function (k) { delete m[k]; }
+      };
+    }
+    return deviceMemStore;
+  }
+  function markCurrentDeviceTrusted() {
+    var pin = pinApi();
+    var email = (pin && pin.getEmail) ? (pin.getEmail() || "") : "";
+    if (!email || !state.deviceId) return;
+    markDeviceTrusted(deviceStorage(), state.deviceId, email, Date.now());
+  }
+  function deviceTrustedNow() {
+    var pin = pinApi();
+    var email = (pin && pin.getEmail) ? (pin.getEmail() || "") : (state.creatorEmail || "");
+    if (!email || !state.deviceId) return false;
+    return isDeviceTrusted(deviceStorage(), state.deviceId, email);
+  }
+  /* Action sensible : re-vérification des deux PIN d'abord (fenêtre
+     flottante, jamais en chat). `fn` ne s'exécute que si la
+     vérification réussit (ou si la session élevée est encore valable). */
+  function withSensitiveCheck(fn) {
+    var pin = pinApi();
+    if (!pin || !pin.elevate || !pin.isElevated || pin.isElevated()) { fn(); return; }
+    pin.elevate("action sensible — commande créateur").then(function (ok) {
+      if (ok) { fn(); return; }
+      bubble("omega", "Action sensible non autorisée — vérifie tes deux PIN pour continuer.");
+      pushHist("omega", "Action sensible non autorisée — PIN non vérifiés.");
+      checkGate();
+    });
+  }
+  /* Check-up double PIN variables (Steve, 00:10 EST) : la fenêtre
+     flottante de re-vérification s'ouvre TOUTE SEULE au moment tiré
+     (délai aléatoire 5-25 min), avec le motif affiché. En cas de succès
+     la session continue ; sinon le verrouillage serveur s'applique. */
+  var pinCheckupTimer = null;
+  function schedulePinCheckup() {
+    if (pinCheckupTimer) { clearTimeout(pinCheckupTimer); pinCheckupTimer = null; }
+    var delay = randomCheckupDelayMs();
+    pinCheckupTimer = setTimeout(runPinCheckup, delay);
+  }
+  function runPinCheckup() {
+    pinCheckupTimer = null;
+    if (!state.creatorVerified || (typeof document !== "undefined" && document.hidden)) { schedulePinCheckup(); return; }
+    var pin = pinApi();
+    if (!pin || !pin.elevate) { schedulePinCheckup(); return; }
+    systemLine("Contrôle de sécurité variable — vérifie tes deux PIN dans la fenêtre qui s'ouvre toute seule. La session continue après la vérification.");
+    pin.elevate("contrôle de sécurité variable — vérification aléatoire").then(function () { schedulePinCheckup(); });
+  }
+  /* Panneau Répartiteur & SAO (Steve, 00:13 EST) : lecture seule,
+     actualisé toutes les 60 s avec la fraîcheur. */
+  function renderDispatchPanel() {
+    var out = $("omegaSimpleDispatchOut");
+    if (!out) return;
+    var D = (typeof window !== "undefined" && window.OmegaDispatch) ? window.OmegaDispatch : null;
+    var S = (typeof window !== "undefined" && window.OmegaSAO) ? window.OmegaSAO : null;
+    if (D && D.setServerState && state.fresh && (state.fresh.appsOk != null || state.fresh.loadAt)) {
+      try { D.setServerState("primary", { status: state.secours ? "offline" : "online" }); } catch (e) { /* affichage seulement */ }
+    }
+    var d = null;
+    try { d = D && D.status ? D.status() : null; } catch (e) { d = null; }
+    var sao = null;
+    if (S) {
+      try {
+        if (S.fetchLevel) S.fetchLevel();
+        sao = { level: S.level || null, scheduled: (S.listSchedule ? S.listSchedule().length : null), analyses: (S.lastAnalysis ? S.lastAnalysis.length : null) };
+      } catch (e) { sao = { level: null, scheduled: null, analyses: null }; }
+    }
+    out.textContent = dispatchPanelText(d, sao);
+  }
+  function startDispatchPanel() {
+    var D = (typeof window !== "undefined" && window.OmegaDispatch) ? window.OmegaDispatch : null;
+    renderDispatchPanel();
+    if (!D || D.started || !D.start) return;
+    try {
+      fetch("assets/omega-assistants.json").then(function (r) { return r.json(); }).then(function (reg) {
+        try { D.start(reg); } catch (e) { /* panneau inchangé */ }
+        renderDispatchPanel();
+      }).catch(function () { renderDispatchPanel(); });
+    } catch (e) { /* panneau inchangé */ }
+  }
+  /* Créateur vérifié : l'appareil devient reconnu (après vérification
+     complète) et les check-up PIN variables démarrent. */
+  function onCreatorOpen() {
+    state.wasCreator = true;
+    markCurrentDeviceTrusted();
+    state.deviceRecognized = deviceTrustedNow();
+    if (!state.checkupStarted) { state.checkupStarted = true; schedulePinCheckup(); }
+  }
+  /* Session expirée pendant que la page est ouverte, appareil reconnu :
+     jamais de déconnexion surprise — on propose la re-vérification
+     toute seule (fenêtre flottante), une seule fois par visite. */
+  function promptReverifyIfNeeded() {
+    if (!state.wasCreator || state.reverifyPrompted) return;
+    if (!deviceTrustedNow()) return;
+    state.reverifyPrompted = true;
+    var pin = pinApi();
+    systemLine("Session à re-vérifier — appareil reconnu : tes données et ton historique sont conservés, aucune déconnexion surprise. La fenêtre de re-vérification s'ouvre toute seule.");
+    if (!pin) return;
+    if (!pin.isLoggedIn() && pin.openLoginBox) pin.openLoginBox();
+    else if (!pin.isElevated() && pin.elevate) pin.elevate("session à re-vérifier — appareil reconnu");
+  }
   function checkGate() {
     var pin = pinApi();
     if (!pin) { state.gateState = "need-pin-system"; state.creatorVerified = false; updateCreatorBar(); return Promise.resolve(state.gateState); }
-    if (!pin.isLoggedIn()) { state.gateState = "need-login"; state.creatorVerified = false; updateCreatorBar(); return Promise.resolve(state.gateState); }
-    if (!pin.isElevated()) { state.gateState = "need-pins"; state.creatorVerified = false; state.creatorEmail = pin.getEmail() || ""; updateCreatorBar(); return Promise.resolve(state.gateState); }
+    if (!pin.isLoggedIn()) {
+      state.gateState = "need-login"; state.creatorVerified = false;
+      state.creatorEmail = pin.getEmail() || "";
+      state.deviceRecognized = deviceTrustedNow();
+      promptReverifyIfNeeded();
+      updateCreatorBar(); return Promise.resolve(state.gateState);
+    }
+    if (!pin.isElevated()) {
+      state.gateState = "need-pins"; state.creatorVerified = false; state.creatorEmail = pin.getEmail() || "";
+      state.deviceRecognized = deviceTrustedNow();
+      promptReverifyIfNeeded();
+      updateCreatorBar(); return Promise.resolve(state.gateState);
+    }
     var cached = readRoleCache();
     if (cached) {
       state.gateState = cached === "owner" ? "open" : "not-creator";
       state.creatorVerified = cached === "owner";
       state.creatorEmail = pin.getEmail() || "";
+      if (state.creatorVerified) onCreatorOpen();
       updateCreatorBar();
       return Promise.resolve(state.gateState);
     }
@@ -817,6 +1074,7 @@
           state.gateState = res.data.role === "owner" ? "open" : "not-creator";
           state.creatorVerified = res.data.role === "owner";
           state.creatorEmail = email;
+          if (state.creatorVerified) onCreatorOpen();
         }
         updateCreatorBar();
         return state.gateState;
@@ -835,11 +1093,11 @@
     state.gateCheckedOnce = true;
     if (!els.creatorBar) return;
     if (state.creatorVerified) {
-      els.creatorBar.innerHTML = "<span class=\"badge live\">Mode créateur — accès structure</span><span class=\"hint\">" + (state.autoConnected ? "Auto-connecté comme créateur" : "Connecté") + " : " + esc(state.creatorEmail || "MAÎTRE FAME") + " — seul MAÎTRE FAME peut faire travailler OMEGA sur la structure. Jetons en sessionStorage seulement, jamais de secret en clair. Révocation : « Se déconnecter » (jetons effacés + session supprimée côté serveur).</span>";
+      els.creatorBar.innerHTML = "<span class=\"badge live\">Mode créateur — accès structure</span><span class=\"hint\">" + (state.autoConnected ? "Auto-connecté comme créateur" : "Connecté") + " : " + esc(state.creatorEmail || "MAÎTRE FAME") + " — seul MAÎTRE FAME peut faire travailler OMEGA sur la structure. Jetons en sessionStorage seulement, jamais de secret en clair." + (state.deviceRecognized ? " Appareil reconnu — session maintenue tant que la page reste ouverte, déconnexion seulement par « Déconnexion »." : "") + " Révocation : « Se déconnecter » (jetons effacés + session supprimée côté serveur).</span>";
       if (els.loginBtn) els.loginBtn.textContent = "Se déconnecter";
     } else {
-      var why = state.gateState === "need-login" ? "Non connecté — requêtes normales pour tout le monde ; le travail sur la structure est réservé à MAÎTRE FAME."
-        : state.gateState === "need-pins" ? "Connecté — vérifie tes deux PIN pour débloquer l'accès structure (Steve seul)."
+      var why = state.gateState === "need-login" ? (state.deviceRecognized ? "Appareil reconnu — session à re-vérifier : reconnecte-toi, la boîte de connexion s'ouvre toute seule. Tes données sont conservées, aucune déconnexion surprise." : "Non connecté — requêtes normales pour tout le monde ; le travail sur la structure est réservé à MAÎTRE FAME.")
+        : state.gateState === "need-pins" ? (state.deviceRecognized ? "Appareil reconnu — vérifie tes deux PIN pour retrouver l'accès créateur (la fenêtre s'ouvre toute seule)." : "Connecté — vérifie tes deux PIN pour débloquer l'accès structure (Steve seul).")
         : state.gateState === "not-creator" ? "Compte connecté non créateur — requêtes normales seulement ; la structure est réservée à MAÎTRE FAME."
         : state.gateState === "role-unavailable" ? "Vérification du rôle impossible pour l'instant — requêtes normales seulement."
         : "Requêtes normales pour tout le monde ; le travail sur la structure est réservé à MAÎTRE FAME.";
@@ -854,6 +1112,25 @@
     var d = document.createElement("div");
     d.className = "bubble " + (who === "user" ? "user" : "omega") + (extraClass ? " " + extraClass : "");
     d.innerHTML = "<span class=\"who\">" + (who === "user" ? "Toi" : "OMEGA") + "</span><div class=\"body\">" + html + "</div>";
+    /* Bouton Copier (Steve, 00:03 EST) : sur CHAQUE bulle — réponses
+       d'OMEGA et messages de Steve — copie le texte exact affiché
+       (sans les balises). Confirmation visuelle « Copié ». */
+    try {
+      var bodyEl = d.querySelector(".body");
+      var copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "btn small copy-btn";
+      copyBtn.textContent = "Copier";
+      copyBtn.setAttribute("aria-label", "Copier ce message");
+      copyBtn.addEventListener("click", function () {
+        var txt = bodyEl ? bodyEl.textContent : "";
+        copyTextToClipboard(txt).then(function (ok) {
+          copyBtn.textContent = ok ? "Copié" : "Copie impossible";
+          setTimeout(function () { copyBtn.textContent = "Copier"; }, 1500);
+        });
+      });
+      d.appendChild(copyBtn);
+    } catch (e) { /* sans bouton Copier, la bulle reste affichée */ }
     els.log.appendChild(d);
     els.log.scrollTop = els.log.scrollHeight;
     return d;
@@ -1103,6 +1380,16 @@
       return;
     }
     var cls = classifySimpleTask(text);
+    /* Accès GitHub (Steve, 23:57 EST) : la question « comment créer un
+       accès via GitHub ? » reçoit la vraie procédure, noms exacts —
+       jamais de tutoriel générique. Réponse déterministe, avant tout
+       routage (une question « comment » n'est pas une commande). */
+    var ghAccess = githubAccessAnswer(text);
+    if (ghAccess) {
+      bubble("user", esc(text)); pushHist("user", text);
+      bubble("omega", esc(ghAccess)); pushHist("omega", ghAccess);
+      return;
+    }
     var structure = isStructureRequest(text);
     var access = decideAccess({ structureRequest: structure, creatorVerified: state.creatorVerified });
     if (access === "structure-refused") {
@@ -1173,7 +1460,11 @@
     }
     if (cls.route === "modify" && access === "structure-ok") {
       bubble("user", esc(text)); pushHist("user", text);
-      commandCard(text);
+      /* Check-up double PIN (Steve, 00:10 EST) : toujours une
+         re-vérification des deux PIN avant une action sensible. Si la
+         session élevée est encore valable (15 min), elevate() répond
+         vrai tout de suite ; sinon la fenêtre flottante s'ouvre. */
+      withSensitiveCheck(function () { commandCard(text); });
       return;
     }
     if (cls.route === "voice") {
@@ -1802,7 +2093,8 @@
       bug: $("omegaSimpleBug"), bugLog: $("omegaSimpleBugLog"),
       copyBug: $("omegaSimpleCopyBug"), exportBtn: $("omegaSimpleFilesExport"),
       loadBar: $("omegaSimpleLoad"), loadDetail: $("omegaSimpleLoadDetail"),
-      fresh: $("omegaSimpleFresh"), knowledge: $("omegaSimpleKnowledge")
+      fresh: $("omegaSimpleFresh"), knowledge: $("omegaSimpleKnowledge"),
+      dispatchOut: $("omegaSimpleDispatchOut"), dispatchRefresh: $("omegaSimpleDispatchRefresh")
     };
     if (!els.section || !els.log || !els.form) return;
     if (!fullMode) {
@@ -1815,6 +2107,18 @@
     renderBugLog();
     renderFilesPanel();
     renderLoad();
+    /* Vérification de l'appareil (Steve, 00:09 EST) : identifiant local
+       persistant ; l'appareil devient reconnu après une vérification
+       complète (connexion + double PIN) — jamais de déconnexion
+       surprise tant que la page reste ouverte. */
+    try { state.deviceId = deviceIdFor(deviceStorage()); } catch (e) { state.deviceId = ""; }
+    document.addEventListener("fame-pin:verified", markCurrentDeviceTrusted);
+    document.addEventListener("fame-pin:pins-set", markCurrentDeviceTrusted);
+    /* Panneau Répartiteur & SAO (Steve, 00:13 EST) : visible dans la
+       boîte, actualisé toutes les 60 s. */
+    startDispatchPanel();
+    setInterval(renderDispatchPanel, 60000);
+    if (els.dispatchRefresh) els.dispatchRefresh.addEventListener("click", renderDispatchPanel);
     checkGate();
     startWatchdog();
     startLoadAndFreshness();
