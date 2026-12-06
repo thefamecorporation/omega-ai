@@ -302,6 +302,12 @@
     if (!k || !Array.isArray(k.apps)) return "";
     var lines = [];
     lines.push("Écosystème Fame Software — référentiel du " + (k.generated_at || "?") + " (" + (k.status_note || "vérifié") + ") :");
+    /* Règle de fonctionnement (Steve, 23:59 EST) : OMEGA fait TOUT le
+       travail lui-même via ses navigateurs connectés ; MAÎTRE FAME tape
+       lui-même ses identifiants DIRECTEMENT sur le site — jamais en chat,
+       jamais transmis à OMEGA, jamais demandés par OMEGA. Injectée en
+       tête des faits, avant toute autre règle. */
+    if (k.work_rule) lines.push("RÈGLE DE FONCTIONNEMENT (prioritaire) : " + (typeof k.work_rule === "string" ? k.work_rule : (k.work_rule.rule || "")));
     lines.push("Périmètre OMEGA : 15 sites (6 applis + 9 portails) — OMEGA gère les 15 sites, pas seulement les 6 applis.");
     k.apps.forEach(function (a) { lines.push("- " + a.name + " v" + (a.version || "?") + " — " + (a.url || "")); });
     if (Array.isArray(k.portals)) {
