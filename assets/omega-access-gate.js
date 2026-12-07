@@ -1,4 +1,9 @@
 /* omega-access-gate.js — Acces OMEGA AI reserve aux comptes inscrits (Steve, 2026-12-07).
+ * v1.5 (Steve, 2026-12-07) — ordre de la boîte de connexion : le formulaire
+ *   de connexion (courriel, mot de passe, double PIN, « Se connecter ») est
+ *   désormais EN HAUT, la création de compte EN DESSOUS (index.html,
+ *   panneaux #fame-pin-login / #fame-pin-create-account inversés). Le focus
+ *   à l'ouverture de la boîte va donc sur le champ courriel de connexion.
  * v1.4 (Steve, 2026-12-07) — v1.3 + correctif B (debug acces createur) :
  *   session rejetee 401/404 -> jeton local efface avant lock(), sinon
  *   la modale n'affiche plus le formulaire de connexion.
@@ -283,7 +288,7 @@
   function openLogin() {
     buildOverlay(); applyLabels(); mountPinSection();
     overlay.hidden = false;
-    var email = $("fame-pin-email-new") || $("fame-pin-email");
+    var email = $("fame-pin-email") || $("fame-pin-email-new"); // v1.5 : connexion en haut -> focus sur le champ de connexion
     if (email) setTimeout(function () { try { email.focus(); } catch (e) {} }, 100);
   }
   function hideOverlay() { if (overlay) overlay.hidden = true; }
