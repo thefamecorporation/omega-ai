@@ -953,23 +953,275 @@
     if (!email || !state.deviceId) return false;
     return isDeviceTrusted(deviceStorage(), state.deviceId, email);
   }
-  /* Action sensible : re-vérification des deux PIN d'abord (fenêtre
-     flottante, jamais en chat). `fn` ne s'exécute que si la
+  /* ------------------- authentification DANS le chat (Steve, 2026-12-06 23:26) */
+  /* TOUT passe par le chat : inscription et connexion aussi — plus de
+     fenêtre flottante sur le site OMEGA AI. Les identifiants ne sont
+     JAMAIS tapés comme texte de chat (jamais affichés, jamais enregistrés
+     dans l'historique) : la carte affiche des champs masqués
+     (type=password) dans une bulle, et les valeurs partent directement
+     vers les fonctions FamePin existantes (mêmes appels serveur, mêmes
+     sessions, double PIN inchangé). La section #fame-pin reste dans le
+     DOM mais masquée (CSS) : ses champs servent de relais aux fonctions
+     FamePin, qui lisent leurs valeurs dedans. */
+  var authCardEl = null;
+  var authPendingFn = null;
+  function pinSectionEl(id) { return document.getElementById(id); }
+  function pinStatusText() {
+    var s = pinSectionEl("fame-pin-status");
+    return s ? (s.textContent || "").trim() : "";
+  }
+  function fillPinGroup(name, digits) {
+    var group = document.querySelector('[data-fame-pin-group="' + name + '"]');
+    if (!group) return false;
+    var inputs = group.querySelectorAll("input.fame-pin-box");
+    if (!inputs.length) return false;
+    for (var i = 0; i < inputs.length; i++) inputs[i].value = digits.charAt(i) || "";
+    return true;
+  }
+  function setSectionValue(id, value) {
+    var el = pinSectionEl(id);
+    if (el) el.value = value;
+  }
+  function observeAuth(checkOk, eventName, timeoutMs, done) {
+    var finished = false;
+    var iv = null;
+    var timer = null;
+    function finish(ok) {
+      if (finished) return;
+      finished = true;
+      if (iv) clearInterval(iv);
+      if (timer) clearTimeout(timer);
+      if (eventName) { try { document.removeEventListener(eventName, onEvent); } catch (e) {} }
+      done(ok, pinStatusText());
+    }
+    function onEvent() { finish(true); }
+    if (eventName) document.addEventListener(eventName, onEvent);
+    iv = setInterval(function () {
+      var ok = false;
+      try { ok = !!checkOk(); } catch (e) { ok = false; }
+      if (ok) finish(true);
+    }, 400);
+    timer = setTimeout(function () { finish(false); }, timeoutMs || 9000);
+  }
+  function authCardError(msg) {
+    if (!authCardEl) return;
+    var e = authCardEl.querySelector(".auth-error");
+    if (e) e.textContent = msg;
+  }
+  function closeAuthCard() {
+    authPendingFn = null;
+    if (authCardEl && authCardEl.parentNode) authCardEl.parentNode.removeChild(authCardEl);
+    authCardEl = null;
+  }
+  function showAuthCard(kind, pendingFn) {
+    var pin = pinApi();
+    if (!pin) { bubble("omega", "Le système de connexion est indisponible pour l'instant."); return; }
+    if (authCardEl) { try { authCardEl.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} return; }
+    authPendingFn = pendingFn || null;
+    var conf = {
+      login: { title: "Connexion", sub: "Ton courriel et ton mot de passe. Tes identifiants ne sont jamais affichés dans la conversation ni enregistrés dans l'historique.", submit: "Se connecter" },
+      create: { title: "Créer mon compte", sub: "Un courriel et un mot de passe (8 caractères minimum). Ensuite, tu définiras tes deux PIN.", submit: "Créer mon compte" },
+      setpins: { title: "Tes deux PIN", sub: "Deux PIN de 4 chiffres, différents l'un de l'autre. Ils protègent les actions sensibles.", submit: "Définir mes deux PIN" },
+      verifypins: { title: "Vérifie tes deux PIN", sub: "PIN 1 puis PIN 2 — session élevée 15 minutes.", submit: "Vérifier mes PIN" }
+    }[kind];
+    if (!conf) return;
+    var card = document.createElement("div");
+    card.className = "bubble omega auth-card";
+    var who = document.createElement("span");
+    who.className = "who"; who.textContent = "OMEGA";
+    var body = document.createElement("div");
+    body.className = "body";
+    var h = document.createElement("b"); h.textContent = conf.title;
+    var p = document.createElement("p"); p.textContent = conf.sub;
+    body.appendChild(h); body.appendChild(p);
+    var form = document.createElement("form");
+    form.className = "auth-form";
+    form.setAttribute("autocomplete", "off");
+    var inputs = {};
+    function addField(label, type, key, opts) {
+      var lab = document.createElement("label");
+      lab.textContent = label;
+      var inp = document.createElement("input");
+      inp.type = type;
+      inp.required = true;
+      if (opts) {
+        if (opts.maxlength) inp.maxLength = opts.maxlength;
+        if (opts.inputmode) inp.inputMode = opts.inputmode;
+        if (opts.autocomplete) inp.autocomplete = opts.autocomplete;
+        if (opts.minlength) inp.minLength = opts.minlength;
+      }
+      lab.appendChild(inp);
+      form.appendChild(lab);
+      inputs[key] = inp;
+      return inp;
+    }
+    if (kind === "login") {
+      addField("Courriel", "email", "email", { autocomplete: "email" });
+      addField("Mot de passe", "password", "password", { autocomplete: "current-password" });
+      var pre = "";
+      try { pre = pin.getEmail ? (pin.getEmail() || "") : ""; } catch (e) { pre = ""; }
+      if (!pre) { var em = pinSectionEl("fame-pin-email"); if (em && em.value) pre = em.value; }
+      if (pre) inputs.email.value = pre;
+    } else if (kind === "create") {
+      addField("Courriel", "email", "email", { autocomplete: "email" });
+      addField("Mot de passe (8 caractères minimum)", "password", "password", { autocomplete: "new-password", minlength: 8 });
+      addField("Confirme ton mot de passe", "password", "confirm", { autocomplete: "new-password" });
+    } else if (kind === "setpins") {
+      addField("PIN 1 (4 chiffres)", "password", "pin1", { inputmode: "numeric", maxlength: 4 });
+      addField("Confirme PIN 1", "password", "pin1c", { inputmode: "numeric", maxlength: 4 });
+      addField("PIN 2 (4 chiffres, différent de PIN 1)", "password", "pin2", { inputmode: "numeric", maxlength: 4 });
+      addField("Confirme PIN 2", "password", "pin2c", { inputmode: "numeric", maxlength: 4 });
+    } else if (kind === "verifypins") {
+      addField("PIN 1 (4 chiffres)", "password", "pin1", { inputmode: "numeric", maxlength: 4 });
+      addField("PIN 2 (4 chiffres)", "password", "pin2", { inputmode: "numeric", maxlength: 4 });
+    }
+    var actions = document.createElement("div");
+    actions.className = "auth-actions";
+    var submit = document.createElement("button");
+    submit.type = "submit";
+    submit.className = "btn primary";
+    submit.textContent = conf.submit;
+    var cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "btn small";
+    cancel.textContent = "Annuler";
+    cancel.addEventListener("click", function () { closeAuthCard(); });
+    actions.appendChild(submit);
+    actions.appendChild(cancel);
+    form.appendChild(actions);
+    var err = document.createElement("p");
+    err.className = "auth-error";
+    err.setAttribute("role", "alert");
+    form.appendChild(err);
+    card.appendChild(who);
+    card.appendChild(body);
+    card.appendChild(form);
+    els.log.appendChild(card);
+    els.log.scrollTop = els.log.scrollHeight;
+    authCardEl = card;
+    try { var first = form.querySelector("input"); if (first) first.focus(); } catch (e) {}
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      submitAuth(kind, inputs);
+    });
+  }
+  function isPin4(v) { return /^\d{4}$/.test(v || ""); }
+  function submitAuth(kind, inputs) {
+    var pin = pinApi();
+    if (!pin) { authCardError("Système de connexion indisponible."); return; }
+    var val = function (k) { return (inputs[k] ? inputs[k].value : "") || ""; };
+    var clear = function (k) { if (inputs[k]) inputs[k].value = ""; };
+    if (kind === "login") {
+      var email = val("email").trim();
+      var password = val("password");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { authCardError("Courriel invalide."); return; }
+      if (!password) { authCardError("Écris ton mot de passe."); return; }
+      setSectionValue("fame-pin-email", email);
+      setSectionValue("fame-pin-password", password);
+      clear("password");
+      pin.login();
+      observeAuth(function () { try { return pin.isLoggedIn(); } catch (e) { return false; } }, "fame-pin:login", 9000, function (ok, st) {
+        if (ok) {
+          closeAuthCard();
+          bubble("omega", st && st.indexOf("Connexion réussie") === 0 ? st : "Connexion réussie.");
+          pushHist("omega", "Connexion réussie.");
+          checkGate();
+          if (st && st.indexOf("Définissez") >= 0) showAuthCard("setpins");
+        } else {
+          authCardError(st || "Connexion impossible — vérifie ton courriel et ton mot de passe.");
+          clear("password");
+        }
+      });
+      return;
+    }
+    if (kind === "create") {
+      var cEmail = val("email").trim();
+      var cPass = val("password");
+      var cConf = val("confirm");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+\.[^\s@]+$/.test(cEmail)) { authCardError("Courriel invalide."); return; }
+      if (cPass.length < 8) { authCardError("Mot de passe trop court (8 caractères minimum)."); return; }
+      if (cPass !== cConf) { authCardError("Le mot de passe et sa confirmation diffèrent."); clear("confirm"); return; }
+      setSectionValue("fame-pin-email-new", cEmail);
+      setSectionValue("fame-pin-password-new", cPass);
+      setSectionValue("fame-pin-password-confirm", cConf);
+      clear("password"); clear("confirm");
+      pin.createAccount();
+      observeAuth(function () { return pinStatusText().indexOf("Compte créé") === 0; }, null, 9000, function (ok, st) {
+        if (ok) {
+          closeAuthCard();
+          bubble("omega", st || "Compte créé. Connecte-toi, puis définis tes deux PIN.");
+          pushHist("omega", "Compte créé.");
+          showAuthCard("login");
+        } else {
+          authCardError(st || "Création du compte impossible — réessaie.");
+          clear("password"); clear("confirm");
+        }
+      });
+      return;
+    }
+    if (kind === "setpins") {
+      var p1 = val("pin1"), p1c = val("pin1c"), p2 = val("pin2"), p2c = val("pin2c");
+      if (!isPin4(p1) || !isPin4(p1c) || !isPin4(p2) || !isPin4(p2c)) { authCardError("Chaque PIN doit avoir 4 chiffres."); return; }
+      if (p1 !== p1c) { authCardError("PIN 1 et sa confirmation diffèrent."); clear("pin1c"); return; }
+      if (p2 !== p2c) { authCardError("PIN 2 et sa confirmation diffèrent."); clear("pin2c"); return; }
+      if (p1 === p2) { authCardError("PIN 1 et PIN 2 doivent être différents."); clear("pin2"); clear("pin2c"); return; }
+      fillPinGroup("new1", p1); fillPinGroup("new1c", p1c); fillPinGroup("new2", p2); fillPinGroup("new2c", p2c);
+      clear("pin1"); clear("pin1c"); clear("pin2"); clear("pin2c");
+      pin.setPins();
+      observeAuth(function () { var s = pinStatusText(); return s.indexOf("PIN 1 et PIN 2 définis") === 0 || s.indexOf("PIN 1 et PIN 2 modifiés") === 0; }, "fame-pin:pins-set", 9000, function (ok, st) {
+        if (ok) {
+          closeAuthCard();
+          bubble("omega", st || "PIN 1 et PIN 2 définis. Double vérification active.");
+          pushHist("omega", "Deux PIN définis.");
+          checkGate();
+          showAuthCard("verifypins");
+        } else {
+          authCardError(st || "Définition des PIN impossible — réessaie.");
+        }
+      });
+      return;
+    }
+    if (kind === "verifypins") {
+      var v1 = val("pin1"), v2 = val("pin2");
+      if (!isPin4(v1) || !isPin4(v2)) { authCardError("Chaque PIN doit avoir 4 chiffres."); return; }
+      fillPinGroup("v1", v1); fillPinGroup("v2", v2);
+      clear("pin1"); clear("pin2");
+      var pending = authPendingFn; authPendingFn = null;
+      pin.verifyPins();
+      observeAuth(function () { try { return pin.isElevated(); } catch (e) { return false; } }, "fame-pin:verified", 9000, function (ok, st) {
+        if (ok) {
+          closeAuthCard();
+          bubble("omega", st && st.indexOf("PIN 1 et PIN 2 vérifiés") === 0 ? st : "PIN 1 et PIN 2 vérifiés. Session élevée : 15 minutes.");
+          pushHist("omega", "Double vérification réussie.");
+          checkGate();
+          if (pending) pending();
+        } else {
+          authCardError(st || "Vérification impossible — réessaie.");
+        }
+      });
+      return;
+    }
+  }
+
+  /* Action sensible : re-vérification des deux PIN d'abord (carte dans
+     le chat, jamais de fenêtre flottante). `fn` ne s'exécute que si la
      vérification réussit (ou si la session élevée est encore valable). */
   function withSensitiveCheck(fn) {
     var pin = pinApi();
-    if (!pin || !pin.elevate || !pin.isElevated || pin.isElevated()) { fn(); return; }
-    pin.elevate("action sensible — commande créateur").then(function (ok) {
-      if (ok) { fn(); return; }
-      bubble("omega", "Action sensible non autorisée — vérifie tes deux PIN pour continuer.");
-      pushHist("omega", "Action sensible non autorisée — PIN non vérifiés.");
-      checkGate();
-    });
+    if (!pin || !pin.isElevated || pin.isElevated()) { fn(); return; }
+    if (!pin.isLoggedIn()) {
+      bubble("omega", "Action sensible réservée au créateur — connecte-toi d'abord : tape /connexion.");
+      pushHist("omega", "Action sensible — connexion requise.");
+      showAuthCard("login");
+      return;
+    }
+    showAuthCard("verifypins", fn);
   }
-  /* Check-up double PIN variables (Steve, 00:10 EST) : la fenêtre
-     flottante de re-vérification s'ouvre TOUTE SEULE au moment tiré
-     (délai aléatoire 5-25 min), avec le motif affiché. En cas de succès
-     la session continue ; sinon le verrouillage serveur s'applique. */
+  /* Check-up double PIN variables (Steve, 00:10 EST, adapté 2026-12-06
+     23:26 : plus de fenêtre flottante — le contrôle se signale dans le
+     chat et la re-vérification se fait par /connexion). La session
+     continue après la vérification ; sinon le verrouillage serveur
+     s'applique. */
   var pinCheckupTimer = null;
   function schedulePinCheckup() {
     if (pinCheckupTimer) { clearTimeout(pinCheckupTimer); pinCheckupTimer = null; }
@@ -979,10 +1231,8 @@
   function runPinCheckup() {
     pinCheckupTimer = null;
     if (!state.creatorVerified || (typeof document !== "undefined" && document.hidden)) { schedulePinCheckup(); return; }
-    var pin = pinApi();
-    if (!pin || !pin.elevate) { schedulePinCheckup(); return; }
-    systemLine("Contrôle de sécurité variable — vérifie tes deux PIN dans la fenêtre qui s'ouvre toute seule. La session continue après la vérification.");
-    pin.elevate("contrôle de sécurité variable — vérification aléatoire").then(function () { schedulePinCheckup(); });
+    systemLine("Contrôle de sécurité variable — ta session élevée a expiré. Tape /connexion pour vérifier tes deux PIN et continuer.");
+    schedulePinCheckup();
   }
   /* Panneau Répartiteur & SAO (Steve, 00:13 EST) : lecture seule,
      actualisé toutes les 60 s avec la fraîcheur. */
@@ -1026,16 +1276,12 @@
   }
   /* Session expirée pendant que la page est ouverte, appareil reconnu :
      jamais de déconnexion surprise — on propose la re-vérification
-     toute seule (fenêtre flottante), une seule fois par visite. */
+     dans le chat (par /connexion), une seule fois par visite. */
   function promptReverifyIfNeeded() {
     if (!state.wasCreator || state.reverifyPrompted) return;
     if (!deviceTrustedNow()) return;
     state.reverifyPrompted = true;
-    var pin = pinApi();
-    systemLine("Session à re-vérifier — appareil reconnu : tes données et ton historique sont conservés, aucune déconnexion surprise. La fenêtre de re-vérification s'ouvre toute seule.");
-    if (!pin) return;
-    if (!pin.isLoggedIn() && pin.openLoginBox) pin.openLoginBox();
-    else if (!pin.isElevated() && pin.elevate) pin.elevate("session à re-vérifier — appareil reconnu");
+    systemLine("Session à re-vérifier — appareil reconnu : tes données et ton historique sont conservés, aucune déconnexion surprise. Tape /connexion pour vérifier tes deux PIN.");
   }
   function checkGate() {
     var pin = pinApi();
@@ -1368,6 +1614,8 @@
      libre continue d'aller vers OMEGA comme avant. */
   var COMMAND_LIST = [
     ["/aide", "Liste toutes les commandes."],
+    ["/connexion", "Se connecter (courriel + mot de passe, puis tes deux PIN) — dans le chat."],
+    ["/inscription", "Créer ton compte (courriel + mot de passe, puis tes deux PIN) — dans le chat."],
     ["/apps", "Les 6 applications Fame Software, avec leurs liens."],
     ["/relay", "Ouvre Relay dans un nouvel onglet."],
     ["/marketpulse", "Ouvre MarketPulse dans un nouvel onglet."],
@@ -1426,6 +1674,29 @@
       commandAnswer(text, esc(commandHelpText()), commandHelpText());
       return true;
     }
+    if (cmd === "connexion") {
+      var pinC = pinApi();
+      if (!pinC) { commandAnswer(text, "Le système de connexion est indisponible pour l'instant.", "Connexion indisponible."); return true; }
+      if (state.creatorVerified) { commandAnswer(text, "Tu es déjà connecté comme créateur, session élevée.", "Déjà connecté."); return true; }
+      bubble("user", esc(text)); pushHist("user", text);
+      if (!pinC.isLoggedIn()) {
+        bubble("omega", "Voici la carte de connexion — remplis-la ci-dessous. Tes identifiants ne sont jamais affichés dans la conversation.");
+        pushHist("omega", "Carte de connexion affichée.");
+        showAuthCard("login");
+      } else {
+        bubble("omega", "Tu es connecté. Voici la carte de vérification de tes deux PIN — session élevée 15 minutes.");
+        pushHist("omega", "Carte de vérification des PIN affichée.");
+        showAuthCard("verifypins");
+      }
+      return true;
+    }
+    if (cmd === "inscription") {
+      bubble("user", esc(text)); pushHist("user", text);
+      bubble("omega", "Voici la carte de création de compte — remplis-la ci-dessous. Ensuite, tu définiras tes deux PIN.");
+      pushHist("omega", "Carte de création de compte affichée.");
+      showAuthCard("create");
+      return true;
+    }
     if (cmd === "apps") {
       commandAnswer(text, "Les 6 applications Fame Software :<br>" + commandLinks(apps), "Les 6 applications Fame Software.");
       return true;
@@ -1452,10 +1723,10 @@
       if (state.creatorVerified) {
         commandAnswer(text, "Connecté comme créateur" + (state.creatorEmail ? " : " + esc(state.creatorEmail) : "") + " — seul MAÎTRE FAME peut faire travailler OMEGA sur la structure.", "Compte créateur : connecté.");
       } else {
-        var pin = pinApi();
-        if (pin && pin.openLoginBox) pin.openLoginBox();
-        else if (pin && pin.openPinBox) pin.openPinBox();
-        commandAnswer(text, "La boîte de connexion sécurisée s'ouvre : courriel + mot de passe, puis tes deux PIN (ou ton empreinte). Aucun identifiant ne se saisit dans le chat.", "Ouverture de la boîte de connexion.");
+        bubble("user", esc(text)); pushHist("user", text);
+        bubble("omega", "Voici la carte de connexion — remplis-la ci-dessous. Tes identifiants ne sont jamais affichés dans la conversation.");
+        pushHist("omega", "Carte de connexion affichée.");
+        showAuthCard("login");
       }
       return true;
     }
@@ -2330,10 +2601,13 @@
         postJSON(LOGOUT_URL, {}).then(done, done);
         return;
       }
-      if (pin.isLoggedIn() && !pin.isElevated() && pin.elevate) {
-        pin.elevate("accès créateur — boîte chat simplifiée").then(function () { checkGate(); });
-      } else if (pin.openLoginBox) pin.openLoginBox();
-      else if (pin.openPinBox) pin.openPinBox();
+      if (pin.isLoggedIn() && !pin.isElevated()) {
+        showAuthCard("verifypins");
+      } else if (!pin.isLoggedIn()) {
+        showAuthCard("login");
+      } else {
+        setMsg("Déjà connecté comme créateur, session élevée.", "ok");
+      }
       setTimeout(checkGate, 1000);
     });
     if (els.filesBtn) els.filesBtn.addEventListener("click", function () { openFilesPanel(!state.filesOpen); });

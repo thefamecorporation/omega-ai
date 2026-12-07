@@ -22,13 +22,13 @@ html,body{background:#000000;color:#ffffff;}
 body{font-family:Georgia,'Times New Roman',Times,serif;}
 .skip-link{position:absolute;top:0;left:0;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;z-index:100;color:#fff;background:#000;}
 .skip-link:focus{width:auto;height:auto;margin:0;padding:10px 16px;overflow:visible;clip:auto;clip-path:none;}
-.wrap{max-width:880px;margin:0 auto;padding:0 16px 48px;}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px 48px;}
 .omega-hero{text-align:center;padding:30px 0 6px;}
 .omega-mega-logo{width:min(300px,64vw);height:auto;display:block;margin:0 auto;}
 .omega-wordmark{font-family:Georgia,'Times New Roman',Times,serif;font-weight:400;font-size:clamp(2.1rem,8vw,3.2rem);letter-spacing:.18em;color:#ffffff;margin:12px 0 0;text-indent:.18em;}
-#sec-chat-simple{background:#000000;color:#ffffff;border:0;}
-.chatlog,.omega-chat-log{background:#000000;}
-.bubble{background:#000000 !important;color:#ffffff;border:1px solid #ffffff !important;}
+#sec-chat-simple{background:#000000;color:#ffffff;border:1px solid #ffffff;border-radius:32px;padding:28px 28px 24px;margin-top:20px;}
+.chatlog,.omega-chat-log{background:#000000;min-height:38vh;}
+.bubble{background:#000000 !important;color:#ffffff;border:1px solid #ffffff !important;border-radius:22px;}
 .bubble .who{color:#ffffff;}
 .bubble .body{color:#ffffff;}
 .bubble a{color:#ffffff;text-decoration:underline;}
@@ -48,6 +48,18 @@ summary{color:#ffffff;}
 a{color:#ffffff;}
 /* Connexion (PIN + empreinte) : même signature, le flux ne change pas. */
 #fame-pin,#fame-webauthn{background:#000000;color:#ffffff;}
+/* (Steve, 2026-12-06 23:26) TOUT passe par le chat : la section PIN ne
+   s'affiche plus (ses champs restent dans le DOM, FamePin les lit) et le
+   bouton flottant d'ouverture de la fenêtre PIN est masqué. */
+#fame-pin{display:none !important;}
+#fame-pin-modal-open{display:none !important;}
+/* Carte d'authentification dans le chat : champs masqués, jamais affichés
+   dans la conversation ni enregistrés dans l'historique. */
+.auth-card .auth-form{display:grid;gap:10px;margin-top:12px;}
+.auth-card label{display:grid;gap:4px;font-size:.92rem;color:#ffffff;}
+.auth-card input{width:100%;padding:10px 12px;border-radius:12px;}
+.auth-card .auth-actions{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;}
+.auth-error{color:#ff9d9d;font-size:.88rem;margin-top:8px;}
 #fame-pin input,#fame-webauthn input{background:#000000;color:#ffffff;border:1px solid #ffffff;}
 #fame-pin button,#fame-webauthn button{background:#000000;color:#ffffff;border:1px solid #ffffff;font-family:inherit;}
 .fame-pin-modal{background:#000000 !important;color:#ffffff !important;border:1px solid #ffffff !important;font-family:Georgia,'Times New Roman',Times,serif !important;}
