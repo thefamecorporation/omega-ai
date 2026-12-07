@@ -448,7 +448,8 @@
         html { scroll-behavior: auto; }
         .spin { animation: none; }
       }
-/* OMEGA Chat v1 (OMEGA Test Lab, staging) */
+
+      /* OMEGA Chat v1 (OMEGA Test Lab, staging) */
       .chat-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
       .lab-badge { font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
       .lang-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
@@ -471,13 +472,29 @@
       .approval.decided { border-color: var(--line); }
       .bugfix { border: 1px solid var(--live); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; background: var(--live-bg); }
 
-      
+      /* Visites des 15 sites (compteur Web Analytics, staging) — le reste
+         réutilise .sec-head, .manage-stats/.mstat, .grid.c3, .card, .badge,
+         .mini-data et .msg déjà définis ci-dessus. */
+      .visites-name { font-weight: 700; font-size: 1rem; }
+      .visites-path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; color: var(--ink-2); margin-top: 2px; }
+      .visites-num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+      .visites-card .mini-data .row b { font-weight: 700; }
+
+      /* Écoutes en direct — Steve Fame (compteur temps réel, 5 déc. 2026).
+         Bloc distinct sous la grille des visites : les écoutes et les
+         visites sont deux mesures différentes, jamais confondues. Le reste
+         réutilise .manage-stats/.mstat, .sub et .msg déjà définis. */
+      .ecoutes-block { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+      .ecoutes-block h3 { font-size: 1.15rem; margin: 0 0 4px; }
+      .ecoutes-block .sub { margin: 0 0 12px; }
+      .ecoutes-block .manage-stats { grid-template-columns: repeat(3, 1fr); }
+      @media (max-width: 760px) { .ecoutes-block .manage-stats { grid-template-columns: repeat(2, 1fr); } }
 
 /* ---- OMEGA boîte de chat simplifiée, interface unique (staging v1) ---- */
 /* Mode « boîte seule » : tout est caché sauf la boîte. Le menu minimal
    (bouton #fame-nav-btn + panneau) et la boîte flottante PIN restent
    visibles : ils sont hors des <section>. Échappatoire de test : ?full=1. */
-body.omega-simple-only section:not(#sec-chat-simple) { display: none !important; }
+body.omega-simple-only section:not(#sec-chat-simple):not(#fame-connexion) { display: none !important; }
 body.omega-simple-only #ticker,
 body.omega-simple-only #sp-mp-top-btn { display: none !important; }
 .omega-simple-creator { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
@@ -500,3 +517,9 @@ body.omega-simple-only #sp-mp-top-btn { display: none !important; }
 .omega-simple-load.sature{border-color:#dc2626;background:rgba(220,38,38,.08)}
 .omega-simple-load-detail{margin:6px 0 0;font-size:.85rem;color:var(--muted,#555)}
 .omega-simple-fresh,.omega-simple-knowledge{margin:6px 0 0;font-size:.85rem}
+/* Bouton Copier sur chaque bulle (Steve, 00:03 EST) : petit bouton
+   discret, cohérent avec la boîte (même .btn small que le reste). */
+.bubble .copy-btn { margin-top: 6px; }
+/* Panneau Répartiteur & SAO (Steve, 00:13 EST) : réutilise .panel,
+   .msg et .btn — aucun style nouveau sauf la sortie monospace. */
+#omegaSimpleDispatchOut { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .82rem; }
