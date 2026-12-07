@@ -1,4 +1,5 @@
 /* omega-access-gate.js — Acces OMEGA AI reserve aux comptes inscrits (Steve, 2026-12-07).
+ * v1.3 (Steve, 2026-12-07) — v1.2 + correctif formulaire invisible (voir v1.3 ci-bas).
  * v1.2 (Steve, 2026-12-07) — gate remis sur l'interface chat simple, SANS
  *   panneau de creation MP3/JPG/MP4/Hyper-Mastering, SANS bouton
  *   Telechargement, SANS panneau des connecteurs, SANS barre Compte createur.
@@ -26,6 +27,20 @@
  * - Chat bloque tant qu'aucun compte actif n'est VERIFIE COTE SERVEUR
  *   (GET /api/pin/status avec X-Login-Session). Si le serveur ne peut
  *   pas verifier, l'acces reste bloque avec un message clair.
+ * v1.3 (Steve, 2026-12-07) — CORRECTIF BUG FORMULAIRE INVISIBLE :
+ *   la modale s'affichait (titre + « Revérifier ma connexion » + « Fermer »)
+ *   mais AUCUN formulaire de connexion n'était visible : la section
+ *   #fame-pin, déplacée dans la modale par mountPinSection(), restait
+ *   masquée par la règle assets/omega.css:497
+ *   « body.omega-simple-only section:not(#sec-chat-simple):not(#fame-connexion)
+ *     { display: none !important; } » (spécificité 0,3,2 : les deux :not()
+ *   comptent comme des ID), qui BATTAIT la règle du gate
+ *   « #fame-login-modal-overlay #fame-pin » (0,2,0). Correctif en défense
+ *   en profondeur : (a) sélecteur renforcé 0,4,2 dans le CSS injecté,
+ *   (b) style en ligne !important posé sur la section au montage et
+ *   retiré au démontage, (c) exception :not(#fame-pin) ajoutée dans
+ *   omega.css:497 (la section reste masquée en page par
+ *   index.html « #fame-pin{display:none!important} »).
  * - Aucun identifiant ni PIN n'est lu, stocke ou envoye ici : la connexion
  *   et les PIN passent par FamePin (assets/fame-pin.js), deja en place.
  *   Ce fichier ne fait que verifier la session et verrouiller l'interface.
@@ -185,6 +200,7 @@
       "#fame-login-modal-overlay .fame-login-status{color:#ffd700;font-size:.92rem;margin:0 0 12px;min-height:1.2em}" +
       "#fame-login-modal-overlay .fame-login-status.error{color:#ff8a80}" +
       "#fame-login-modal-overlay #fame-pin{display:block!important;position:static!important;margin:0!important;max-width:none!important;width:100%!important}" +
+      "body.omega-simple-only #fame-login-modal-overlay #omega-gate-pin-slot section#fame-pin{display:block!important;position:static!important;margin:0!important;max-width:none!important;width:100%!important}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-title{display:none}" +
       "body.omega-locked #sec-chat-simple,body.omega-locked .omega-create{pointer-events:none;opacity:.55}" +
       "body.omega-locked #fame-login-modal-overlay{pointer-events:auto;opacity:1}";
@@ -248,8 +264,16 @@
     }
     var slot = $("omega-gate-pin-slot");
     if (slot && pinSection.parentNode !== slot) slot.appendChild(pinSection);
+    /* v1.3 — le formulaire DOIT être visible dans la modale : style en ligne
+       !important (bat toutes les règles auteur, y compris omega.css:497).
+       Retiré au démontage pour que la section reste masquée en page. */
+    if (pinSection.style) {
+      pinSection.style.setProperty("display", "block", "important");
+      pinSection.style.setProperty("position", "static", "important");
+    }
   }
   function unmountPinSection() {
+    if (pinSection && pinSection.style) { pinSection.style.removeProperty("display"); pinSection.style.removeProperty("position"); }
     if (pinSection && pinPlaceholder && pinPlaceholder.parentNode) pinPlaceholder.parentNode.insertBefore(pinSection, pinPlaceholder);
   }
 

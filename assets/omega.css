@@ -494,7 +494,7 @@
 /* Mode « boîte seule » : tout est caché sauf la boîte. Le menu minimal
    (bouton #fame-nav-btn + panneau) et la boîte flottante PIN restent
    visibles : ils sont hors des <section>. Échappatoire de test : ?full=1. */
-body.omega-simple-only section:not(#sec-chat-simple):not(#fame-connexion) { display: none !important; }
+body.omega-simple-only section:not(#sec-chat-simple):not(#fame-connexion):not(#fame-pin) { display: none !important; }
 body.omega-simple-only #ticker,
 body.omega-simple-only #sp-mp-top-btn { display: none !important; }
 .omega-simple-creator { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
