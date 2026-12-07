@@ -174,6 +174,7 @@
   var LOAD_URL = "/api/omega/load";
   var GITHUB_READ_URL = "/api/omega/github/read";
   var KNOWLEDGE_URL = "assets/omega-knowledge.json";
+  var ZETA_URL = "https://thefamecorporation.github.io/bunkers-os-zeta";
   var LOGOUT_URL = "/api/accounts/logout";
   var HIST_KEY = "omega.simple.hist.v1";
   var ROLE_KEY = "omega.simple.role.v1";
@@ -1668,6 +1669,7 @@
   var COMMAND_LIST = [
     ["/aide", "Liste toutes les commandes."],
     ["/connexion", "Se connecter (courriel + mot de passe, puis tes deux PIN) — dans le chat."],
+    ["/deconnexion", "Se déconnecter — la boîte de connexion reviendra à l'ouverture de la page."],
     ["/inscription", "Créer ton compte (courriel + mot de passe, puis tes deux PIN) — dans le chat."],
     ["/copier", "Copie la dernière réponse d'OMEGA."],
     ["/enregistrer", "Enregistre un message vocal (micro) et l'ajoute à tes fichiers."],
@@ -1689,7 +1691,7 @@
     ["/chanson <thème>", "Crée une chanson : paroles ALPHA + ta voix enregistrée (pas de chant IA)."],
     ["/musique", "Ta musique et tes inspirations (navigateur seulement)."],
     ["/google [sujet]", "Créer avec Google (MusicFX & Flow) : OMEGA prépare les prompts."],
-    ["/navigateurs [site]", "Ouvre les 15 navigateurs Bunkers OS, ou celui d'un site."],
+    ["/navigateurs [adresse]", "Ouvre tes navigateurs Zeta : n'importe quel site, ou un des 15."],
     ["/publier [texte]", "Publie (créateur seul, confirmation)."],
     ["/fichiers", "Tous les fichiers téléversés via cette boîte."],
     ["/compte", "Ton compte créateur (connexion sécurisée)."],
@@ -1722,6 +1724,7 @@
     return !!w;
   }
   function handleChatCommand(text) {
+    text = text.replace(/^\/d[ée]connexion/i, "/deconnexion");
     var m = /^\/([a-z0-9-]+)(?:\s+([\s\S]*))?$/i.exec(text);
     if (!m) return false;
     var cmd = m[1].toLowerCase();
@@ -1745,6 +1748,14 @@
         pushHist("omega", "Carte de vérification des PIN affichée.");
         showAuthCard("verifypins");
       }
+      return true;
+    }
+    if (cmd === "deconnexion" || cmd === "logout") {
+      var pinD = pinApi();
+      bubble("user", esc(text)); pushHist("user", text);
+      if (!pinD || !pinD.isLoggedIn || !pinD.isLoggedIn()) { bubble("omega", "Tu n'es pas connecté."); pushHist("omega", "Déconnexion : pas connecté."); return true; }
+      var doneD = function () { try { pinD.logout(); } catch (e) {} state.creatorVerified = false; state.autoConnected = false; checkGate(); bubble("omega", "Déconnecté. La boîte de connexion s'ouvrira à ta prochaine visite."); pushHist("omega", "Déconnecté."); };
+      postJSON(LOGOUT_URL, {}).then(doneD, doneD);
       return true;
     }
     if (cmd === "inscription") {
@@ -1888,7 +1899,17 @@
       return true;
     }
     if (cmd === "navigateurs") {
-      sendToOmega(args ? "Ouvre le navigateur Bunkers OS pour " + args : "Ouvre les 15 navigateurs");
+      bubble("user", esc(text)); pushHist("user", text);
+      var navUrl = args ? extractSiteUrl(args) : "";
+      if (navUrl) {
+        var rn = openZeta(navUrl, "zeta-libre");
+        bubble("omega", rn.opened ? ("Navigateur Zeta ouvert pour " + navUrl + (rn.reused ? " (onglet déjà ouvert, réutilisé)" : "") + " — le Bouclier analyse l'adresse, puis ouvre le site : connecte-toi toi-même dedans.") : (rn.reason === "charge-bloque" ? "Ouverture bloquée par le compteur de charge." : "Je n'ai pas pu ouvrir l'onglet : ton navigateur bloque les fenêtres pop-up. Autorise-les pour ce site et redis-le moi."));
+        pushHist("omega", "Navigateur Zeta ouvert : " + navUrl + ".");
+      } else {
+        renderZetaPanel();
+        bubble("omega", "Voici tes navigateurs Zeta — tape n'importe quelle adresse, ou choisis un des 15 sites.");
+        pushHist("omega", "Panneau Navigateurs Zeta affiché.");
+      }
       return true;
     }
     if (cmd === "eval") {
@@ -1989,7 +2010,16 @@
         else if (r.reason === "charge-bloque") tmsg = "Ouverture bloquée par le compteur de charge pour " + task.site + " : 15 à 20 % de marge serveur restent réservés aux requêtes des clients — la charge ne doit jamais atteindre 100 %. Ta demande reste enregistrée sur le slot " + task.slot + " et s'ouvrira quand la charge redescendra.";
         else tmsg = "Je n'ai pas pu ouvrir l'onglet pour " + task.site + " : ton navigateur bloque les fenêtres pop-up. Autorise-les pour ce site et redis-le moi. Ta demande reste enregistrée sur le slot " + task.slot + " (compteur de charge) — aucune ouverture simulée.";
       } else {
-        tmsg = "Je n'ai pas reconnu le site dans ta demande — dis-moi lequel des 15 sites (ou « ouvre les 15 navigateurs »), et j'ouvre son navigateur Bunkers OS dédié.";
+        var anyUrl = extractSiteUrl(text);
+        if (anyUrl) {
+          var rz = openZeta(anyUrl, "zeta-libre");
+          if (rz.opened) tmsg = "Navigateur Zeta ouvert pour " + anyUrl + (rz.reused ? " (onglet déjà ouvert, réutilisé)" : "") + " — le Bouclier analyse l'adresse, puis ouvre le site : connecte-toi toi-même dedans.";
+          else if (rz.reason === "charge-bloque") tmsg = "Ouverture bloquée par le compteur de charge pour " + anyUrl + " : 15 à 20 % de marge serveur restent réservés aux requêtes des clients.";
+          else tmsg = "Je n'ai pas pu ouvrir l'onglet pour " + anyUrl + " : ton navigateur bloque les fenêtres pop-up. Autorise-les pour ce site et redis-le moi.";
+        } else {
+          renderZetaPanel();
+          tmsg = "Voici tes navigateurs Zeta — tape n'importe quelle adresse, ou choisis un des 15 sites : le Bouclier analyse, puis tu te connectes toi-même dedans.";
+        }
       }
       bubble("omega", tmsg);
       pushHist("omega", "Demande navigateur traitée : " + (task.slot || "sans site reconnu") + ".");
@@ -2331,10 +2361,114 @@
       return { opened: false, reason: "charge-bloque" };
     }
     var w = null;
-    try { w = window.open(url, "omega-" + slot.id, "noopener"); } catch (e) { w = null; }
+    /* Navigateurs Zeta (Steve, 2026-12-07 02:23) : on n'ouvre plus le site
+       directement — on ouvre le navigateur Bunkers OS Zeta avec l'adresse
+       pré-remplie dans le Bouclier (?lien=), pour que Steve se connecte
+       lui-même dedans. */
+    var target = url.indexOf("bunkers-os-zeta") !== -1 ? url : ZETA_URL + "/?lien=" + encodeURIComponent(url);
+    try { w = window.open(target, "omega-" + slot.id, "noopener"); } catch (e) { w = null; }
     if (!w) return { opened: false, reason: "popup-bloque" };
     browserTabs[slot.id] = w;
     return { opened: true, reused: false };
+  }
+  /* Navigateurs Zeta (Steve, 2026-12-07 02:23) : n'importe quel site,
+     pas seulement les 15 — le Bouclier analyse l'adresse, Steve se
+     connecte lui-même dedans. */
+  function zetaUrlFor(url) { return ZETA_URL + "/?lien=" + encodeURIComponent(url); }
+  function normalizeSiteUrl(raw) {
+    var u = String(raw || "").trim();
+    if (!u) return "";
+    if (/^https?:\/\//i.test(u)) return u;
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(u)) return "https://" + u;
+    return "";
+  }
+  function extractSiteUrl(text) {
+    var m = String(text || "").match(/https?:\/\/[^\s"'<>]+/i);
+    if (m) return m[0].replace(/[.,;:!?]+$/, "");
+    var d = String(text || "").match(/(?:www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/[^\s"'<>]*)?/i);
+    if (d) return normalizeSiteUrl(d[0]);
+    return "";
+  }
+  function openZeta(url, slotId) { return openBrowserTab({ id: slotId || "zeta-libre" }, url); }
+  var ZETA_FALLBACK_SITES = [
+    ["Relay", "https://thefamecorporation.github.io/relay", "relay"],
+    ["MarketPulse", "https://thefamecorporation.github.io/marketpulse", "marketpulse"],
+    ["Business Ultimum", "https://thefamecorporation.github.io/business-ultimum", "business-ultimum"],
+    ["OMEGA AI", "https://thefamecorporation.github.io/omega-ai", "omega-ai"],
+    ["Bunkers OS Zeta", "https://thefamecorporation.github.io/bunkers-os-zeta", "bunkers-os-zeta"],
+    ["WB1", "https://thefamecorporation.github.io/wb1", "wb1"],
+    ["Steve Fame", "https://thefamecorporation.github.io/stevefame", "stevefame"],
+    ["Fame Software", "https://thefamecorporation.github.io/famesoftware", "famesoftware"],
+    ["The Fame Corporation", "https://thefamecorporation.github.io/thefamecorporation", "thefamecorporation"],
+    ["R3R Production", "https://r3rproduction.github.io/r3rproduction", "r3rproduction"],
+    ["Chikas", "https://r3rproduction.github.io/chikas", "chikas"],
+    ["El-Padré de la Cornus", "https://r3rproduction.github.io/elpadredelacornus", "elpadredelacornus"],
+    ["King Cognac Bear", "https://r3rproduction.github.io/kingcognacbear", "kingcognacbear"],
+    ["Fame Style", "https://r3rproduction.github.io/famestyle", "famestyle"],
+    ["F.T.N.", "https://r3rproduction.github.io/ftn", "ftn"]
+  ];
+  function renderZetaPanel() {
+    var card = document.createElement("div");
+    card.className = "bubble omega zeta-panel";
+    var sites = [];
+    if (state.knowledge) {
+      var all = (state.knowledge.apps || []).concat(state.knowledge.portals || []);
+      all.forEach(function (s) { if (s && s.url) sites.push([s.name || s.slug, s.url, s.slug || ""]); });
+    }
+    if (!sites.length) sites = ZETA_FALLBACK_SITES;
+    var html = "<span class=\"who\">OMEGA</span><div class=\"body\">" +
+      "<b>Navigateurs Zeta — Bunkers OS</b><br>" +
+      "<span style=\"color:#d8d8d8\">Tape n'importe quelle adresse, ou choisis un site. Le Bouclier analyse l'adresse, puis tu ouvres le site et tu te connectes toi-même dedans.</span>" +
+      "<div style=\"display:flex;gap:8px;margin-top:10px\">" +
+      "<input class=\"zeta-addr\" type=\"text\" inputmode=\"url\" placeholder=\"adresse d'un site, ex. google.com\" style=\"flex:1;min-width:0;min-height:46px;padding:10px 12px;border:1px solid #fff;border-radius:10px;background:#000;color:#fff;font-family:Georgia,serif;font-size:16px\" aria-label=\"Adresse d'un site\">" +
+      "<button class=\"zeta-open\" type=\"button\" style=\"min-height:46px;padding:10px 16px;border:1px solid #fff;border-radius:10px;background:#fff;color:#000;font-family:Georgia,serif;font-size:15px;font-weight:700;white-space:nowrap\">Ouvrir dans Zeta</button>" +
+      "</div>" +
+      "<div class=\"zeta-status\" style=\"margin-top:8px;font-size:.9rem;color:#d8d8d8\"></div>" +
+      "<div style=\"display:flex;flex-wrap:wrap;gap:8px;margin-top:10px\">" +
+      sites.map(function (s) { return "<button type=\"button\" class=\"zeta-site\" data-url=\"" + esc(s[1]) + "\" data-slug=\"" + esc(s[2] || "") + "\" style=\"min-height:44px;padding:8px 14px;border:1px solid #fff;border-radius:10px;background:#000;color:#fff;font-family:Georgia,serif;font-size:14px\">" + esc(s[0]) + "</button>"; }).join("") +
+      "</div>" +
+      "<div style=\"display:flex;gap:8px;margin-top:10px\">" +
+      "<button type=\"button\" class=\"zeta-home\" style=\"flex:1;min-height:46px;padding:10px 14px;border:1px solid #fff;border-radius:10px;background:#000;color:#fff;font-family:Georgia,serif;font-size:15px\">Ouvrir Zeta (navigateur vide)</button>" +
+      "<button type=\"button\" class=\"zeta-all\" style=\"flex:1;min-height:46px;padding:10px 14px;border:1px solid #fff;border-radius:10px;background:#fff;color:#000;font-family:Georgia,serif;font-size:15px;font-weight:700\">Ouvrir les 15</button>" +
+      "</div></div>";
+    card.innerHTML = html;
+    els.log.appendChild(card);
+    els.log.scrollTop = els.log.scrollHeight;
+    var status = card.querySelector(".zeta-status");
+    var setStatus = function (tx) { if (status) status.textContent = tx; };
+    var addr = card.querySelector(".zeta-addr");
+    var openAddr = function () {
+      var u = extractSiteUrl(addr ? addr.value : "");
+      if (!u) { setStatus("Tape une adresse, ex. google.com"); if (addr) addr.focus(); return; }
+      var r = openZeta(u, "zeta-libre");
+      setStatus(r.opened ? ("Ouvert dans Zeta : " + u + (r.reused ? " (onglet déjà ouvert)" : "")) : (r.reason === "charge-bloque" ? "Ouverture bloquée par le compteur de charge." : "Ton navigateur bloque les fenêtres pop-up — autorise-les pour ce site."));
+      pushHist("omega", "Navigateur Zeta ouvert : " + u + ".");
+    };
+    var openBtn = card.querySelector(".zeta-open");
+    if (openBtn) openBtn.addEventListener("click", openAddr);
+    if (addr) addr.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); openAddr(); } });
+    card.querySelectorAll(".zeta-site").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var u = b.getAttribute("data-url") || "";
+        var slug = b.getAttribute("data-slug") || "libre";
+        var r = openZeta(u, "zeta-" + slug);
+        setStatus(r.opened ? ("Ouvert dans Zeta : " + u) : (r.reason === "charge-bloque" ? "Ouverture bloquée par le compteur de charge." : "Ton navigateur bloque les fenêtres pop-up — autorise-les pour ce site."));
+        pushHist("omega", "Navigateur Zeta ouvert : " + u + ".");
+      });
+    });
+    var homeBtn = card.querySelector(".zeta-home");
+    if (homeBtn) homeBtn.addEventListener("click", function () {
+      var w = null;
+      try { w = window.open(ZETA_URL, "omega-zeta", "noopener"); } catch (e) { w = null; }
+      setStatus(w ? "Navigateur Zeta ouvert." : "Ton navigateur bloque les fenêtres pop-up — autorise-les pour ce site.");
+    });
+    var allBtn = card.querySelector(".zeta-all");
+    if (allBtn) allBtn.addEventListener("click", function () {
+      var res = openAllSiteBrowsers();
+      setStatus("15 navigateurs Zeta : " + res.opened + " ouvert(s), " + res.reused + " réutilisé(s), " + res.blocked + " bloqué(s).");
+      pushHist("omega", "Ouverture des 15 navigateurs Zeta : " + res.opened + " ouverts, " + res.reused + " réutilisés, " + res.blocked + " bloqués.");
+    });
+    return card;
   }
   function countOpenBrowserTabs() {
     var states = [];
