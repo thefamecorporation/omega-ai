@@ -1362,7 +1362,200 @@
       pushHist("omega", "Tâche lourde mise en file (combiné).");
     });
   }
+  /* ------------------- commandes chat (Steve, 2026-12-06 23:07) ---- */
+  /* Le site n'affiche plus que la boîte de chat : chaque option est une
+     commande /xxx. Une commande inconnue renvoie vers /aide. Le texte
+     libre continue d'aller vers OMEGA comme avant. */
+  var COMMAND_LIST = [
+    ["/aide", "Liste toutes les commandes."],
+    ["/apps", "Les 6 applications Fame Software, avec leurs liens."],
+    ["/relay", "Ouvre Relay dans un nouvel onglet."],
+    ["/marketpulse", "Ouvre MarketPulse dans un nouvel onglet."],
+    ["/business", "Ouvre Business Ultimum dans un nouvel onglet."],
+    ["/bunkers", "Ouvre Bunkers OS Zeta dans un nouvel onglet."],
+    ["/wb1", "Ouvre WB1 dans un nouvel onglet."],
+    ["/portails", "Les 4 portails (Fame Software, The Fame Corporation, R3R Production, Steve Fame), avec leurs liens."],
+    ["/statut", "État réel du serveur et des applis."],
+    ["/marches [symbole]", "Cours des marchés (DELTA)."],
+    ["/recherche <question>", "Recherche (ALPHA)."],
+    ["/image <description>", "Crée une image (BETA, Workers AI)."],
+    ["/video <description>", "Vidéo — état réel honnête (pas de MP4 serveur)."],
+    ["/voix <texte>", "Lit le texte à voix haute (GAMMA)."],
+    ["/chanson <thème>", "Crée une chanson : paroles ALPHA + ta voix enregistrée (pas de chant IA)."],
+    ["/musique", "Ta musique et tes inspirations (navigateur seulement)."],
+    ["/google [sujet]", "Créer avec Google (MusicFX & Flow) : OMEGA prépare les prompts."],
+    ["/navigateurs [site]", "Ouvre les 15 navigateurs Bunkers OS, ou celui d'un site."],
+    ["/publier [texte]", "Publie (créateur seul, confirmation)."],
+    ["/fichiers", "Tous les fichiers téléversés via cette boîte."],
+    ["/compte", "Ton compte créateur (connexion sécurisée)."],
+    ["/gestion", "Centre de gestion des 6 applis : liens + commandes utiles."],
+    ["/console", "La console OMEGA — c'est cette boîte."],
+    ["/debuter", "Par où commencer, en 3 actions."],
+    ["/confidentialite", "Ce qui quitte ton navigateur, module par module."],
+    ["/limites", "Limites connues, sans détour."],
+    ["/bugs", "Journal des bugs système."],
+    ["/eval <produit>", "Évalue un produit (estimation, jamais un prix confirmé)."]
+  ];
+  function commandHelpText() {
+    var lines = ["Commandes OMEGA — tape une commande, OMEGA obéit :"];
+    COMMAND_LIST.forEach(function (c) { lines.push(c[0] + " — " + c[1]); });
+    lines.push("Texte libre : pose ta question normalement, OMEGA répond.");
+    return lines.join("\n");
+  }
+  function commandLinks(list) {
+    return list.map(function (a) {
+      return "<a href=\"" + a[1] + "\" target=\"_blank\" rel=\"noopener\">" + esc(a[0]) + "</a>";
+    }).join("<br>");
+  }
+  function commandAnswer(text, html, plain) {
+    bubble("user", esc(text)); pushHist("user", text);
+    bubble("omega", html); pushHist("omega", plain);
+  }
+  function openAppTab(url) {
+    var w = null;
+    try { w = window.open(url, "_blank", "noopener"); } catch (e) { w = null; }
+    return !!w;
+  }
+  function handleChatCommand(text) {
+    var m = /^\/([a-z0-9-]+)(?:\s+([\s\S]*))?$/i.exec(text);
+    if (!m) return false;
+    var cmd = m[1].toLowerCase();
+    var args = (m[2] || "").trim();
+    var apps = [["OMEGA AI", "https://thefamecorporation.github.io/omega-ai"]].concat(MENU_APPS);
+    if (cmd === "aide") {
+      commandAnswer(text, esc(commandHelpText()), commandHelpText());
+      return true;
+    }
+    if (cmd === "apps") {
+      commandAnswer(text, "Les 6 applications Fame Software :<br>" + commandLinks(apps), "Les 6 applications Fame Software.");
+      return true;
+    }
+    if (cmd === "portails") {
+      commandAnswer(text, "Les 4 portails :<br>" + commandLinks(MENU_PORTALS), "Les 4 portails.");
+      return true;
+    }
+    var appUrl = null;
+    if (cmd === "relay") appUrl = "https://thefamecorporation.github.io/relay";
+    else if (cmd === "marketpulse") appUrl = "https://thefamecorporation.github.io/marketpulse";
+    else if (cmd === "business") appUrl = "https://thefamecorporation.github.io/business-ultimum";
+    else if (cmd === "bunkers") appUrl = "https://thefamecorporation.github.io/bunkers-os-zeta";
+    else if (cmd === "wb1") appUrl = "https://thefamecorporation.github.io/wb1";
+    if (appUrl) {
+      var opened = openAppTab(appUrl);
+      commandAnswer(text, opened
+        ? "J'ouvre " + esc(cmd) + " dans un nouvel onglet."
+        : "Je n'ai pas pu ouvrir l'onglet (fenêtres pop-up bloquées ?) — voici le lien : <a href=\"" + appUrl + "\" target=\"_blank\" rel=\"noopener\">" + appUrl + "</a>.",
+        opened ? "Ouverture de " + cmd + "." : "Ouverture de " + cmd + " bloquée — lien fourni.");
+      return true;
+    }
+    if (cmd === "compte") {
+      if (state.creatorVerified) {
+        commandAnswer(text, "Connecté comme créateur" + (state.creatorEmail ? " : " + esc(state.creatorEmail) : "") + " — seul MAÎTRE FAME peut faire travailler OMEGA sur la structure.", "Compte créateur : connecté.");
+      } else {
+        var pin = pinApi();
+        if (pin && pin.openLoginBox) pin.openLoginBox();
+        else if (pin && pin.openPinBox) pin.openPinBox();
+        commandAnswer(text, "La boîte de connexion sécurisée s'ouvre : courriel + mot de passe, puis tes deux PIN (ou ton empreinte). Aucun identifiant ne se saisit dans le chat.", "Ouverture de la boîte de connexion.");
+      }
+      return true;
+    }
+    if (cmd === "fichiers") {
+      openFilesPanel(true);
+      commandAnswer(text, "Voici tous les fichiers téléversés via cette boîte. Tu peux les chercher, relancer un envoi ou retirer une entrée de la liste.", "Panneau des fichiers ouvert.");
+      return true;
+    }
+    if (cmd === "publier") {
+      if (args) { sendToOmega("Publie : " + args); return true; }
+      if (els.input) { els.input.value = "Publie : "; els.input.focus(); }
+      commandAnswer(text, "Écris ce qu'il faut publier après « Publie : » puis envoie. La publication est réservée à MAÎTRE FAME, avec confirmation.", "Prêt à publier — texte à compléter.");
+      return true;
+    }
+    if (cmd === "bugs") {
+      var det = els.section ? els.section.querySelector("details.fold") : null;
+      if (det) det.open = true;
+      var n = loadJSON(BUGS_KEY, []).length;
+      commandAnswer(text, n ? n + " bug(s) système signalé(s) — voir le journal ci-dessous." : "Aucun bug système signalé pour l'instant — voir le journal ci-dessous.", "Journal des bugs affiché.");
+      return true;
+    }
+    if (cmd === "confidentialite") {
+      commandAnswer(text, "Confidentialité — ce qui quitte ton navigateur : tes questions partent vers le serveur Cloudflare (réponses llama-3.3-70b, Workers AI) ; tes descriptions d'image aussi (flux-1-schnell) ; la lecture à voix haute reste dans ton navigateur ; la voix serveur MP3 envoie le texte au serveur (0,02 $ / 1 000 caractères). Les marchés, la santé et les diagnostics sont de simples lectures — aucun texte saisi n'est transmis. Tes fichiers audio et tes artistes d'inspiration restent dans ton navigateur. N'y mets jamais de données personnelles sensibles, ni de mot de passe ou de PIN.", "Confidentialité affichée.");
+      return true;
+    }
+    if (cmd === "limites") {
+      commandAnswer(text, "Limites connues, sans détour : réel ou rien — aucune simulation. Vidéo MP4 côté serveur : indisponible (fournisseurs payants) ; seule l'animation locale WebM existe. Chansons chantées par IA : retirées (Suno/Udio payants, non branchés) — restent les paroles écrites par ALPHA et l'assemblage local avec ta propre voix enregistrée. Images : générées en direct via Workers AI (flux-1-schnell). Évaluations : des estimations, jamais des prix confirmés.", "Limites affichées.");
+      return true;
+    }
+    if (cmd === "debuter") {
+      commandAnswer(text, "Par où commencer, en 3 actions — sans compte : 1) Pose ta première question ici, OMEGA répond en direct. 2) Essaie ALPHA, l'assistante recherche, dans le Labo ALPHA de Relay. 3) Vois l'état réel des 6 applis avec /statut.", "Par où commencer affiché.");
+      return true;
+    }
+    if (cmd === "google") {
+      if (args) { sendToOmega("Prépare un prompt d'instrumental MusicFX et des prompts vidéo Flow pour : " + args); return true; }
+      commandAnswer(text, "Créer avec Google — MusicFX & Flow : OMEGA prépare les prompts, tu génères dans les outils Google, tu rapportes les fichiers, OMEGA assemble la chanson et la vidéo ici, localement. Honnêtement : MusicFX et Flow sont des outils Google externes — OMEGA ne les pilote pas directement. Il te faut un compte Google. MusicFX génère des instrumentaux seulement (pas de voix, morceaux de 30 à 70 secondes). Flow fonctionne par crédits (offre gratuite limitée). Dis-moi par exemple : /google une ambiance sombre pour un clip de rap.", "Créer avec Google expliqué.");
+      return true;
+    }
+    if (cmd === "musique") {
+      commandAnswer(text, "Ta musique, tes inspirations : importe tes fichiers audio (MP3, WAV, OGG, M4A…) avec le bouton « Joindre des fichiers » ci-dessous — ils restent dans ton navigateur, jamais envoyés au serveur, et disparaissent si tu fermes la page. Ajoute tes artistes d'inspiration : OMEGA les garde comme références quand elle écrit des paroles pour toi.", "Ma musique expliquée.");
+      return true;
+    }
+    if (cmd === "video") {
+      commandAnswer(text, "Vidéo — état réel : aucune vidéo MP4 n'est générée côté serveur (Runway, Veo, Kling, Pika sont payants et non branchés). Ce qui existe : l'animation locale (canvas) enregistrée en WebM dans ton navigateur — ce n'est pas une vidéo réelle générée. Pour les images, utilise /image — BETA génère en direct via Workers AI (flux-1-schnell).", "Vidéo : état réel expliqué.");
+      return true;
+    }
+    if (cmd === "gestion") {
+      commandAnswer(text, "Centre de gestion des 6 applis :<br>" + commandLinks(apps) + "<br>Commandes utiles : /statut (état réel), /navigateurs (les 15 navigateurs Bunkers OS), /bugs (journal des bugs). Le travail sur la structure est réservé à MAÎTRE FAME.", "Centre de gestion affiché.");
+      return true;
+    }
+    if (cmd === "console") {
+      if (args) { sendToOmega(args); return true; }
+      commandAnswer(text, "La console OMEGA, c'est cette boîte : une seule boîte pour tout — questions, recherche, marchés, images, voix, état des applis. Tape /aide pour voir toutes les commandes, ou pose ta question directement.", "Console expliquée.");
+      return true;
+    }
+    if (cmd === "recherche") {
+      if (args) { sendToOmega("Recherche : " + args); return true; }
+      commandAnswer(text, "Dis-moi ce que tu cherches, par exemple : /recherche dernières nouvelles de l'IA.", "Recherche : question manquante.");
+      return true;
+    }
+    if (cmd === "image") {
+      if (args) { sendToOmega("Crée une image : " + args); return true; }
+      commandAnswer(text, "Décris l'image à créer, par exemple : /image un portrait de chanteur sous la pluie.", "Image : description manquante.");
+      return true;
+    }
+    if (cmd === "voix") {
+      if (args) { sendToOmega("Lis à voix haute : " + args); return true; }
+      commandAnswer(text, "Voix (GAMMA), deux modes : la lecture à voix haute dans ton navigateur est gratuite (voix du système, aucun fichier produit) ; la voix serveur MP3 coûte 0,02 $ / 1 000 caractères et seul le créateur peut la confirmer. Dis-moi par exemple : /voix Bonjour MAÎTRE FAME.", "Voix expliquée.");
+      return true;
+    }
+    if (cmd === "chanson") {
+      if (args) { sendToOmega("Crée une chanson : " + args); return true; }
+      commandAnswer(text, "Création de chanson : pas de chant IA (Suno/Udio payants, non branchés) — OMEGA écrit les paroles avec ALPHA et assemble la chanson localement à partir de ta propre voix enregistrée et d'un instrumental. Dis-moi par exemple : /chanson un refrain sur Trois-Rivières.", "Chanson expliquée.");
+      return true;
+    }
+    if (cmd === "marches") {
+      sendToOmega(args ? "Marchés : " + args : "Donne-moi les cours des marchés");
+      return true;
+    }
+    if (cmd === "statut") {
+      sendToOmega("État du serveur et des applis");
+      return true;
+    }
+    if (cmd === "navigateurs") {
+      sendToOmega(args ? "Ouvre le navigateur Bunkers OS pour " + args : "Ouvre les 15 navigateurs");
+      return true;
+    }
+    if (cmd === "eval") {
+      if (args) { sendToOmega("Évalue : " + args); return true; }
+      commandAnswer(text, "Dis-moi ce qu'il faut évaluer, par exemple : /eval une guitare électrique d'occasion.", "Évaluation : produit manquant.");
+      return true;
+    }
+    bubble("user", esc(text)); pushHist("user", text);
+    bubble("omega", "Commande inconnue « " + esc(cmd) + " » — tape /aide pour voir toutes les commandes.");
+    pushHist("omega", "Commande inconnue — renvoi vers /aide.");
+    return true;
+  }
+
   function sendToOmega(text) {
+    if (handleChatCommand(text)) return;
     // Règle absolue : un message contenant une valeur secrète apparente
     // n'est ni affiché ni enregistré — jamais de secret dans le chat.
     if (looksLikeSecretValue(text)) {
@@ -2104,6 +2297,9 @@
       setTimeout(buildMinimalMenu, 1500);
     }
     renderHistory();
+    /* Bienvenue (Steve, 2026-12-06 23:07) : le site n'affiche plus que
+       la boîte — on indique /aide quand l'historique est vide. */
+    if (!loadHist().length) bubble("omega", "Bienvenue sur OMEGA AI — une seule boîte de chat. Tape /aide pour voir toutes les commandes.");
     renderBugLog();
     renderFilesPanel();
     renderLoad();
