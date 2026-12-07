@@ -71,7 +71,7 @@
   "note": "Bases approximatives décidées par Steve le 2026-12-05 (staging, non poussées) ; Spotify vérifié 145 053 streams, Audiomack vérifié 32 965 ; à re-vérifier avec Wiseband / iMusician.",
   "steve_fame": "1 813 000"
  },
- "generated_at": "2026-12-06T00:15:00-05:00",
+ "generated_at": "2026-12-06T21:06:00-05:00",
  "address": {
   "title": "MAÎTRE FAME",
   "rule": "OMEGA s'adresse à Steve uniquement en l'appelant « MAÎTRE FAME » — dans toutes ses réponses et tous ses messages à lui, pour l'instant. Jamais « Steve », jamais un autre nom. (Steve, 2026-12-05 22:26 EST — titre exact « MAÎTRE FAME ».)",
@@ -90,8 +90,9 @@
    "without_token": "La route répond 503 not_configured ; sans jeton admin, elle répond unauthorized. OMEGA répond alors honnêtement « GitHub non configuré » et ne demande jamais de mot de passe ni de jeton dans le chat."
   },
   "repos_existing": ["r3rproduction", "stevefame", "wb1", "marketpulse", "business-ultimum", "omega-ai", "bunkers-os-zeta", "thefamecorporation", "relay", "famesoftware"],
-  "repos_to_create": ["chikas", "elpadredelacornus", "kingcognacbear", "famestyle", "ftn"],
-  "repos_note": "Les 5 dépôts artistes n'existent pas (404 confirmé 2026-12-05 22:20 EST) : aucune lecture OMEGA possible pour eux tant que Steve ne les a pas créés ; la racine thefamecorporation.github.io est aussi en 404 (dépôt racine à créer).",
+  "repos_to_create": [],
+  "repos_created": ["https://r3rproduction.github.io/chikas", "https://r3rproduction.github.io/elpadredelacornus", "https://r3rproduction.github.io/kingcognacbear", "https://r3rproduction.github.io/famestyle", "https://r3rproduction.github.io/ftn"],
+  "repos_note": "Les 5 dépôts artistes existent maintenant dans l'organisation r3rproduction (créés 2026-12-07 01:44–01:49 UTC, tous en ligne 200 : https://r3rproduction.github.io/chikas, /elpadredelacornus, /kingcognacbear, /famestyle, /ftn) ; la racine thefamecorporation.github.io est toujours en 404 (dépôt racine à créer).",
   "routes_to_add_phase2": ["GET /api/omega/github/repos (liste de l'org, admin/créateur seul)", "GET /api/omega/github/commits?repo=<repo>&per_page=<n>&page=<p> (historique, lecture seule)"],
   "writes": "AUCUNE route d'écriture directe. Les modifications OMEGA passent par POST /api/omega/evolution/propose → tests des 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) → POST /api/omega/evolution/apply avec feu vert explicite de Steve. La poussée elle-même reste faite par le connecteur GitHub de Kit (texte) ou la tâche navigateur de Steve (binaires) — jamais par un mot de passe transmis à OMEGA.",
   "never": "Jamais de mot de passe, PIN, jeton ou secret via le chat — ni demandé, ni donné, ni affiché. La connexion GitHub passe par le jeton de lecture seule côté serveur, jamais exposé au navigateur ni au chat."
@@ -105,7 +106,7 @@
   "design": "Couleurs Fame Software (bleu profond, argent/blanc, accents dorés et rouges) ; logos officiels uniquement (workspace/assets/logos/, 9 logos haute résolution) ; en-tête fixe par site ; FR/EN.",
   "server_blueprint": "fame-server v1.3.39 (Cloudflare Worker, D1 fame-db, KV CACHE, R2 fame-downloads) : routes ask, capabilities, evaluate, image, voice, quotes, uploads chunk/complete/list, omega/load, omega/github/read, pin, evolution/propose/apply, health ; secours v1.3.12 GET-only ; passerelle Fly.io éteinte par décision de Steve. Limites gratuites : 100 000 req/jour, 10 000 neurons IA/jour, 5 crons/compte, R2 10 Go.",
   "validation": "Après chaque tâche terminée : ronde de tests des 6 IA (ALPHA recherche, BETA images, GAMMA voix, DELTA marchés, EPSILON tests + Kit) ; notes affichées ne baissent jamais (cliquet) ; aucune poussée en ligne sans le feu vert explicite de MAÎTRE FAME pour cette poussée.",
-  "repos_to_create": "5 dépôts artistes publics vides (chikas, elpadredelacornus, kingcognacbear, famestyle, ftn) + dépôt racine thefamecorporation.github.io — à créer par Steve (création bloquée 403 côté connecteur)."
+  "repos_to_create": "5 dépôts artistes créés dans l'organisation r3rproduction (chikas, elpadredelacornus, kingcognacbear, famestyle, ftn — en ligne https://r3rproduction.github.io/chikas, /elpadredelacornus, /kingcognacbear, /famestyle, /ftn) + dépôt racine thefamecorporation.github.io — reste à créer par Steve."
  },
  "governance": {
   "push_rule": "Aucune poussée en ligne sans feu vert explicite de Steve pour cette poussée.",
@@ -145,32 +146,32 @@
   {
    "name": "Chikas",
    "slug": "chikas",
-   "status": "staging prêt — dépôt GitHub bloqué (403), Steve doit créer le dépôt",
-   "url": "https://thefamecorporation.github.io/chikas"
+   "status": "en ligne",
+   "url": "https://r3rproduction.github.io/chikas"
   },
   {
    "name": "El-Padré de la Cornus",
    "slug": "elpadredelacornus",
-   "status": "staging prêt — dépôt GitHub bloqué (403), Steve doit créer le dépôt",
-   "url": "https://thefamecorporation.github.io/elpadredelacornus"
+   "status": "en ligne",
+   "url": "https://r3rproduction.github.io/elpadredelacornus"
   },
   {
    "name": "King Cognac Bear",
    "slug": "kingcognacbear",
-   "status": "staging prêt — dépôt GitHub bloqué (403), Steve doit créer le dépôt",
-   "url": "https://thefamecorporation.github.io/kingcognacbear"
+   "status": "en ligne",
+   "url": "https://r3rproduction.github.io/kingcognacbear"
   },
   {
    "name": "Fame Style",
    "slug": "famestyle",
-   "status": "staging prêt — dépôt GitHub bloqué (403), Steve doit créer le dépôt",
-   "url": "https://thefamecorporation.github.io/famestyle"
+   "status": "en ligne",
+   "url": "https://r3rproduction.github.io/famestyle"
   },
   {
    "name": "F.T.N.",
    "slug": "ftn",
-   "status": "staging prêt — dépôt GitHub bloqué (403), Steve doit créer le dépôt",
-   "url": "https://thefamecorporation.github.io/ftn"
+   "status": "en ligne",
+   "url": "https://r3rproduction.github.io/ftn"
   }
  ],
  "r3r_artists": [
@@ -200,7 +201,7 @@
   "version_prepared": "1.3.39",
   "version_prepared_content": "Dépôt par morceaux OMEGA + compteur de charge — DÉPLOYÉE 2026-12-05 21:41 EST (version serveur 7258c4cd)"
  },
- "status_note": "Vérifié en direct 2026-12-05 21:43 EST : serveur v1.3.39, 10/15 sites en ligne (200), 5 portails artistes 404 (staging, dépôts à créer) ; compteurs, Top 25, Booking, Stronger et remaster = staging 2026-12-05, non poussés en ligne — étiquetés comme tels, jamais présentés comme du live. Mise à jour 22:26 EST : connaissance GitHub (route read, PAT GITHUB_READ_TOKEN à poser par Steve, 5 dépôts à créer) + plan d'auto-création de l'écosystème + adresse « MAÎTRE FAME ». GitHub : OMEGA ne lit pas encore GitHub seul (Kit lit et transmet) — lecture directe après PAT + branchement + déploiement. Correction 23:57 EST : règle prioritaire d'accès GitHub ajoutée — jamais de tutoriel générique (création de compte, clé SSH, git clone) ; seule procédure = PAT « OMEGA-AI-lecture » → secret Worker GITHUB_READ_TOKEN par formulaire sécurisé → 5 dépôts publics vides à créer. Correction 23:59 EST : règle de fonctionnement prioritaire ajoutée — OMEGA fait tout le travail lui-même via ses navigateurs connectés ; MAÎTRE FAME tape lui-même ses identifiants directement sur le site, jamais en chat, jamais transmis à OMEGA. Correction 00:15 EST : gabarit de réponse GitHub ajouté (réponse type avec tous les noms) + connexion 100 % flottante (menu Connexion/Déconnexion, étape 1 e-mail + mot de passe, étape 2 double PIN) + vérification d'appareil + check-up double PIN variables (5-25 min, fenêtre auto) + bouton Copier sur tous les messages + panneau Répartiteur & SAO branché ; page simplifiée (essentiel en avant).",
+ "status_note": "Vérifié en direct 2026-12-05 21:43 EST : serveur v1.3.39, 10/15 sites en ligne (200), 5 portails artistes 404 (staging, dépôts à créer) ; compteurs, Top 25, Booking, Stronger et remaster = staging 2026-12-05, non poussés en ligne — étiquetés comme tels, jamais présentés comme du live. Mise à jour 22:26 EST : connaissance GitHub (route read, PAT GITHUB_READ_TOKEN à poser par Steve, 5 dépôts à créer) + plan d'auto-création de l'écosystème + adresse « MAÎTRE FAME ». GitHub : OMEGA ne lit pas encore GitHub seul (Kit lit et transmet) — lecture directe après PAT + branchement + déploiement. Correction 23:57 EST : règle prioritaire d'accès GitHub ajoutée — jamais de tutoriel générique (création de compte, clé SSH, git clone) ; seule procédure = PAT « OMEGA-AI-lecture » → secret Worker GITHUB_READ_TOKEN par formulaire sécurisé → 5 dépôts publics vides à créer. Correction 23:59 EST : règle de fonctionnement prioritaire ajoutée — OMEGA fait tout le travail lui-même via ses navigateurs connectés ; MAÎTRE FAME tape lui-même ses identifiants directement sur le site, jamais en chat, jamais transmis à OMEGA. Correction 00:15 EST : gabarit de réponse GitHub ajouté (réponse type avec tous les noms) + connexion 100 % flottante (menu Connexion/Déconnexion, étape 1 e-mail + mot de passe, étape 2 double PIN) + vérification d'appareil + check-up double PIN variables (5-25 min, fenêtre auto) + bouton Copier sur tous les messages + panneau Répartiteur & SAO branché ; page simplifiée (essentiel en avant). Mise à jour 2026-12-06 : 15/15 sites en ligne (200) — les 5 portails artistes sont en ligne dans l'organisation r3rproduction (https://r3rproduction.github.io/chikas, /elpadredelacornus, /kingcognacbear, /famestyle, /ftn), dépôts créés 2026-12-07 01:44–01:49 UTC ; le dépôt racine thefamecorporation.github.io reste à créer.",
  "stronger": {
   "album": "à venir 2028",
   "download": "gratuit par piste",
@@ -358,7 +359,7 @@
     "id": "bunkers-os-11",
     "site": "chikas",
     "name": "Chikas",
-    "url": "https://thefamecorporation.github.io/chikas",
+    "url": "https://r3rproduction.github.io/chikas",
     "browser": "bunkers-os",
     "independent": true
    },
@@ -366,7 +367,7 @@
     "id": "bunkers-os-12",
     "site": "elpadredelacornus",
     "name": "El-Padré de la Cornus",
-    "url": "https://thefamecorporation.github.io/elpadredelacornus",
+    "url": "https://r3rproduction.github.io/elpadredelacornus",
     "browser": "bunkers-os",
     "independent": true
    },
@@ -374,7 +375,7 @@
     "id": "bunkers-os-13",
     "site": "kingcognacbear",
     "name": "King Cognac Bear",
-    "url": "https://thefamecorporation.github.io/kingcognacbear",
+    "url": "https://r3rproduction.github.io/kingcognacbear",
     "browser": "bunkers-os",
     "independent": true
    },
@@ -382,7 +383,7 @@
     "id": "bunkers-os-14",
     "site": "famestyle",
     "name": "Fame Style",
-    "url": "https://thefamecorporation.github.io/famestyle",
+    "url": "https://r3rproduction.github.io/famestyle",
     "browser": "bunkers-os",
     "independent": true
    },
@@ -390,7 +391,7 @@
     "id": "bunkers-os-15",
     "site": "ftn",
     "name": "F.T.N.",
-    "url": "https://thefamecorporation.github.io/ftn",
+    "url": "https://r3rproduction.github.io/ftn",
     "browser": "bunkers-os",
     "independent": true
    }
