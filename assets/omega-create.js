@@ -47,7 +47,7 @@
   /* ---------- Langue FR / EN (suit les boutons FR/EN de la page) ---------- */
   var I18N = {
     fr: {
-      download: 'Téléchargement', downloadNone: 'Aucune création prête — génère d’abord un fichier',
+      download: 'Télécharger', downloadNone: 'Aucune création prête — génère d’abord un fichier',
       downloadReady: 'Télécharger la dernière création prête',
       noReady: 'Aucune création prête à télécharger.', ready: 'Prêt à télécharger : ',
       generate: 'Générer', master: 'Masteriser', generating: 'Génération en cours…', mastering: 'Mastering en cours…',
@@ -342,7 +342,7 @@
     var pl = $('omegaCreatePromptLabel');
     if (pl) pl.textContent = t('promptLabel');
     var dl = $('omegaDownloadLast');
-    if (dl) dl.textContent = t('download');
+    if (dl) dl.textContent = '↓ ' + t('download');
     estimate();
     refreshDownloadButton();
     renderCreator();
