@@ -4,8 +4,8 @@
  *   Telechargement, SANS panneau des connecteurs, SANS barre Compte createur.
  * - La boite de connexion flottante s'ouvre AUTOMATIQUEMENT a l'ouverture
  *   de la page quand l'utilisateur n'est pas connecte / compte non verifie.
- * - Connexion OBLIGATOIRE, SANS CONTOURNEMENT : aucun bouton pour passer
- *   la connexion. Fermer la boite la rouvre avec « Connexion requise ».
+ * - Connexion OBLIGATOIRE, SANS CONTOURNEMENT : aucun bouton de
+ *   contournement. Fermer la boite la rouvre avec « Connexion requise ».
  * - DECONNEXION AUTOMATIQUE apres 1 HEURE SANS UTILISATION (aucune
  *   activite : clic, touche, envoi). Tant qu'il y a utilisation, la
  *   session reste active sans limite cote client (l'horodatage de
