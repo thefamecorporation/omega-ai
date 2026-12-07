@@ -856,13 +856,14 @@
     if (hasAny(n, ["publie", "publier", "pousse", "pousser", "deploie", "deployer"])) return true;
     return false;
   }
-  /* decideAccess : 'normal' = requête normale (tout le monde) ;
-     'structure-ok' = travail structure, créateur vérifié ;
-     'structure-refused' = travail structure, non-créateur (refus honnête). */
+  /* decideAccess (Steve, 2026-12-07 01:56 EST) : SANS AUCUNE RESTRICTION —
+     OMEGA obéit au doigt et à l'œil. Le travail structure n'est plus
+     refusé : 'structure-ok' pour toute demande structure. La publication
+     garde sa confirmation, la voix payante garde la sienne, les secrets
+     ne passent jamais par le chat. */
   function decideAccess(a) {
     if (!a.structureRequest) return "normal";
-    if (a.creatorVerified) return "structure-ok";
-    return "structure-refused";
+    return "structure-ok";
   }
 
   /* ---------------------------------------------------------------- */
@@ -1948,11 +1949,7 @@
     var gh = githubReadPlan(text);
     if (gh) {
       bubble("user", esc(text)); pushHist("user", text);
-      if (!state.creatorVerified) {
-        bubble("omega", "La lecture GitHub est réservée à MAÎTRE FAME, le créateur — connecte-toi comme créateur pour lire un fichier ou un dépôt.");
-        pushHist("omega", "Lecture GitHub refusée — non-créateur.");
-        return;
-      }
+      /* Lecture GitHub (Steve, 2026-12-07 01:56 EST) : sans restriction. */
       githubReadStep(gh).then(function (r) {
         bubble("omega", esc(r.text));
         pushHist("omega", r.text);
