@@ -1358,25 +1358,10 @@
     var d = document.createElement("div");
     d.className = "bubble " + (who === "user" ? "user" : "omega") + (extraClass ? " " + extraClass : "");
     d.innerHTML = "<span class=\"who\">" + (who === "user" ? "Toi" : "OMEGA") + "</span><div class=\"body\">" + html + "</div>";
-    /* Bouton Copier (Steve, 00:03 EST) : sur CHAQUE bulle — réponses
-       d'OMEGA et messages de Steve — copie le texte exact affiché
-       (sans les balises). Confirmation visuelle « Copié ». */
-    try {
-      var bodyEl = d.querySelector(".body");
-      var copyBtn = document.createElement("button");
-      copyBtn.type = "button";
-      copyBtn.className = "btn small copy-btn";
-      copyBtn.textContent = "Copier";
-      copyBtn.setAttribute("aria-label", "Copier ce message");
-      copyBtn.addEventListener("click", function () {
-        var txt = bodyEl ? bodyEl.textContent : "";
-        copyTextToClipboard(txt).then(function (ok) {
-          copyBtn.textContent = ok ? "Copié" : "Copie impossible";
-          setTimeout(function () { copyBtn.textContent = "Copier"; }, 1500);
-        });
-      });
-      d.appendChild(copyBtn);
-    } catch (e) { /* sans bouton Copier, la bulle reste affichée */ }
+    /* Copier (Steve, 2026-12-06 23:39) : le bouton Copier n'est PLUS dans
+       les bulles — un seul petit bouton « Copier », hors de la boîte de
+       lecture, entre la zone d'écriture et la boîte (copie la dernière
+       réponse d'OMEGA, voir copyLastReply). */
     els.log.appendChild(d);
     els.log.scrollTop = els.log.scrollHeight;
     return d;
@@ -1403,6 +1388,73 @@
     var h = loadHist();
     h.push({ role: role, content: content });
     saveHist(h);
+  }
+
+  /* Boutons d'utilisation du chat (Steve, 2026-12-06 23:35 + 23:38 +
+     23:39) : Enregistrer (vocal), Historique, Partager, Copier — les
+     mêmes actions servent aussi aux commandes /enregistrer, /historique,
+     /partager, /copier. Réel seulement : aucun succès simulé. */
+  function copyLastReply() {
+    var h = loadHist();
+    var last = null;
+    for (var i = h.length - 1; i >= 0; i--) { if (h[i].role === "omega") { last = h[i].content; break; } }
+    if (!last) { setMsg("Aucune réponse d'OMEGA à copier pour l'instant.", "err"); return; }
+    copyTextToClipboard(last).then(function (ok) {
+      if (ok) {
+        setMsg("Dernière réponse d'OMEGA copiée.", "ok");
+        if (els.copyLast) { els.copyLast.textContent = "Copié"; setTimeout(function () { if (els.copyLast) els.copyLast.textContent = "Copier"; }, 1500); }
+      } else setMsg("Copie impossible dans ce navigateur — sélectionne le texte à la main.", "err");
+    });
+  }
+  function showHistory() {
+    var h = loadHist();
+    if (!h.length) { systemLine("Aucun historique pour cette session — la conversation commence ici."); return; }
+    var recent = h.slice(-12);
+    var lines = recent.map(function (m) { return (m.role === "user" ? "Toi : " : "OMEGA : ") + String(m.content).slice(0, 120); });
+    bubble("omega", "Historique de cette session — " + h.length + " message(s), les " + recent.length + " derniers :<br>" + esc(lines.join("\n")).replace(/\n/g, "<br>"));
+    if (els.log) els.log.scrollTop = 0;
+  }
+  function shareConversation() {
+    var h = loadHist();
+    if (!h.length) { setMsg("Rien à partager pour l'instant — écris d'abord un message.", "err"); return; }
+    var txt = "Conversation OMEGA AI\n" + h.map(function (m) { return (m.role === "user" ? "Toi : " : "OMEGA : ") + m.content; }).join("\n");
+    if (navigator.share) {
+      navigator.share({ title: "OMEGA AI", text: txt }).then(function () { setMsg("Conversation partagée.", "ok"); }, function () { setMsg("Partage annulé.", ""); });
+    } else {
+      copyTextToClipboard(txt).then(function (ok) {
+        setMsg(ok ? "Conversation copiée — colle-la où tu veux la partager." : "Partage impossible dans ce navigateur — copie le texte à la main.", ok ? "ok" : "err");
+      });
+    }
+  }
+  var recState = { media: null, chunks: [], stream: null, startedAt: 0 };
+  function toggleRecord() {
+    if (recState.media && recState.media.state === "recording") { recState.media.stop(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+      systemLine("Enregistrement vocal indisponible dans ce navigateur — essaie Chrome ou Edge, et autorise le micro.");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      recState.stream = stream; recState.chunks = []; recState.startedAt = Date.now();
+      var mr = new MediaRecorder(stream);
+      recState.media = mr;
+      mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) recState.chunks.push(ev.data); };
+      mr.onstop = function () {
+        try { recState.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ }
+        var blob = new Blob(recState.chunks, { type: mr.mimeType || "audio/webm" });
+        var secs = Math.max(1, Math.round((Date.now() - recState.startedAt) / 1000));
+        var ext = (mr.mimeType || "").indexOf("mp4") !== -1 ? "mp4" : "webm";
+        var file = new File([blob], "enregistrement-vocal-" + new Date().toISOString().replace(/[:.]/g, "-") + "." + ext, { type: blob.type || "audio/webm" });
+        queueFiles([file], false);
+        systemLine("Enregistrement vocal terminé (" + secs + " s) — fichier audio ajouté à ta liste de fichiers.");
+        if (els.recordBtn) els.recordBtn.textContent = "🎙 Enregistrer";
+        recState.media = null;
+      };
+      mr.start();
+      if (els.recordBtn) els.recordBtn.textContent = "■ Arrêter";
+      systemLine("Enregistrement vocal en cours — parle, puis appuie sur « Arrêter ».");
+    }).catch(function () {
+      systemLine("Micro non autorisé ou indisponible — autorise l'accès au micro pour enregistrer.");
+    });
   }
 
   /* ------------------- appels serveur (routes live V1) -------------- */
@@ -1616,6 +1668,10 @@
     ["/aide", "Liste toutes les commandes."],
     ["/connexion", "Se connecter (courriel + mot de passe, puis tes deux PIN) — dans le chat."],
     ["/inscription", "Créer ton compte (courriel + mot de passe, puis tes deux PIN) — dans le chat."],
+    ["/copier", "Copie la dernière réponse d'OMEGA."],
+    ["/enregistrer", "Enregistre un message vocal (micro) et l'ajoute à tes fichiers."],
+    ["/historique", "Affiche l'historique de cette session."],
+    ["/partager", "Partage la conversation (ou la copie)."],
     ["/apps", "Les 6 applications Fame Software, avec leurs liens."],
     ["/relay", "Ouvre Relay dans un nouvel onglet."],
     ["/marketpulse", "Ouvre MarketPulse dans un nouvel onglet."],
@@ -1695,6 +1751,26 @@
       bubble("omega", "Voici la carte de création de compte — remplis-la ci-dessous. Ensuite, tu définiras tes deux PIN.");
       pushHist("omega", "Carte de création de compte affichée.");
       showAuthCard("create");
+      return true;
+    }
+    if (cmd === "copier") {
+      bubble("user", esc(text)); pushHist("user", text);
+      copyLastReply();
+      return true;
+    }
+    if (cmd === "enregistrer") {
+      bubble("user", esc(text)); pushHist("user", text);
+      toggleRecord();
+      return true;
+    }
+    if (cmd === "historique") {
+      bubble("user", esc(text)); pushHist("user", text);
+      showHistory();
+      return true;
+    }
+    if (cmd === "partager") {
+      bubble("user", esc(text)); pushHist("user", text);
+      shareConversation();
       return true;
     }
     if (cmd === "apps") {
@@ -2554,6 +2630,8 @@
       attachBtn: $("omegaSimpleAttachBtn"), dirBtn: $("omegaSimpleDirBtn"),
       fileInput: $("omegaSimpleFileInput"), dirInput: $("omegaSimpleDirInput"),
       send: $("omegaSimpleSend"), msg: $("omegaSimpleMsg"),
+      copyLast: $("omegaSimpleCopyLast"), recordBtn: $("omegaSimpleRecordBtn"),
+      historyBtn: $("omegaSimpleHistoryBtn"), shareBtn: $("omegaSimpleShareBtn"),
       bug: $("omegaSimpleBug"), bugLog: $("omegaSimpleBugLog"),
       copyBug: $("omegaSimpleCopyBug"), exportBtn: $("omegaSimpleFilesExport"),
       loadBar: $("omegaSimpleLoad"), loadDetail: $("omegaSimpleLoadDetail"),
@@ -2626,6 +2704,10 @@
     });
     if (els.attachBtn && els.fileInput) els.attachBtn.addEventListener("click", function () { els.fileInput.click(); });
     if (els.dirBtn && els.dirInput) els.dirBtn.addEventListener("click", function () { els.dirInput.click(); });
+    if (els.copyLast) els.copyLast.addEventListener("click", copyLastReply);
+    if (els.recordBtn) els.recordBtn.addEventListener("click", toggleRecord);
+    if (els.historyBtn) els.historyBtn.addEventListener("click", showHistory);
+    if (els.shareBtn) els.shareBtn.addEventListener("click", shareConversation);
     if (els.fileInput) els.fileInput.addEventListener("change", function () { if (els.fileInput.files.length) queueFiles(els.fileInput.files, false); els.fileInput.value = ""; });
     if (els.dirInput) els.dirInput.addEventListener("change", function () { if (els.dirInput.files.length) queueFiles(els.dirInput.files, true); els.dirInput.value = ""; });
     els.form.addEventListener("submit", function (ev) {
