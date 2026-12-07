@@ -1,6 +1,23 @@
 /* omega-access-gate.js — Acces OMEGA AI reserve aux comptes inscrits (Steve, 2026-12-07).
  * - La boite de connexion flottante s'ouvre AUTOMATIQUEMENT a l'ouverture
  *   de la page quand l'utilisateur n'est pas connecte / compte non verifie.
+ * - v1.1 (Steve, 2026-12-07) : boite de RECONNEXION MANUELLE + session
+ *   gardee 1 HEURE apres le dernier travail. Quand l'utilisateur a deja
+ *   une session mais qu'elle n'est plus active / a expire (plus d'1 h sans
+ *   activite, ou rejet cote serveur), une boite « Se reconnecter » est
+ *   proposee a l'ouverture : l'utilisateur CLIQUE pour se reconnecter,
+ *   aucune reconnexion automatique silencieuse n'est tentee. Tant que le
+ *   retour a lieu dans l'heure qui suit le dernier travail et que la
+ *   session FamePin est encore vivante, l'utilisateur reste connecte sans
+ *   devoir se reconnecter.
+ * - LIMITE HONNETE : les jetons FamePin vivent en sessionStorage et les
+ *   sessions serveur durent 15 min (voir assets/fame-pin.js) : fermer
+ *   l'onglet efface le jeton, donc la reconnexion complete (compte + PIN)
+ *   reste necessaire apres une fermeture d'onglet tant que le serveur
+ *   n'offre pas de session d'1 h / de rafraichissement. Ce fichier ne
+ *   garde que l'horodatage de derniere activite (jamais un jeton ni un
+ *   secret) et n'invente jamais un compte actif : seul le serveur
+ *   (GET /api/pin/status avec X-Login-Session) valide l'acces.
  * - Chat, generation MP3/JPG/MP4, hyper-mastering, telechargement et
  *   connecteurs sont bloques tant qu'aucun compte actif n'est VERIFIE
  *   COTE SERVEUR (GET /api/pin/status avec X-Login-Session). Si le serveur
@@ -12,7 +29,12 @@
 (function () {
   "use strict";
   var SERVER = "https://fame-server.thastevefame.workers.dev";
-  var locked = true, verifiedOnce = false, overlay = null, pinSection = null, pinPlaceholder = null;
+  var SESSION_KEEP_MS = 3600000; // 1 heure apres le dernier travail
+  var LS_LAST_ACTIVITY = "omega-last-activity"; // horodatage (ms) — jamais un jeton
+  var LS_HAD_SESSION = "omega-had-session"; // "1" si une session a deja ete ouverte ici
+  var ACTIVITY_THROTTLE_MS = 30000;
+  var lastActivityWrite = 0;
+  var locked = true, verifiedOnce = false, overlay = null, pinSection = null, pinPlaceholder = null, reconnectMode = false;
   var STR = {
     fr: {
       title: "Connexion requise — OMEGA AI",
@@ -21,7 +43,11 @@
       sessionInvalid: "Votre session n'est plus valable côté serveur. Reconnectez-vous.",
       serverDown: "Vérification impossible : le serveur ne répond pas. Accès bloqué — réessayez dans un instant, aucune connexion n'est accordée sans vérification.",
       closeBlocked: "Connexion requise : OMEGA AI est réservé aux comptes inscrits et actifs.",
-      close: "Fermer", retry: "Revérifier ma connexion"
+      close: "Fermer", retry: "Revérifier ma connexion",
+      reconnectTitle: "Session expirée — Reconnectez-vous",
+      reconnectLede: "Votre session OMEGA AI est gardée 1 heure après votre dernier travail. Ce délai est dépassé, ou la session n'est plus valable côté serveur : cliquez sur « Se reconnecter » pour reprendre. Aucune reconnexion automatique n'est faite.",
+      sessionExpired: "Votre session a expiré après 1 heure sans activité (ou n'est plus valable côté serveur). Cliquez sur « Se reconnecter ».",
+      reconnect: "Se reconnecter"
     },
     en: {
       title: "Sign-in required — OMEGA AI",
@@ -30,13 +56,38 @@
       sessionInvalid: "Your session is no longer valid on the server. Please sign in again.",
       serverDown: "Verification impossible: the server is not answering. Access blocked — try again in a moment; no access is granted without verification.",
       closeBlocked: "Sign-in required: OMEGA AI is for registered, active accounts only.",
-      close: "Close", retry: "Check my sign-in again"
+      close: "Close", retry: "Check my sign-in again",
+      reconnectTitle: "Session expired — Reconnect",
+      reconnectLede: "Your OMEGA AI session is kept for 1 hour after your last work. That time is over, or the session is no longer valid on the server: click “Reconnect” to resume. No automatic reconnection is attempted.",
+      sessionExpired: "Your session expired after 1 hour without activity (or is no longer valid on the server). Click “Reconnect”.",
+      reconnect: "Reconnect"
     }
   };
   function lang() { return (document.documentElement.lang || "fr").slice(0, 2) === "en" ? "en" : "fr"; }
   function t(k) { return STR[lang()][k] || STR.fr[k]; }
   function $(id) { return document.getElementById(id); }
   function pinApi() { return window.FamePin || null; }
+
+  /* Session gardee 1 h : on ne stocke que des horodatages / un marqueur,
+     jamais un jeton, un mot de passe ou un PIN. */
+  function lsGet(k) { try { return window.localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+  function hadSession() { return lsGet(LS_HAD_SESSION) === "1"; }
+  function markHadSession() { lsSet(LS_HAD_SESSION, "1"); }
+  function clearSessionMarkers() { lsDel(LS_HAD_SESSION); lsDel(LS_LAST_ACTIVITY); }
+  function readLastActivity() { var n = parseInt(lsGet(LS_LAST_ACTIVITY), 10); return isNaN(n) ? 0 : n; }
+  function touchActivity(force) {
+    if (locked) return;
+    var now = Date.now();
+    if (!force && now - lastActivityWrite < ACTIVITY_THROTTLE_MS) return;
+    lastActivityWrite = now;
+    lsSet(LS_LAST_ACTIVITY, String(now));
+  }
+  function sessionKeptExpired() {
+    var last = readLastActivity();
+    return last > 0 && (Date.now() - last) > SESSION_KEEP_MS;
+  }
 
   function injectStyle() {
     if ($("omega-access-gate-style")) return;
@@ -86,11 +137,18 @@
     var el = $("omega-gate-status");
     if (el) { el.textContent = msg || ""; el.className = "fame-login-status" + (isError ? " error" : ""); }
   }
-  function applyLabels() {
+  function applyLabels(mode) {
     var o = buildOverlay();
-    o.querySelector("#omega-gate-title").textContent = t("title");
-    o.querySelector(".fame-login-lede").textContent = t("lede");
-    o.querySelector("#omega-gate-retry").textContent = t("retry");
+    reconnectMode = (mode === "reconnect");
+    if (reconnectMode) {
+      o.querySelector("#omega-gate-title").textContent = t("reconnectTitle");
+      o.querySelector(".fame-login-lede").textContent = t("reconnectLede");
+      o.querySelector("#omega-gate-retry").textContent = t("reconnect");
+    } else {
+      o.querySelector("#omega-gate-title").textContent = t("title");
+      o.querySelector(".fame-login-lede").textContent = t("lede");
+      o.querySelector("#omega-gate-retry").textContent = t("retry");
+    }
     o.querySelector("#omega-gate-close").textContent = t("close");
   }
 
@@ -131,8 +189,14 @@
     locked = true;
     document.body.classList.add("omega-locked");
     setControlsDisabled(true);
-    buildOverlay(); applyLabels(); mountPinSection();
-    setStatus(t(reason === "session-invalid" ? "sessionInvalid" : reason === "server-down" ? "serverDown" : "notLoggedIn"), true);
+    buildOverlay();
+    if (reason === "session-expired") {
+      applyLabels("reconnect"); mountPinSection();
+      setStatus(t("sessionExpired"), true);
+    } else {
+      applyLabels(); mountPinSection();
+      setStatus(t(reason === "session-invalid" ? "sessionInvalid" : reason === "server-down" ? "serverDown" : "notLoggedIn"), true);
+    }
     overlay.hidden = false;
   }
   function unlock() {
@@ -141,6 +205,8 @@
     setControlsDisabled(false);
     hideOverlay();
     unmountPinSection();
+    markHadSession();
+    touchActivity(true);
   }
 
   function verify(openIfLocked) {
@@ -154,10 +220,28 @@
       .then(function (res) {
         verifiedOnce = true;
         if (res.ok && res.data && typeof res.data.role === "string") { unlock(); return "open"; }
-        if (res.status === 401 || res.status === 404) { lock("session-invalid"); return "session-invalid"; }
+        if (res.status === 401 || res.status === 404) { lock(hadSession() ? "session-expired" : "session-invalid"); return "session-invalid"; }
         lock("server-down"); return "server-down";
       })
       .catch(function () { verifiedOnce = true; lock("server-down"); return "server-down"; });
+  }
+
+  /* Ouverture : reprise dans l'heure sans clic, boite de reconnexion
+     MANUELLE sinon (session connue mais plus active / delai d'1 h depasse),
+     boite de connexion automatique actuelle pour un visiteur jamais connecte.
+     En mode reconnexion, AUCUNE verification automatique n'est tentee :
+     seul le clic sur « Se reconnecter » relance la verification. */
+  function resumeOrReconnect() {
+    var pin = pinApi();
+    if (!pin || !pin.isLoggedIn) return;
+    if (pin.isLoggedIn()) {
+      if (sessionKeptExpired()) { lock("session-expired"); return; }
+      verify(true);
+    } else if (hadSession()) {
+      lock("session-expired");
+    } else {
+      verify(true);
+    }
   }
 
   function start() {
@@ -167,15 +251,27 @@
       tries++;
       if (pinApi() && pinApi().isLoggedIn) {
         clearInterval(timer);
-        verify(true);
+        resumeOrReconnect();
       } else if (tries > 40) { clearInterval(timer); lock("server-down"); }
     }, 500);
     document.addEventListener("fame-pin:login", function () { setTimeout(function () { verify(true); }, 300); });
-    document.addEventListener("fame-pin:logout", function () { setTimeout(function () { verify(true); }, 400); });
-    document.addEventListener("visibilitychange", function () { if (!document.hidden && verifiedOnce) verify(false); });
-    setInterval(function () { if (verifiedOnce) verify(false); }, 60000);
+    document.addEventListener("fame-pin:logout", function () { clearSessionMarkers(); setTimeout(function () { verify(true); }, 400); });
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden || !verifiedOnce) return;
+      if (locked && reconnectMode) return; // boite manuelle : on attend le clic « Se reconnecter »
+      if (!locked && sessionKeptExpired()) { lock("session-expired"); return; }
+      verify(false);
+    });
+    setInterval(function () {
+      if (!verifiedOnce) return;
+      if (locked && reconnectMode) return; // boite manuelle : on attend le clic « Se reconnecter »
+      if (!locked && sessionKeptExpired()) { lock("session-expired"); return; }
+      verify(false);
+    }, 60000);
+    document.addEventListener("pointerdown", function () { touchActivity(false); });
+    document.addEventListener("keydown", function () { touchActivity(false); });
     var form = $("omegaSimpleForm");
-    if (form) form.addEventListener("submit", function (ev) { if (locked) { ev.preventDefault(); ev.stopPropagation(); openLogin(); } }, true);
+    if (form) form.addEventListener("submit", function (ev) { if (locked) { ev.preventDefault(); ev.stopPropagation(); openLogin(); } else touchActivity(true); }, true);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
