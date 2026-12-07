@@ -1,4 +1,7 @@
 /* omega-access-gate.js — Acces OMEGA AI reserve aux comptes inscrits (Steve, 2026-12-07).
+ * v1.4 (Steve, 2026-12-07) — v1.3 + correctif B (debug acces createur) :
+ *   session rejetee 401/404 -> jeton local efface avant lock(), sinon
+ *   la modale n'affiche plus le formulaire de connexion.
  * v1.3 (Steve, 2026-12-07) — v1.2 + correctif formulaire invisible (voir v1.3 ci-bas).
  * v1.2 (Steve, 2026-12-07) — gate remis sur l'interface chat simple, SANS
  *   panneau de creation MP3/JPG/MP4/Hyper-Mastering, SANS bouton
@@ -363,7 +366,17 @@
           claimLock(email); // session unique : cet onglet devient titulaire
           unlock(); return "open";
         }
-        if (res.status === 401 || res.status === 404) { var td = trusted(); if (td) { td.clearMirror(); td.noteLocked(); } lock(hadSession() ? "session-expired" : "session-invalid"); return "session-invalid"; }
+        if (res.status === 401 || res.status === 404) {
+          var td = trusted(); if (td) { td.clearMirror(); td.noteLocked(); }
+          /* Correctif B (debug acces createur, 2026-12-07) — session rejetee
+             par le serveur : on efface le jeton local avant de verrouiller,
+             sinon la modale n'affiche plus le formulaire de connexion
+             (fame-pin.js cache le panneau compte tant qu'un jeton est
+             present). Le miroir de l'appareil de confiance est deja efface
+             ci-dessus : pas de restauration du jeton. */
+          if (pin && pin.isLoggedIn && pin.isLoggedIn() && pin.logout) { try { pin.logout(); } catch (e) {} }
+          lock(hadSession() ? "session-expired" : "session-invalid"); return "session-invalid";
+        }
         lock("server-down"); return "server-down";
       })
       .catch(function () { verifiedOnce = true; lock("server-down"); return "server-down"; });
