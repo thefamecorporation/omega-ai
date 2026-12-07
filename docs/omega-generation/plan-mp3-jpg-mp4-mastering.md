@@ -1,13 +1,13 @@
 # OMEGA AI — Création de fichiers MP3, JPG et MP4, et Hyper-Mastering
 
-**Date :** 7 décembre 2026 (mis à jour : ajout du bouton « Téléchargement », du Hyper-Mastering et du mode Compte créateur)
+**Date :** 7 décembre 2026 (mis à jour : ajout du bouton « Téléchargement », du Hyper-Mastering, du mode Compte créateur, du connecteur Canva et des 34 connecteurs Muse — interface OMEGA AI modifiée et poussée sur `main`)
 **Décision de Steve :** les 3 formats en même temps (MP3, JPG, MP4), **plus le Hyper-Mastering** de fichiers audio existants
 **État actuel vérifié :** OMEGA AI (`thefamecorporation.github.io/omega-ai`) est aujourd'hui seulement une console de chat JavaScript : boîte de message, envoi de fichiers/dossiers, historique, enregistrement vocal, connexion par compte (courriel + mot de passe, double PIN à 4 chiffres ou empreinte digitale). **Aucune génération de fichier n'existe.** Sans JavaScript, seul le squelette s'affiche.
 **Prix déjà affichés sur le portail Fame Software :** OMEGA AI Pro 1,99 $/mois ; chanson 0,19 $/min (à venir) ; vidéo 0,99 $/min (à venir). Aucun prix affiché pour les images JPG.
 **Serveur existant :** `fame-server.thastevefame.workers.dev` (Cloudflare Worker).
 **Statut GitHub :** OAuth autorisé, mais l'installation de l'appli GitHub et le choix des dépôts ne sont **pas vérifiés**. Rien n'a été poussé, déployé ni modifié pour ce plan.
 
-> ⚠️ **Conclusion la plus importante, à lire avant tout : le prix vidéo déjà affiché (0,99 $/min) est impossible à tenir.** Le coût fournisseur le moins cher pour une vidéo avec son est d'environ 0,05 $/seconde, soit 3,00 $/minute — trois fois le prix affiché. Avec Veo 3.1 Fast (0,12 $/s), c'est 7,20 $/minute. Il faudra relever le prix vidéo (voir § 5) ou vendre des clips très courts à prix fixe. La chanson à 0,19 $/min, elle, est tenable. Le JPG n'a pas de prix affiché : il faut en fixer un.
+> ⚠️ **Conclusion la plus importante, à lire avant tout : le prix vidéo déjà affiché (0,99 $/min) est impossible à tenir.** Le coût fournisseur le moins cher pour une vidéo avec son est d'environ 0,05 $/seconde, soit 3,00 $/minute — trois fois le prix affiché. Avec Veo 3.1 Fast (0,12 $/s), c'est 7,20 $/minute. Il faudra relever le prix vidéo (voir § 6.3) ou vendre des clips très courts à prix fixe. La chanson à 0,19 $/min, elle, est tenable. Le JPG n'a pas de prix affiché : il faut en fixer un.
 
 ---
 
@@ -106,6 +106,8 @@ Utilisateur : aperçu dans le chat + bouton Télécharger
 | Droits | L'utilisateur possède les images générées selon les conditions OpenAI (à confirmer au moment de signer). | Conditions Google : l'utilisateur possède les images générées. |
 
 **Choix recommandé :** Option A (OpenAI) pour la qualité, notamment pour les pochettes d'album avec du texte ; Option B en plan B / pour les images standard à bas prix.
+
+**Option C (design, pas génération brute) : Canva — voir § 12.** Pour un design éditable (pochette, affiche, post, logo) plutôt qu'une image brute : OMEGA AI crée le design dans le compte Canva de Steve via Canva Connect API, puis l'exporte en JPG. Le design reste modifiable dans Canva ; le JPG exporté est une image figée. Prix client : prix JPG (0,49 $ / 0,99 $) + crédits IA Canva selon son abonnement.
 
 ### 3.3 Stockage et livraison
 - Format : JPG, qualité 85, 1024×1024 par défaut (environ 150 à 300 Ko).
@@ -296,6 +298,7 @@ Aujourd'hui, aucun paiement n'est branché nulle part dans l'écosystème (PayPa
 | **6. Hyper-Mastering ensuite** | Brancher le mastering RoEx (téléversement, aperçu 30 s gratuit, master complet, rapport LUFS). Tester avec 10 pistes du label (dont des chansons R3R existantes). | Kit1 |
 | **7. MP4 ensuite** | Brancher la génération vidéo (Veo Fast + Runway Turbo). Tester avec 10 clips, vérifier la qualité et les délais. | Kit1 |
 | **8. Interface omega-ai** | Ajouter les 4 modes dans la page `omega-ai` (onglets MP3 / JPG / MP4 / Hyper-Mastering, formulaire de prompt, téléversement audio, réglages, progression, aperçu, bouton « Téléchargement » entre « Copier » et « FR » — voir § 9). Prototype local prêt : voir `omega-ai-prototype/`. | Kit / Kit1 (page GitHub Pages) |
+| **8b. Connecteurs Muse** | Ajouter le panneau « Connecteurs Muse dans OMEGA AI » dans la page (34 connecteurs listés, Canva en tête pour le design JPG — voir § 12 et § 13) et la source « Canva » dans le mode JPG. Statuts honnêtes : aucun connecteur n'agit encore côté serveur. | Kit (page GitHub Pages — fait le 7 déc. 2026, voir § 9 et § 13) |
 | **9. Crédits et paiement** | Brancher le paiement (PayPal ou Stripe) et le débit des crédits avant chaque génération / mastering. Plafond de dépense par jour et par compte. | Steve (compte de paiement) + Kit1 |
 | **10. Modération et droits** | Filtre de prompt (contenu explicite, imitation, marques), avertissement sur les droits du fichier téléversé (mastering), journal des générations, bouton de signalement. **Exemptions du compte créateur journalisées (voir § 11).** | Kit1 |
 | **11. Test bêta** | 6 bêta-testeurs actuels (R1–R44) + Steve : 2 semaines, chaque testeur génère au moins 1 fichier de chaque type et masterise 1 piste. Corriger les prix affichés sur le portail avant d'ouvrir au public. | Steve + bêta-testeurs |
@@ -307,8 +310,8 @@ Aujourd'hui, aucun paiement n'est branché nulle part dans l'écosystème (PayPa
 
 ## 8. Ce qui bloque encore la mise en ligne réelle
 
-1. **Choix des dépôts GitHub non confirmé.** OAuth est autorisé, mais l'installation de l'appli GitHub et le choix des dépôts n'ont pas été vérifiés. Tant que ce n'est pas fait, **aucune modification du site `omega-ai` ne peut être déployée**. Steve doit choisir les dépôts dans l'installation GitHub, puis il faudra vérifier l'accès en lecture avant tout travail.
-2. **Clés API à fournir par Steve.** Aucun compte fournisseur n'est créé : OpenAI, Google Cloud (Veo), agrégateur Suno ou ElevenLabs, **RoEx Tonn (mastering)**. Il faut un moyen de paiement chez chaque fournisseur et une limite de dépense mensuelle. Les clés ne doivent jamais passer par le chat : elles vont directement dans les secrets du Worker Cloudflare.
+1. **GitHub — réglé le 7 déc. 2026.** OAuth autorisé, dépôts choisis dans l'installation, accès vérifié en lecture sur `thefamecorporation/omega-ai`, et interface de création poussée sur `main` (voir § 9 et § 13).
+2. **Clés API à fournir par Steve.** Aucun compte fournisseur n'est créé : OpenAI, Google Cloud (Veo), agrégateur Suno ou ElevenLabs, **RoEx Tonn (mastering)**, **application Canva Connect (voir § 12)**. Il faut un moyen de paiement chez chaque fournisseur et une limite de dépense mensuelle. Les clés ne doivent jamais passer par le chat : elles vont directement dans les secrets du Worker Cloudflare. **La connexion Canva de Muse ne peut pas être réutilisée par le Worker** : il faut une application Canva Connect séparée, avec ses propres identifiants OAuth.
 3. **Prix vidéo à corriger.** Le prix affiché (0,99 $/min) fait perdre de l'argent à chaque vidéo. Steve doit valider les nouveaux prix proposés au § 6.3 avant le lancement.
 4. **Paiement non branché.** Aucun paiement n'est branché dans l'écosystème aujourd'hui. Sans PayPal ou Stripe, on ne peut vendre que des crédits ajoutés à la main par Steve.
 5. **Backend à construire.** Le Worker existe, mais les routes de génération, la file de jobs, les quotas et le bucket R2 n'existent pas encore. C'est le plus gros morceau de travail (backend Cloudflare, normalement Kit1).
@@ -393,9 +396,126 @@ Règles de nommage (communes) : le `<titre>` est transformé en « slug » (minu
 
 Dossier : `~/workspace/fame-software/omega-ai-prototype/` — `index.html`, `style.css`, `app.js`. Créé le 7 déc. 2026 avec ce plan.
 
-Il montre les **4 modes MP3 / JPG / MP4 / Hyper-Mastering**, un champ de prompt (ou le téléversement d'un fichier audio pour le mastering), les réglages de base (durée, style, format, qualité, cible de volume), une estimation du prix client et du coût fournisseur en direct, et une « génération simulée » avec barre de progression. Il reproduit la rangée réelle **Copier | Téléchargement | FR | EN** (ordre vérifié sur la page en ligne, voir § 9) : le bouton « Téléchargement » est désactivé tant qu'aucune création n'est prête, puis télécharge un **fichier d'exemple créé localement dans le navigateur** (ton de test pour l'audio, image dessinée pour le JPG, animation enregistrée pour la vidéo, audio traité localement — compression + gain — pour le mastering), clairement étiqueté « SIMULATION — pas un vrai fichier généré par OMEGA AI ».
+Il montre les **4 modes MP3 / JPG / MP4 / Hyper-Mastering**, un champ de prompt (ou le téléversement d'un fichier audio pour le mastering), les réglages de base (durée, style, format, qualité, cible de volume), une estimation du prix client et du coût fournisseur en direct, et une « génération simulée » avec barre de progression. Il reproduit la rangée réelle **Copier | Téléchargement | FR | EN** (ordre vérifié sur la page en ligne, voir § 9) : le bouton « Téléchargement » est désactivé tant qu'aucune création n'est prête, puis télécharge un **fichier d'exemple créé localement dans le navigateur** (ton de test pour l'audio, image dessinée pour le JPG, animation enregistrée pour la vidéo, audio traité localement — compression + gain — pour le mastering), clairement étiqueté « SIMULATION — pas un vrai fichier généré par OMEGA AI ». Il comprend aussi l'interrupteur **« Activer le mode Compte créateur »** (voir § 11) : quand le mode est actif, l'indicateur visible **« 👑 Compte créateur »** apparaît en haut de la page et un journal des actions du compte créateur s'affiche.
 
 Le prototype ne fait **aucun appel réseau** et ne prétend générer aucun vrai fichier. Il sert à valider l'interface avec Steve avant de brancher les vrais services.
+
+---
+
+## 11. Compte créateur — aucune restriction ne bloque les commandes de Steve
+
+**Principe (ajout de Steve, 7 déc. 2026) :** Steve utilise OMEGA AI avec son **compte créateur** (rôle `owner`). Aucune restriction d'OMEGA AI ne doit bloquer ses propres commandes : il peut générer et masteriser sans être arrêté par un quota, une limite de débit ou un filtre. Cette liberté vaut **uniquement pour son compte créateur vérifié** — jamais pour les autres utilisateurs, qui gardent toutes les limites normales.
+
+### 11.1 Authentification du créateur
+- **Qui :** une seule personne — Steve Pronovost, compte `owner` déjà prévu par le système actuel (« les comptes "owner" (Steve) et "VIP" sont créés par l'administrateur » sur la page OMEGA AI). Aucun autre compte ne peut devenir `owner` tout seul.
+- **Comment il est reconnu :** connexion avec son courriel + mot de passe, **double PIN à 4 chiffres** (les deux PIN différents) **ou empreinte digitale (WebAuthn)** enregistrée sur son appareil — le système d'authentification déjà en place sur la page OMEGA AI. Les trois doivent correspondre au compte `owner` enregistré côté serveur.
+- **Vérification côté serveur, à chaque requête :** le Worker lit le rôle dans sa propre base (D1), à partir de la session authentifiée. Le rôle n'est **jamais** décidé par le navigateur : un drapeau, un cookie ou un paramètre d'URL ne peut pas donner le rôle créateur. Si la session n'est pas celle du compte `owner`, les limites normales s'appliquent, même si l'interface a été modifiée.
+- **Sessions :** si Steve se connecte sur un nouvel appareil, il doit refaire la double vérification (PIN ou empreinte) avant que le mode créateur soit actif. En cas de doute (mot de passe changé, appareil inconnu), le Worker peut exiger une nouvelle vérification complète.
+- **Révocation :** le rôle `owner` ne peut être retiré que par Steve lui-même (ou par un administrateur désigné par lui) ; la perte d'un appareil se règle en révoquant l'empreinte de cet appareil, sans toucher au compte.
+
+### 11.2 Exemptions — ce qui est levé pour ses propres commandes
+| Restriction OMEGA AI | Utilisateur normal | Compte créateur (Steve) |
+|---|---|---|
+| Quota mensuel (ex. 5 chansons, 10 images, 1 clip dans Pro — § 6.4) | Appliqué, génération refusée au-delà | **Aucun quota** : autant de générations que nécessaire |
+| Limite de débit (ex. 1 génération à la fois, X requêtes par heure) | Appliquée | **Aucune limite de débit côté OMEGA AI** : plusieurs générations en file, sans attente imposée |
+| Filtres de génération OMEGA AI (prompt, contenu explicite, imitation d'artiste, marques — § 7, étape 10) | Appliqués : demande bloquée ou modifiée | **Levées pour ses propres commandes** : sa demande passe telle quelle vers le fournisseur |
+| Taille / durée des fichiers | MP3 max 4 min, clip max 10 s, mastering max 10 min / 200 Mo (§ 2–5) | **Limites OMEGA AI levées** : durées et tailles plus grandes acceptées, dans la limite de ce que le fournisseur accepte |
+| File d'attente | Ordre d'arrivée, 1 travail à la fois par utilisateur | **Prioritaire** : ses travaux passent devant la file normale |
+| Aperçu avant paiement (mastering 30 s) | Gratuit, puis paiement du master complet | **Master complet direct** : il peut passer l'étape d'aperçu s'il le veut |
+
+### 11.3 Ce qui n'est PAS levé (limites qui restent, même pour Steve)
+- **Les filtres et refus des fournisseurs** (Suno, OpenAI, Google Veo, RoEx) : OMEGA AI ne peut pas forcer un fournisseur à accepter une demande que le fournisseur refuse. Si le fournisseur bloque, le travail échoue avec le message du fournisseur — il faut alors reformuler la demande.
+- **La loi** : aucune exemption ne couvre un contenu illégal (par exemple une œuvre protégée copiée, ou l'image/la voix d'une personne réelle sans consentement). L'avertissement sur les droits reste affiché, même pour le compte créateur.
+- **Les coûts fournisseurs** : chaque génération et chaque mastering de Steve coûte le même prix au fournisseur que pour n'importe qui. Il n'y a pas de quota, mais **la facture, elle, n'a pas de plafond automatique** — d'où l'alerte de dépense au § 11.4.
+- **La journalisation** : elle n'est jamais désactivée (voir § 11.4).
+
+### 11.4 Journalisation de ses actions
+Chaque action du compte créateur est enregistrée côté serveur (table d'audit D1, séparée du journal des jobs), **sans exception** :
+- date et heure, action (génération MP3/JPG/MP4, mastering, téléchargement), prompt ou nom du fichier source, réglages, fournisseur appelé, coût fournisseur, résultat (réussi / refusé par le fournisseur / échoué).
+- Le journal est conservé **au moins 12 mois** et ne peut pas être effacé depuis le navigateur ni par une commande de l'interface.
+- Steve peut le consulter (page « Journal » dans OMEGA AI, réservée au compte `owner`).
+- Le journal sert à trois choses : retrouver ce qui a été généré et à quel coût, prouver l'origine d'un fichier en cas de contestation, et repérer une utilisation anormale si son compte était compromis (alerte si beaucoup de générations en peu de temps depuis un appareil inhabituel).
+
+**Alerte de dépense (à fixer par Steve) :** même sans quota, un seuil d'alerte mensuel est recommandé — par exemple 100 $ CA de coûts fournisseurs par mois : à ce seuil, Steve reçoit une alerte (pas un blocage), et peut décider de continuer ou de faire une pause. Sans seuil fixé, le premier mois est plafonné à titre de prudence à 100 $ CA d'alerte (modifiable).
+
+### 11.5 Portée — uniquement son compte créateur vérifié
+- Les exemptions s'appliquent **uniquement** au compte `owner` de Steve, vérifié comme au § 11.1. Les comptes VIP, les bêta-testeurs (R1–R44) et les comptes clients gardent toutes les limites normales, sans exception.
+- **Un seul compte créateur.** Il n'y a pas de deuxième compte `owner`, et le rôle ne se partage pas, ne se délègue pas et ne se copie pas sur un autre courriel.
+- Si quelqu'un d'autre utilise l'appareil de Steve alors que sa session est ouverte, c'est sa session — et ses actions sont journalisées comme les siennes. D'où l'importance de fermer la session (ou de verrouiller l'appareil) quand il ne l'utilise pas.
+- En cas de compromission suspectée (générations qu'il n'a pas demandées dans le journal), la marche à suivre est : changer le mot de passe, révoquer les empreintes, vérifier le journal — puis seulement rouvrir le mode créateur.
+
+### 11.6 Indicateur dans l'interface
+- Quand le mode créateur est actif, la page affiche un indicateur visible **« 👑 Compte créateur »** (badge doré, en haut de la page, à côté de l'interrupteur du mode) — Steve voit d'un coup d'œil qu'aucune restriction ne s'applique à ses commandes.
+- Quand le mode n'est pas actif (session normale, ou session expirée), le badge disparaît et les limites normales s'appliquent.
+- Le prototype (`omega-ai-prototype/`) reproduit cet indicateur avec un interrupteur « Activer le mode Compte créateur » et un journal visible des actions simulées. **Dans le prototype, ce n'est qu'une simulation d'interface** : en production, l'activation réelle dépend de l'authentification serveur décrite au § 11.1, pas d'un bouton.
+
+---
+
+## 12. Connecteur Canva.com (ajout de Steve, 7 déc. 2026)
+
+**État vérifié le 7 déc. 2026 :** Canva est déjà connecté dans Muse — MCP officiel `https://mcp.canva.com/mcp`, statut `connected`. Capacités du connecteur (d'après sa documentation) : création de designs (`create-design` : post, infographie, affiche, flyer, présentation, document), génération d'images (`generate-image`, image seule avec `media_id`), suppression d'arrière-plan, séparation des calques, export de design (`export-design`, après vérification des formats), copie/redimensionnement, lecture et modification de design. Certaines fonctions exigent Canva Pro / Entreprise ou des crédits IA.
+
+### 12.1 Ce que Canva permet dans OMEGA AI
+- **Mode JPG, source « Canva — design éditable » :** l'utilisateur saisit son prompt + un type de design (pochette d'album, affiche, post réseaux sociaux, logo, flyer, présentation). OMEGA AI crée le design dans le compte Canva de Steve, puis l'exporte en JPG.
+- **Aperçu et téléchargement :** le JPG exporté s'affiche dans le panneau de création et se télécharge via le bouton « Téléchargement » (entre « Copier » et « FR »), comme les autres créations. Un lien « Ouvrir dans Canva » permet de retoucher le design éditable ensuite.
+- **Différence avec la génération OMEGA AI :** le design Canva reste modifiable (textes, calques) dans Canva ; le JPG exporté est une image figée. Idéal pour pochettes et affiches avec du texte précis.
+
+### 12.2 Branchement côté serveur (Worker, secrets, jamais de clé dans le code)
+- **La connexion Canva de Muse ne sert pas au Worker.** Il faut créer une **application Canva Connect** (OAuth) dans le compte développeur Canva de Steve : `client_id` et `client_secret` vont dans les **secrets du Worker Cloudflare**, jamais dans le code ni dans GitHub.
+- **Autorisation une fois :** Steve autorise l'application Canva Connect pour son compte Canva (scopes : lecture/écriture des designs et des assets — à confirmer au moment de créer l'application). Les jetons d'accès sont chiffrés et stockés côté serveur (KV/D1), avec rafraîchissement automatique ; ils ne transitent jamais par le navigateur.
+- **Flux :** navigateur → `POST /api/omega/generate { type: "jpg", provider: "canva", prompt, designType, title }` → Worker (vérifie le compte, le quota, le paiement) → Canva Connect API (création du design, asynchrone : suivi par `job_id`) → export JPG → stockage R2 → lien signé 24 h → aperçu + bouton Téléchargement.
+- **Coûts :** la génération d'image Canva consomme des crédits IA Canva selon l'abonnement de Steve. Prix client : prix JPG (0,49 $ standard / 0,99 $ HD) + mention des crédits Canva. À confirmer au moment de signer.
+- **Ce qui n'est pas fait :** aucune application Canva Connect n'a été créée par Kit, aucune clé Canva n'existe dans le Worker. Statut dans l'interface : « À brancher côté serveur ».
+
+---
+
+## 13. Tous les connecteurs Muse dans OMEGA AI (ajout de Steve, 7 déc. 2026)
+
+**Principe :** chaque connecteur ci-dessous est listé dans l'interface OMEGA AI (panneau « Connecteurs Muse dans OMEGA AI », Canva en tête) avec son nom, ce qu'il permet de faire, et son statut. **Aucun de ces connecteurs n'agit encore dans OMEGA AI** : le branchement se fait côté serveur (Worker, OAuth / secrets), un par un. **Les connecteurs qui demandent une autorisation de l'utilisateur restent en attente de connexion — aucune nouvelle connexion n'a été créée par Kit, rien n'a été dépensé.**
+
+**Statut « dans Muse » :** « Connecté » = connecté dans cette instance Muse (vérifié pour Canva le 7 déc. 2026 ; les autres d'après les connecteurs de l'instance). « À connecter » = l'autorisation de Steve sera demandée au moment du branchement.
+
+| Connecteur | Ce qu'il permet dans OMEGA AI | Statut dans Muse | Branchement serveur |
+|---|---|---|---|
+| **Canva** | Design JPG éditable + export JPG (voir § 12) | Connecté | Application Canva Connect (OAuth), secrets Worker |
+| **Gmail** | Lire et envoyer tes courriels depuis OMEGA AI | Connecté | Google OAuth, jetons en secrets Worker |
+| **Google Calendar** | Lire tes agendas, créer des événements | Connecté | Google OAuth, jetons en secrets Worker |
+| **Google Drive** | Retrouver et ranger tes fichiers | Connecté | Google OAuth, jetons en secrets Worker |
+| **Google Docs** | Lire et rédiger tes documents | Connecté | Google OAuth, jetons en secrets Worker |
+| **Google Sheets** | Lire et modifier tes feuilles de calcul | Connecté | Google OAuth, jetons en secrets Worker |
+| **Google Slides** | Lire et préparer tes présentations | Connecté | Google OAuth, jetons en secrets Worker |
+| **Google Tasks** | Gérer tes listes de tâches | Connecté | Google OAuth, jetons en secrets Worker |
+| **Google Contacts** | Retrouver tes contacts | Connecté | Google OAuth, jetons en secrets Worker |
+| **Instagram** | Lire tes publications et statistiques, publier | Connecté | Meta Accounts Center OAuth |
+| **Instagram Messages** | Lire et envoyer tes messages Instagram | Connecté | Meta Accounts Center OAuth |
+| **Facebook** | Lire et publier sur ta Page et ton profil | Connecté | Meta Accounts Center OAuth |
+| **Threads** | Lire et publier sur Threads | Connecté | Meta Accounts Center OAuth |
+| **Messenger** | Lire et envoyer tes messages Messenger | Connecté | Compte Messenger personnel, OAuth |
+| **Spotify** | Chercher ta musique, gérer tes playlists, lancer la lecture | Connecté | Spotify OAuth |
+| **Zoom** | Planifier tes réunions, lire leurs résumés | Connecté | Zoom OAuth (MCP officiel) |
+| **Outlook Mail** | Lire et envoyer tes courriels Outlook / Microsoft 365 | Connecté | Microsoft OAuth |
+| **GitHub** | Lire tes dépôts et fichiers (thefamecorporation, r3rproduction) | Connecté | Jeton lecture seule déjà en secret Worker (`GITHUB_READ_TOKEN`) — partiellement branché |
+| **Apple Health** | Lire tes données santé iPhone (avec ton autorisation) | À connecter | Autorisation explicite, lecture seule, jamais partagées |
+| **Google Health Connect** | Lire tes données santé Android (avec ton autorisation) | À connecter | Autorisation explicite, lecture seule, jamais partagées |
+| **Duffel** | Chercher et réserver vols, hôtels, voitures | À connecter | Clé API Duffel en secret Worker |
+| **FlightAware** | Suivre tes vols en direct | À connecter | Service géré, clé côté Worker |
+| **Meta Ads** | Lire tes campagnes Facebook / Instagram, préparer tes pubs | À connecter | Meta OAuth, jeton jamais sur la machine |
+| **Meta Catalog** | Chercher des produits et leurs prix | À connecter | Aucune connexion requise |
+| **Muse Mail** | Boîte courriel de Muse elle-même | À connecter | Boîte de Muse, pas de compte utilisateur |
+| **1Password** | Retrouver tes identifiants enregistrés pour te connecter | À connecter | Coffre utilisateur, connexion navigateur |
+| **Places** | Trouver adresses, horaires et avis des lieux | À connecter | Aucune connexion requise |
+| **Shop Pay** | Payer avec ton portefeuille Shop Pay | À connecter | Autorisation à chaque achat |
+| **Shopify** | Gérer ta boutique (produits, commandes, clients) | À connecter | Shopify MCP officiel, OAuth marchand |
+| **Stripe** | Gérer tes paiements, abonnements, factures | À connecter | Stripe MCP officiel, clés en secrets Worker |
+| **Tailscale** | Relier OMEGA AI à ton réseau privé | À connecter | Client intégré, ton tailnet |
+| **Ticketmaster** | Trouver des billets de spectacles | À connecter | Aucune connexion requise, achat via lien navigateur |
+| **Uber Courier** | Envoyer des colis par coursier | À connecter | Compte Uber OAuth |
+| **UCP** | Acheter des produits du catalogue Meta | À connecter | Portefeuille, autorisation à chaque achat |
+
+**Règles communes :** aucune clé ni aucun jeton dans le code ou dans GitHub — tout passe par les secrets du Worker ; chaque connecteur est branché une fois, puis hyper-relié aux applications qui l'utilisent (voir le plan de calibration des 300 connecteurs, catégorie 14) ; les données de santé ne quittent jamais le périmètre autorisé par Steve ; un connecteur sans autorisation explicite reste « À connecter » et n'agit pas.
+
+**Catalogue étendu (hors des 300, ajoutables plus tard via App Connect) :** Slack, Discord, Notion, Evernote, Dropbox, OneDrive, Google Ads, Mailchimp, Calendly, et les autres connecteurs référencés dans le catalogue Muse — ils ne font pas partie des 300 pour l'instant.
+
 
 ---
 
