@@ -118,7 +118,7 @@ Messenger, X, WhatsApp, Telegram, SMS, courriel, Instagram DM. État vérifié :
 | 11. Sécurité Bunkers OS | 20 | 220 | Bouclier local, accès directs à calibrer |
 | 12. Banque WB1 | 20 | 240 | Aucune inscription ouverte, tout à brancher |
 | 13. Génération IA (fournisseurs) | 20 | 260 | Workers AI live ; Suno/Veo/RoEx à brancher |
-| 14. Productivité & outils externes | 40 | **300** | À brancher, via App Connect |
+| 14. Connecteurs Muse & outils externes | 40 | **300** | 34 connecteurs Muse + 6, via App Connect |
 | **Total** | **300** | | **6 calibrés, 294 à calibrer / créer / brancher** |
 
 ### Catégorie 1 — Socle serveur & infrastructure (12)
@@ -390,50 +390,52 @@ Les 14 premiers sont vérifiés en direct le 7 déc. 2026 (`/api/quotes`, Yahoo 
 259. Résumés et réponses niveau doctorat (via `ask`)
 260. File d'attente des générations — jobs (à construire, `/api/omega/jobs/:id`)
 
-### Catégorie 14 — Productivité & outils externes (40) — via App Connect
+### Catégorie 14 — Connecteurs Muse & outils externes (40) — via App Connect
 
-App Connect est la couche de liaison : chaque outil ci-dessous doit être branché une fois, puis hyper-relié aux applications qui l'utilisent. Aucun de ces 40 n'est vérifié branché aujourd'hui.
+App Connect est la couche de liaison : chaque outil ci-dessous doit être branché une fois, puis hyper-relié aux applications qui l'utilisent. **Mise à jour du 7 déc. 2026 (demande de Steve) : les 34 connecteurs Muse comptent dans les 300** — ce sont les n° 261 à 294 ci-dessous, listés dans l'interface OMEGA AI (panneau « Connecteurs Muse dans OMEGA AI ») et documentés dans le plan de génération OMEGA AI (§ 12 Canva, § 13 tous les connecteurs). Aucun de ces 40 n'est vérifié branché côté serveur OMEGA AI aujourd'hui (Canva est connecté dans Muse, pas encore dans le Worker).
 
-261. Gmail
-262. Google Calendar (Agenda)
-263. Google Drive
-264. Google Docs
-265. Google Sheets
-266. Google Slides
-267. Google Tasks
-268. Google Contacts
-269. Outlook Mail
-270. Zoom
-271. Canva
-272. GitHub — dépôts `thefamecorporation` (lecture)
-273. GitHub — dépôts `r3rproduction` (lecture)
-274. GitHub Pages — déploiement (vérifié manuellement, à automatiser)
-275. Spotify — lecture (API)
-276. YouTube — lecture (API)
-277. Instagram — publication (API)
-278. Facebook — publication (API)
-279. Threads — publication (API)
-280. X — publication (API)
-281. TikTok — publication (API)
-282. WhatsApp Business
-283. Telegram Bot
-284. Slack
-285. Discord
-286. Notion
-287. Evernote
-288. Dropbox
-289. OneDrive
-290. Shopify
-291. Stripe (voir aussi cat. 8)
-292. Meta Ads — lecture des campagnes
-293. Google Ads — lecture
-294. Mailchimp / infolettres
-295. Calendly / rendez-vous
-296. lepointdevente.com — billets (lien vérifié, 403 en `curl`, accessible navigateur)
-297. Viberate — chiffres artistes
-298. Distributeur musique — chiffres et revenus
+261. Canva — design JPG (connecté dans Muse, à brancher côté serveur — voir plan OMEGA AI § 12)
+262. Gmail
+263. Google Calendar (Agenda)
+264. Google Drive
+265. Google Docs
+266. Google Sheets
+267. Google Slides
+268. Google Tasks
+269. Google Contacts
+270. Instagram
+271. Instagram Messages
+272. Facebook
+273. Threads
+274. Messenger
+275. Spotify
+276. Zoom
+277. Outlook Mail
+278. GitHub — dépôts `thefamecorporation` et `r3rproduction` (lecture)
+279. Apple Health
+280. Google Health Connect
+281. Duffel
+282. FlightAware
+283. Meta Ads — lecture des campagnes
+284. Meta Catalog — recherche produits
+285. Muse Mail
+286. 1Password
+287. Places
+288. Shop Pay
+289. Shopify
+290. Stripe (voir aussi cat. 8)
+291. Tailscale
+292. Ticketmaster
+293. Uber Courier
+294. UCP — achat catalogue Meta
+295. YouTube — lecture (API)
+296. X — publication (API)
+297. TikTok — publication (API)
+298. WhatsApp Business
 299. Cloudflare R2 — stockage des générations
 300. App Connect — tableau de bord central (le connecteur des connecteurs : liste les 299 autres, leur statut et leurs liens)
+
+*Retirés de la liste des 300 pour faire place aux 34 connecteurs Muse (ils restent dans le catalogue étendu, ajoutables plus tard via App Connect) : Slack, Discord, Notion, Evernote, Dropbox, OneDrive, Google Ads, Mailchimp / infolettres, Calendly / rendez-vous, lepointdevente.com — billets, Viberate — chiffres artistes, Distributeur musique — chiffres et revenus, GitHub Pages — déploiement, Telegram Bot.*
 
 ---
 
