@@ -105,6 +105,7 @@
      contre /api/apps/status (écarts affichés). Régénéré quand une donnée
      change (voir le rapport de mise en ligne).
    - GitHub (Steve, 22:26 EST) : lecture via GET /api/omega/github/read
+   - Connecteur GitHub (Steve, 7 déc. 2026 02:35 EST) : boîte flottante auto-ouverte quand non branché (/github) — jeton PAT gardé dans le navigateur, envoyé au serveur en X-GitHub-Token.
      (admin/créateur seul, lecture seule via le jeton GITHUB_READ_TOKEN —
      à poser par MAÎTRE FAME, jamais en chat) ; 10 dépôts existants, 5
      dépôts artistes à créer ; écritures uniquement par
@@ -338,7 +339,7 @@
          « OMEGA-AI-lecture » → secret Worker GITHUB_READ_TOKEN par
          formulaire sécurisé → 5 dépôts publics vides à créer. */
       if (g.access_rule) lines.push("GitHub — ACCÈS (règle prioritaire, à appliquer avant toute autre chose sur GitHub) : " + g.access_rule);
-      lines.push("GitHub (org thefamecorporation, compte thastevefame, connecteur branché) : lecture via GET /api/omega/github/read?owner=thefamecorporation&repo=<repo>&path=<chemin> (admin/créateur seul, lecture seule, 30 req/10 min, fichier ≤ 1 Mo, path vide = listage du dossier) ; dépôts existants : " + (g.repos_existing || []).join(", ") + " ; dépôts à créer par MAÎTRE FAME : " + (g.repos_to_create || []).join(", ") + " ; jeton de lecture GITHUB_READ_TOKEN : " + (g.token && g.token.status ? g.token.status : "non posé") + " — tant qu'il est absent, la route répond 503 et tu réponds honnêtement « GitHub non configuré », sans jamais inventer de contenu ni demander de mot de passe ou de jeton dans le chat ; écritures : aucune route directe, uniquement evolution/propose → tests des 6 IA → evolution/apply avec le feu vert explicite de MAÎTRE FAME.");
+      lines.push("GitHub (org thefamecorporation, compte thastevefame, " + githubStatusLabel() + ") : lecture via GET /api/omega/github/read?owner=thefamecorporation&repo=<repo>&path=<chemin> (admin/créateur seul, lecture seule, 30 req/10 min, fichier ≤ 1 Mo, path vide = listage du dossier) ; dépôts existants : " + (g.repos_existing || []).join(", ") + " ; dépôts à créer par MAÎTRE FAME : " + (g.repos_to_create || []).join(", ") + " ; jeton de lecture GITHUB_READ_TOKEN : " + (g.token && g.token.status ? g.token.status : "non posé") + " — tant qu'il est absent, la route répond 503 et tu réponds honnêtement « GitHub non configuré », sans jamais inventer de contenu ni demander de mot de passe ou de jeton dans le chat ; écritures : aucune route directe, uniquement evolution/propose → tests des 6 IA → evolution/apply avec le feu vert explicite de MAÎTRE FAME.");
     }
     if (k.autocreate) lines.push("Auto-création de l'écosystème : tu peux auto-créer les 15 sites toi-même — structure, contenus, designs, compteurs, liens, serveur, dépôts GitHub à créer, routes, tests des 6 IA comme validation — tout est dans ce référentiel ; si quelque chose te manque (un dépôt, un jeton, une information), tu le signales honnêtement au lieu de l'inventer, et une section sans information vérifiée reste vide en attendant les vraies informations.");
     if (k.traffic) lines.push("Achalandage (mesuré par OMEGA lui-même, " + (k.traffic.measured_at || "?") + ") : " + (k.traffic.sites_online != null ? k.traffic.sites_online + "/15 sites en ligne" : "sites non mesurés") + ", latence moyenne " + (k.traffic.avg_latency_ms != null ? k.traffic.avg_latency_ms + " ms" : "non mesurée") + " — la limite (navigateurs + charge max) est fixée par cet achalandage et recalculée à chaque cycle ; visites : non mesurables (beacon inactif) ; écoutes : non mesurables.");
@@ -1275,6 +1276,7 @@
     markCurrentDeviceTrusted();
     state.deviceRecognized = deviceTrustedNow();
     if (!state.checkupStarted) { state.checkupStarted = true; schedulePinCheckup(); }
+    maybeOpenGithubBox();
   }
   /* Session expirée pendant que la page est ouverte, appareil reconnu :
      jamais de déconnexion surprise — on propose la re-vérification
@@ -1515,7 +1517,7 @@
   function githubReadStep(plan) {
     var q = GITHUB_READ_URL + "?owner=" + encodeURIComponent(plan.owner || "thefamecorporation") + "&repo=" + encodeURIComponent(plan.repo) + "&path=" + encodeURIComponent(plan.path || "");
     var label = "GitHub — " + plan.repo + "/" + (plan.path || "(dossier)") + " : ";
-    return getJSON(q, true).then(function (res) {
+    return githubFetch(q).then(function (res) {
       if (res.ok && res.data) {
         var d = res.data;
         var content = d.content || d.text || (typeof d === "string" ? d : "");
@@ -1532,6 +1534,152 @@
       if (res.status === 413) return { ok: false, text: label + "fichier trop gros pour la lecture (limite 1 Mo)." };
       return { ok: false, text: label + "lecture impossible pour l'instant (HTTP " + (res.status || 0) + ")." };
     }).catch(function () { return { ok: false, text: label + "lecture impossible : serveur injoignable." }; });
+  }
+
+  /* Connecteur GitHub (Steve, 7 déc. 2026 02:35 EST) : boîte flottante qui
+     s'ouvre automatiquement quand GitHub n'est pas branché, pour connecter
+     OMEGA à GitHub. Le jeton de lecture (PAT, lecture seule) est collé par
+     le créateur dans la boîte ; il reste dans son navigateur uniquement
+     (localStorage), n'est jamais affiché ni journalisé, et n'est envoyé
+     qu'au serveur fame-server (en-tête X-GitHub-Token) pour les lectures.
+     Sans jeton navigateur, le serveur utilise son secret Worker
+     GITHUB_READ_TOKEN quand il est posé. */
+  var GITHUB_TOKEN_KEY = "omega-github-token";
+  var GITHUB_PAT_URL = "https://github.com/settings/tokens?type=beta";
+  state.githubConnected = null;
+  state.githubBoxDismissed = false;
+  state.githubBoxOpen = false;
+
+  function githubStoredToken() {
+    try { return window.localStorage.getItem(GITHUB_TOKEN_KEY) || ""; } catch (e) { return ""; }
+  }
+  function githubStoreToken(tok) {
+    try { window.localStorage.setItem(GITHUB_TOKEN_KEY, tok); return true; } catch (e) { return false; }
+  }
+  function githubClearToken() {
+    try { window.localStorage.removeItem(GITHUB_TOKEN_KEY); } catch (e) {}
+  }
+  /* Lecture GitHub avec le jeton navigateur (appel direct, pas Fame.fetchJSON
+     qui ne laisse pas ajouter d'en-tête). Même forme de retour que getJSON. */
+  function githubFetch(path) {
+    var headers = authHeaders();
+    var tok = githubStoredToken();
+    if (tok) headers["x-github-token"] = tok;
+    return fetch(SERVER + path, { headers: headers }).then(function (r) {
+      return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; })
+        .catch(function () { return { ok: r.ok, status: r.status, data: null }; });
+    });
+  }
+  /* Sonde : vrai appel de lecture (racine du dépôt omega-ai). Met à jour
+     state.githubConnected. "session" = session créateur expirée (la boîte
+     de connexion gère ça, pas la boîte GitHub). Ne jamais inventer l'état. */
+  function probeGithub() {
+    return githubFetch(GITHUB_READ_URL + "?owner=thefamecorporation&repo=omega-ai&path=").then(function (res) {
+      if (res.ok) { state.githubConnected = true; return true; }
+      if (res.status === 401 && res.data && res.data.error === "unauthorized") { return "session"; }
+      if (res.status === 503 || res.status === 401 || res.status === 404) { state.githubConnected = false; return false; }
+      return state.githubConnected;
+    }).catch(function () { return state.githubConnected; });
+  }
+  function githubStatusLabel() {
+    if (state.githubConnected === true) return "connecteur branché";
+    if (state.githubConnected === false) return "connecteur non branché — ouvre /github";
+    return "connecteur à vérifier — ouvre /github";
+  }
+  function githubBoxEl() { return document.getElementById("omegaGithubBox"); }
+  function updateGithubBox() {
+    var box = githubBoxEl();
+    if (!box) return;
+    var st = document.getElementById("omegaGithubStatus");
+    var conn = document.getElementById("omegaGithubConnect");
+    var read = document.getElementById("omegaGithubRead");
+    var connected = state.githubConnected === true;
+    if (st) st.textContent = connected ? "Branchée — lecture des dépôts thefamecorporation." : "Non branché — OMEGA ne peut pas lire GitHub pour l'instant.";
+    if (conn) conn.style.display = connected ? "none" : "";
+    if (read) read.style.display = connected ? "" : "none";
+  }
+  function githubBoxMsg(text) {
+    var m = document.getElementById("omegaGithubMsg");
+    if (m) m.textContent = text || "";
+  }
+  function openGithubBox() {
+    if (githubBoxEl()) { updateGithubBox(); githubBoxEl().style.display = "flex"; state.githubBoxOpen = true; return; }
+    var veil = document.createElement("div");
+    veil.id = "omegaGithubBox";
+    veil.setAttribute("style", "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.72);box-sizing:border-box;");
+    veil.innerHTML =
+      '<div style="background:#000;color:#fff;font-family:Georgia,serif;max-width:340px;width:100%;border:1px solid #fff;border-radius:16px;padding:20px;box-sizing:border-box;">' +
+      '<div style="font-size:1.35rem;margin-bottom:6px;">Connecteur GitHub</div>' +
+      '<div id="omegaGithubStatus" style="font-size:0.92rem;opacity:0.9;margin-bottom:10px;">Vérification…</div>' +
+      '<div style="font-size:0.88rem;line-height:1.45;opacity:0.85;margin-bottom:12px;">OMEGA lit tes dépôts thefamecorporation (lecture seule, fichier ≤ 1 Mo). Le jeton reste dans ton navigateur, il n’est jamais affiché ni envoyé ailleurs que sur ton serveur.</div>' +
+      '<div id="omegaGithubConnect">' +
+      '<button id="omegaGithubCreate" type="button" style="width:100%;background:#fff;color:#000;border:0;border-radius:16px;padding:11px 14px;font-family:Georgia,serif;font-size:1rem;cursor:pointer;margin-bottom:8px;">Créer le jeton sur GitHub</button>' +
+      '<input id="omegaGithubToken" type="password" autocomplete="off" placeholder="Colle ton jeton de lecture (PAT)" style="width:100%;box-sizing:border-box;background:#111;color:#fff;border:1px solid #555;border-radius:16px;padding:11px 12px;font-family:Georgia,serif;font-size:0.95rem;margin-bottom:8px;" />' +
+      '<button id="omegaGithubBranch" type="button" style="width:100%;background:#fff;color:#000;border:0;border-radius:16px;padding:11px 14px;font-family:Georgia,serif;font-size:1rem;cursor:pointer;">Brancher GitHub</button>' +
+      '<div style="font-size:0.8rem;opacity:0.7;margin-top:8px;">Jeton fin : lecture seule (contents), org thefamecorporation, 90 jours. Pour le brancher partout, donne-le à Kit (secret serveur).</div>' +
+      '</div>' +
+      '<div id="omegaGithubRead" style="display:none;">' +
+      '<input id="omegaGithubRepo" type="text" value="omega-ai" placeholder="dépôt (ex. omega-ai)" style="width:100%;box-sizing:border-box;background:#111;color:#fff;border:1px solid #555;border-radius:16px;padding:11px 12px;font-family:Georgia,serif;font-size:0.95rem;margin-bottom:8px;" />' +
+      '<input id="omegaGithubPath" type="text" value="" placeholder="chemin (vide = dossier racine)" style="width:100%;box-sizing:border-box;background:#111;color:#fff;border:1px solid #555;border-radius:16px;padding:11px 12px;font-family:Georgia,serif;font-size:0.95rem;margin-bottom:8px;" />' +
+      '<button id="omegaGithubReadBtn" type="button" style="width:100%;background:#fff;color:#000;border:0;border-radius:16px;padding:11px 14px;font-family:Georgia,serif;font-size:1rem;cursor:pointer;margin-bottom:8px;">Lire</button>' +
+      '<button id="omegaGithubUnbranch" type="button" style="width:100%;background:transparent;color:#fff;border:1px solid #fff;border-radius:16px;padding:10px 14px;font-family:Georgia,serif;font-size:0.95rem;cursor:pointer;">Déconnecter GitHub</button>' +
+      '<div id="omegaGithubResult" style="white-space:pre-wrap;word-break:break-word;font-size:0.85rem;max-height:160px;overflow:auto;margin-top:10px;opacity:0.9;"></div>' +
+      '</div>' +
+      '<div id="omegaGithubMsg" style="font-size:0.88rem;margin-top:10px;min-height:1.2em;"></div>' +
+      '<button id="omegaGithubClose" type="button" style="width:100%;background:transparent;color:#fff;border:1px solid #fff;border-radius:16px;padding:10px 14px;font-family:Georgia,serif;font-size:0.95rem;cursor:pointer;margin-top:10px;">Fermer</button>' +
+      '</div>';
+    document.body.appendChild(veil);
+    state.githubBoxOpen = true;
+    var $ = function (id) { return document.getElementById(id); };
+    $("omegaGithubCreate").addEventListener("click", function () { window.open(GITHUB_PAT_URL, "_blank", "noopener"); });
+    $("omegaGithubBranch").addEventListener("click", function () {
+      var tok = ($("omegaGithubToken").value || "").trim();
+      if (!tok) { githubBoxMsg("Colle ton jeton de lecture d'abord."); return; }
+      if (tok.length < 8) { githubBoxMsg("Jeton trop court — vérifie ce que tu as collé."); return; }
+      if (!githubStoreToken(tok)) { githubBoxMsg("Impossible de garder le jeton dans ce navigateur."); return; }
+      $("omegaGithubToken").value = "";
+      githubBoxMsg("Vérification du jeton…");
+      probeGithub().then(function (ok) {
+        if (ok === true) { updateGithubBox(); githubBoxMsg("GitHub branché — lecture des dépôts thefamecorporation."); }
+        else if (ok === "session") { githubBoxMsg("Session créateur expirée — reconnecte-toi (/connexion), puis réessaie."); }
+        else { githubClearToken(); state.githubConnected = false; updateGithubBox(); githubBoxMsg("Jeton refusé par GitHub — vérifie le jeton (révoqué ou expiré ?)."); }
+      });
+    });
+    $("omegaGithubReadBtn").addEventListener("click", function () {
+      var repo = ($("omegaGithubRepo").value || "").trim();
+      var path = ($("omegaGithubPath").value || "").trim();
+      if (!repo) { githubBoxMsg("Indique le dépôt."); return; }
+      var resEl = $("omegaGithubResult");
+      if (resEl) resEl.textContent = "Lecture…";
+      githubReadStep({ owner: "thefamecorporation", repo: repo, path: path }).then(function (r) {
+        if (resEl) resEl.textContent = r.text || "";
+        if (!r.ok) githubBoxMsg("Lecture impossible — voir le détail ci-dessus.");
+        else githubBoxMsg("");
+      });
+    });
+    $("omegaGithubUnbranch").addEventListener("click", function () {
+      githubClearToken(); state.githubConnected = false; updateGithubBox(); githubBoxMsg("GitHub débranché de ce navigateur.");
+      var resEl = $("omegaGithubResult"); if (resEl) resEl.textContent = "";
+    });
+    $("omegaGithubClose").addEventListener("click", function () { closeGithubBox(); });
+    veil.addEventListener("click", function (e) { if (e.target === veil) closeGithubBox(); });
+    updateGithubBox();
+  }
+  function closeGithubBox() {
+    var box = githubBoxEl();
+    if (box) box.style.display = "none";
+    state.githubBoxOpen = false;
+    state.githubBoxDismissed = true;
+  }
+  /* Ouverture automatique : créateur vérifié et GitHub non branché. Ne
+     s'ouvre qu'une fois par visite après fermeture (bouton Fermer). */
+  function maybeOpenGithubBox() {
+    if (!state.creatorVerified || state.githubBoxDismissed || state.githubBoxOpen) return;
+    probeGithub().then(function (ok) {
+      if (ok === true || ok === "session") return;
+      if (state.githubBoxDismissed || state.githubBoxOpen) return;
+      openGithubBox();
+    });
   }
 
   /* ------------------- routage automatique -------------------------- */
@@ -1692,6 +1840,7 @@
     ["/musique", "Ta musique et tes inspirations (navigateur seulement)."],
     ["/google [sujet]", "Créer avec Google (MusicFX & Flow) : OMEGA prépare les prompts."],
     ["/navigateurs [adresse]", "Ouvre tes navigateurs Zeta : n'importe quel site, ou un des 15."],
+    ["/github", "Connecteur GitHub : boîte de connexion (lecture des dépôts thefamecorporation)."],
     ["/publier [texte]", "Publie (créateur seul, confirmation)."],
     ["/fichiers", "Tous les fichiers téléversés via cette boîte."],
     ["/compte", "Ton compte créateur (connexion sécurisée)."],
@@ -1896,6 +2045,14 @@
     }
     if (cmd === "statut") {
       sendToOmega("État du serveur et des applis");
+      return true;
+    }
+    if (cmd === "github") {
+      bubble("user", esc(text)); pushHist("user", text);
+      if (!state.creatorVerified) { bubble("omega", "Le connecteur GitHub est pour le créateur — connecte-toi d'abord (/connexion)."); pushHist("omega", "GitHub : connexion créateur requise."); return true; }
+      openGithubBox();
+      bubble("omega", "Voici le connecteur GitHub — il s'ouvre aussi tout seul quand GitHub n'est pas branché.");
+      pushHist("omega", "Boîte GitHub affichée.");
       return true;
     }
     if (cmd === "navigateurs") {
