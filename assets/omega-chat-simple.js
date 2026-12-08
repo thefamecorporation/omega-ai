@@ -2098,6 +2098,14 @@
       pushHist("omega", "Refus : aucun secret via le chat.");
       return;
     }
+    /* Visiteurs des 16 sites (FameVisitors v1.0.0) : question sur les
+       visiteurs -> réponse calculée localement, sans appel serveur. */
+    if (window.OmegaVisitors && OmegaVisitors.isVisitorQuestion(text)) {
+      bubble("user", esc(text)); pushHist("user", text);
+      var visitorsAnswer = OmegaVisitors.answer(text, (document.documentElement.lang || "fr").slice(0, 2) === "en" ? "en" : "fr");
+      bubble("omega", esc(visitorsAnswer)); pushHist("omega", visitorsAnswer);
+      return;
+    }
     var cls = classifySimpleTask(text);
     /* Accès GitHub (Steve, 23:57 EST) : la question « comment créer un
        accès via GitHub ? » reçoit la vraie procédure, noms exacts —
