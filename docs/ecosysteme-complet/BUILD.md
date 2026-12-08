@@ -131,7 +131,7 @@ Vérification Frankfurter en direct : `/v2/rate/EUR/USD` -> `{"rate":1.0842}`
 - **Commit :** `e8dd257f6b60d6e7a86cbb3d34a050cdaf6f5051` — « Écosystème complet v2.2 :
   autogestion 180 options (91 connecteurs gratuits), correctif Frankfurter v2,
   manifeste + registre unifié + test global » (vérifié en direct, voir ci-dessous).
-  BUILD.md complété avec le SHA dans un second commit (voir ci-dessous).
+  BUILD.md complété avec le SHA dans un second commit `49bfeb5c`.
 - **Contenu poussé :**
   - `assets/js/fame-autogestion/routeur-v2.js`, `calibration.js` (v2.2)
   - `docs/autogestion-omega-16/` : `registre-16.json`, `inventaire-options.json`,
