@@ -4,6 +4,21 @@
  *   désormais EN HAUT, la création de compte EN DESSOUS (index.html,
  *   panneaux #fame-pin-login / #fame-pin-create-account inversés). Le focus
  *   à l'ouverture de la boîte va donc sur le champ courriel de connexion.
+ * v1.6 (Steve, 2026-12-07) — boîte SIMPLE et COMPACTE, style Zeta
+ *   (image de référence : Zeta Browser / Bunkers OS Zeta Secure Login) :
+ *   modale 340 px, fond noir, bordure fine rouge Fame (#e53238), coins
+ *   coupés en biseau (clip-path, pas d'arrondi), en-tête bouclier
+ *   « Fame Software » + OMEGA AI + « Connexion requise », champs sombres
+ *   avec icônes (personne / cadenas + œil), PIN 1 + PIN 2 côte à côte
+ *   (panneau de vérification, dans la même boîte après la connexion),
+ *   case « Rester connecté », bouton « Se connecter » rouge pleine
+ *   largeur, inscription repliée par défaut (« Créer un compte »),
+ *   liens « Mot de passe oublié / PIN oublié / Se reconnecter »,
+ *   ligne de sécurité en bas. Aucun changement de flux : la case
+ *   « Rester connecté » ne contourne jamais la règle d'1 h (décochée,
+ *   l'activité ne prolonge plus la session — plus strict, jamais plus
+ *   lâche). L'habillage de la boîte vit désormais ici (index.html ne
+ *   porte plus de surcharge pour la modale).
  * v1.4 (Steve, 2026-12-07) — v1.3 + correctif B (debug acces createur) :
  *   session rejetee 401/404 -> jeton local efface avant lock(), sinon
  *   la modale n'affiche plus le formulaire de connexion.
@@ -134,38 +149,52 @@
 
   var STR = {
     fr: {
-      title: "Connexion requise — OMEGA AI",
-      lede: "OMEGA AI est réservé aux comptes inscrits. Connectez-vous ou créez un compte pour utiliser le chat.",
+      title: "Connexion requise",
       notLoggedIn: "Vous n'êtes pas connecté. Connectez-vous ou créez un compte ci-dessous.",
       sessionInvalid: "Votre session n'est plus valable côté serveur. Reconnectez-vous.",
       serverDown: "Vérification impossible : le serveur ne répond pas. Accès bloqué — réessayez dans un instant, aucune connexion n'est accordée sans vérification.",
       closeBlocked: "Connexion requise : OMEGA AI est réservé aux comptes inscrits et actifs.",
       close: "Fermer", retry: "Revérifier ma connexion",
       reconnectTitle: "Session expirée — Reconnectez-vous",
-      reconnectLede: "Votre session OMEGA AI est gardée 1 heure après votre dernière utilisation. Ce délai est dépassé, ou la session n'est plus valable côté serveur : cliquez sur « Se reconnecter » pour reprendre. Aucune reconnexion automatique n'est faite.",
       sessionExpired: "Votre session a expiré après 1 heure sans activité (ou n'est plus valable côté serveur). Cliquez sur « Se reconnecter ».",
       autoLoggedOut: "Vous avez été déconnecté après 1 heure sans utilisation. Reconnectez-vous pour reprendre.",
       alreadyConnectedTitle: "Compte déjà connecté",
-      alreadyConnectedLede: "Ce compte est déjà connecté sur cette application (autre onglet ou appareil). Fermez l'autre session, puis réessayez. Aucune deuxième connexion du même compte n'est acceptée.",
       alreadyConnected: "Ce compte est déjà connecté sur cette application.",
-      reconnect: "Se reconnecter"
+      reconnect: "Se reconnecter",
+      staySignedIn: "Rester connecté",
+      createAccount: "Créer un compte",
+      hideSignup: "Masquer l'inscription",
+      forgotPasswordLink: "Mot de passe oublié",
+      forgotPinLink: "PIN oublié",
+      reconnectLink: "Se reconnecter",
+      forgotPassword: "Mot de passe oublié ? Seul l'administrateur (Steve) peut le réinitialiser — contactez-le par votre canal habituel.",
+      forgotPin: "PIN oubliés ? Seul l'administrateur (Steve) peut les réinitialiser — contactez-le par votre canal habituel, puis redéfinissez vos PIN après connexion.",
+      showPassword: "Afficher le mot de passe",
+      hidePassword: "Masquer le mot de passe"
     },
     en: {
-      title: "Sign-in required — OMEGA AI",
-      lede: "OMEGA AI is for registered accounts only. Sign in or create an account to use the chat.",
+      title: "Login required",
       notLoggedIn: "You are not signed in. Sign in or create an account below.",
       sessionInvalid: "Your session is no longer valid on the server. Please sign in again.",
       serverDown: "Verification impossible: the server is not answering. Access blocked — try again in a moment; no access is granted without verification.",
       closeBlocked: "Sign-in required: OMEGA AI is for registered, active accounts only.",
       close: "Close", retry: "Check my sign-in again",
       reconnectTitle: "Session expired — Reconnect",
-      reconnectLede: "Your OMEGA AI session is kept for 1 hour after your last use. That time is over, or the session is no longer valid on the server: click “Reconnect” to resume. No automatic reconnection is attempted.",
       sessionExpired: "Your session expired after 1 hour without activity (or is no longer valid on the server). Click “Reconnect”.",
       autoLoggedOut: "You were signed out after 1 hour without use. Reconnect to resume.",
       alreadyConnectedTitle: "Account already signed in",
-      alreadyConnectedLede: "This account is already signed in on this application (another tab or device). Close the other session, then try again. No second sign-in for the same account is accepted.",
       alreadyConnected: "This account is already signed in on this application.",
-      reconnect: "Reconnect"
+      reconnect: "Reconnect",
+      staySignedIn: "Stay signed in",
+      createAccount: "Create an account",
+      hideSignup: "Hide sign-up",
+      forgotPasswordLink: "Forgot password",
+      forgotPinLink: "Forgot PIN",
+      reconnectLink: "Reconnect",
+      forgotPassword: "Forgot your password? Only the administrator (Steve) can reset it — contact him through your usual channel.",
+      forgotPin: "Forgot your PINs? Only the administrator (Steve) can reset them — contact him through your usual channel, then set new PINs after signing in.",
+      showPassword: "Show password",
+      hidePassword: "Hide password"
     }
   };
   function lang() { return (document.documentElement.lang || "fr").slice(0, 2) === "en" ? "en" : "fr"; }
@@ -184,6 +213,7 @@
   function readLastActivity() { var n = parseInt(lsGet(LS_LAST_ACTIVITY), 10); return isNaN(n) ? 0 : n; }
   function touchActivity(force) {
     if (locked) return;
+    if (!force && !staySignedIn()) return; // « Rester connecté » décoché : l'activité ne prolonge pas la session (règle d'1 h jamais contournée)
     var now = Date.now();
     if (!force && now - lastActivityWrite < ACTIVITY_THROTTLE_MS) return;
     lastActivityWrite = now;
@@ -200,16 +230,70 @@
     var s = document.createElement("style");
     s.id = "omega-access-gate-style";
     s.textContent =
+      /* Cadre : fond noir, bordure rouge en biseau (clip-path), 340 px max. */
       "#fame-login-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9995;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;box-sizing:border-box;overflow-y:auto}" +
       "#fame-login-modal-overlay[hidden]{display:none!important}" +
-      "#fame-login-modal-overlay .fame-login-modal{background:#000;color:#fff;border:1px solid #fff;border-radius:16px;max-width:420px;width:100%;padding:20px;box-sizing:border-box;font-family:Georgia,'Times New Roman',Times,serif}" +
-      "#fame-login-modal-overlay .fame-login-modal h3{margin:0 0 8px;font-size:1.1rem}" +
-      "#fame-login-modal-overlay .fame-login-lede{color:#d8d8d8;font-size:.92rem;margin:0 0 12px}" +
-      "#fame-login-modal-overlay .fame-login-status{color:#ffd700;font-size:.92rem;margin:0 0 12px;min-height:1.2em}" +
+      "#fame-login-modal-overlay .fame-login-frame{width:100%;max-width:340px;background:#e53238;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);padding:1px;box-sizing:border-box}" +
+      "#fame-login-modal-overlay .fame-login-modal{background:#050505;color:#fff;border:0;border-radius:0;width:100%;max-width:none;padding:16px 18px;box-sizing:border-box;font-family:Georgia,'Times New Roman',Times,serif;clip-path:polygon(13px 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%,0 13px)}" +
+      /* En-tete Zeta : bouclier + Fame Software, OMEGA AI, Connexion requise. */
+      "#fame-login-modal-overlay .omega-gate-brand{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 0}" +
+      "#fame-login-modal-overlay .omega-gate-brand-name{color:#e53238;font-weight:700;font-size:1.05rem;letter-spacing:.02em}" +
+      "#fame-login-modal-overlay .omega-gate-app{text-align:center;color:#fff;font-size:1.3rem;font-weight:700;letter-spacing:.16em;margin:10px 0 0}" +
+      "#fame-login-modal-overlay .omega-gate-required{text-align:center;color:#e53238;font-size:.95rem;margin:2px 0 10px}" +
+      "#fame-login-modal-overlay .fame-login-status{color:#d8d8d8;font-size:.88rem;margin:0 0 10px;min-height:1.2em;text-align:center}" +
       "#fame-login-modal-overlay .fame-login-status.error{color:#ff8a80}" +
+      /* Section PIN dans la modale : pas de titre ni de texte long. */
       "#fame-login-modal-overlay #fame-pin{display:block!important;position:static!important;margin:0!important;max-width:none!important;width:100%!important}" +
       "body.omega-simple-only #fame-login-modal-overlay #omega-gate-pin-slot section#fame-pin{display:block!important;position:static!important;margin:0!important;max-width:none!important;width:100%!important}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-title{display:none}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-lede{display:none}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-server-note{font-size:.82rem;color:#ffd700;margin:0 0 10px}" +
+      "#fame-login-modal-overlay #fame-pin-login .fame-pin-subtitle,#fame-login-modal-overlay #fame-pin-create-account .fame-pin-subtitle{display:none}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-label{display:block;color:#c9c9c9;font-size:.85rem;margin:10px 0 4px}" +
+      /* Champs sombres avec icones. */
+      "#fame-login-modal-overlay #fame-pin .fame-pin-field{position:relative}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-field>svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:#e53238;pointer-events:none}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-input{background:#0d0d0d!important;color:#fff!important;border:1px solid #3d3d3d!important;border-radius:0!important;width:100%;min-height:42px;padding:9px 10px!important;box-sizing:border-box;font-size:15px;font-family:Georgia,'Times New Roman',Times,serif}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-field .fame-pin-input{padding-left:34px!important}" +
+      "#fame-login-modal-overlay #fame-pin #fame-pin-password{padding-right:36px!important}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-input::placeholder{color:#777!important}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-input:focus{border-color:#e53238!important;outline:none}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent!important;border:0!important;padding:4px;color:#999;cursor:pointer}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-eye.on{color:#e53238}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-eye svg{width:18px;height:18px;display:block}" +
+      /* Rester connecte. */
+      "#fame-login-modal-overlay #fame-pin .fame-pin-stay{display:flex;align-items:center;gap:8px;margin:12px 0 0;color:#d8d8d8;font-size:.88rem;cursor:pointer}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-stay input{accent-color:#e53238;width:15px;height:15px;margin:0;cursor:pointer}" +
+      /* Boutons : Se connecter rouge, pleine largeur. */
+      "#fame-login-modal-overlay #fame-pin .fame-pin-actions{margin-top:12px}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-btn{background:#000!important;color:#fff!important;border:1px solid #3d3d3d!important;border-radius:0!important;min-height:42px;padding:10px 14px;font-size:15px;font-family:Georgia,'Times New Roman',Times,serif;cursor:pointer}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-btn-primary{background:#e53238!important;border-color:#e53238!important;color:#fff!important;font-weight:700;width:100%}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-btn-small{min-height:34px;padding:6px 10px;font-size:.85rem}" +
+      /* Separateur + inscription repliee + note. */
+      "#fame-login-modal-overlay .omega-gate-sep{border-top:1px solid #262626;margin:14px 0 0}" +
+      "#fame-login-modal-overlay #fame-pin-create-toggle{display:block;width:100%;margin-top:12px;background:transparent!important;color:#e53238!important;border:1px solid #e53238!important;border-radius:0!important;min-height:40px;font-size:.95rem;font-family:Georgia,'Times New Roman',Times,serif;cursor:pointer}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-note{color:#999;font-size:.82rem;margin:8px 0 0}" +
+      /* Liens pied de boite. */
+      "#fame-login-modal-overlay .omega-gate-links{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:14px}" +
+      "#fame-login-modal-overlay .omega-gate-link{background:none!important;border:0!important;color:#999!important;font-size:.8rem;font-family:Georgia,'Times New Roman',Times,serif;cursor:pointer;padding:2px 4px;text-decoration:underline;text-underline-offset:2px}" +
+      "#fame-login-modal-overlay .omega-gate-link:hover{color:#e53238!important}" +
+      "#fame-login-modal-overlay .omega-gate-links span{color:#444;font-size:.8rem;align-self:center}" +
+      /* PIN 1 + PIN 2 cote a cote. */
+      "#fame-login-modal-overlay #fame-pin .omega-pin-cols{display:flex;gap:12px}" +
+      "#fame-login-modal-overlay #fame-pin .omega-pin-col{flex:1;min-width:0}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-group-label{color:#c9c9c9;font-size:.82rem;margin:8px 0 4px}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-group{display:flex;gap:4px}" +
+      "#fame-login-modal-overlay .fame-pin-box{background:#0d0d0d!important;color:#fff!important;border:1px solid #3d3d3d!important;border-radius:0!important;width:30px!important;height:36px!important;padding:0!important;text-align:center;font-size:15px}" +
+      "#fame-login-modal-overlay .fame-pin-box:focus{border-color:#e53238!important;outline:none}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-key{background:#111!important;color:#fff!important;border:1px solid #3d3d3d!important;border-radius:0!important;min-height:36px;font-size:15px;cursor:pointer}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-status{color:#d8d8d8;font-size:.85rem;margin:10px 0 0;min-height:1.1em}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-status.error{color:#ff8a80}" +
+      /* Chrome modale (Reverifier / Fermer) + ligne de securite. */
+      "#fame-login-modal-overlay .omega-gate-chrome{display:flex;gap:8px;margin-top:14px}" +
+      "#fame-login-modal-overlay .fame-login-bigbtn{flex:1;background:transparent!important;color:#d8d8d8!important;border:1px solid #3d3d3d!important;border-radius:0!important;min-height:38px;font-size:.85rem;font-family:Georgia,'Times New Roman',Times,serif;cursor:pointer}" +
+      "#fame-login-modal-overlay .fame-login-bigbtn-primary{color:#fff!important;border-color:#e53238!important}" +
+      "#fame-login-modal-overlay .omega-gate-secure{text-align:center;color:#777;font-size:.68rem;margin:14px 0 0;line-height:1.5}" +
       "body.omega-locked #sec-chat-simple,body.omega-locked .omega-create{pointer-events:none;opacity:.55}" +
       "body.omega-locked #fame-login-modal-overlay{pointer-events:auto;opacity:1}";
     document.head.appendChild(s);
@@ -222,15 +306,19 @@
     overlay.id = "fame-login-modal-overlay";
     overlay.hidden = true;
     overlay.innerHTML =
-      '<div class="fame-login-modal" role="dialog" aria-modal="true" aria-labelledby="omega-gate-title">' +
-      '<h3 id="omega-gate-title"></h3><p class="fame-login-lede"></p>' +
+      '<div class="fame-login-frame"><div class="fame-login-modal" role="dialog" aria-modal="true" aria-labelledby="omega-gate-title">' +
+      '<div class="omega-gate-brand"><svg width="30" height="36" viewBox="0 0 34 40" aria-hidden="true" focusable="false"><path d="M17 1 32 7v11c0 10-6.5 17.5-15 21C8.5 35.5 2 28 2 18V7L17 1z" fill="none" stroke="#e53238" stroke-width="2"/><path d="M17 5.5 28 9.5V18c0 7.5-4.5 13-11 16.5C10.5 31 6 25.5 6 18V9.5L17 5.5z" fill="#e53238" opacity=".16"/><text x="17" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#e53238" font-family="Georgia,serif">F</text></svg><span class="omega-gate-brand-name">Fame Software</span></div>' +
+      '<div class="omega-gate-app">OMEGA AI</div>' +
+      '<div class="omega-gate-required" id="omega-gate-title"></div>' +
       '<p class="fame-login-status" id="omega-gate-status" role="status" aria-live="polite"></p>' +
       '<div id="omega-gate-pin-slot"></div>' +
-      '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' +
+      '<div class="omega-gate-chrome">' +
       '<button type="button" class="fame-login-bigbtn fame-login-bigbtn-primary" id="omega-gate-retry"></button>' +
       '<button type="button" class="fame-login-bigbtn" id="omega-gate-close"></button>' +
+      "</div>" +
+      '<p class="omega-gate-secure">Encrypted Session &bull; Quantum TLS 1.4 &bull; Do not share your access credentials</p>' +
       "</div></div>";
-    document.body.appendChild(overlay);
+document.body.appendChild(overlay);
     overlay.querySelector("#omega-gate-retry").addEventListener("click", function () { verify(true); });
     overlay.querySelector("#omega-gate-close").addEventListener("click", function () {
       if (locked) { setStatus(t("closeBlocked"), true); setTimeout(function () { if (locked) openLogin(); }, 600); }
@@ -249,18 +337,71 @@
     reconnectMode = (mode === "reconnect");
     if (reconnectMode) {
       o.querySelector("#omega-gate-title").textContent = t("reconnectTitle");
-      o.querySelector(".fame-login-lede").textContent = t("reconnectLede");
       o.querySelector("#omega-gate-retry").textContent = t("reconnect");
     } else if (mode === "already-connected") {
       o.querySelector("#omega-gate-title").textContent = t("alreadyConnectedTitle");
-      o.querySelector(".fame-login-lede").textContent = t("alreadyConnectedLede");
       o.querySelector("#omega-gate-retry").textContent = t("retry");
     } else {
       o.querySelector("#omega-gate-title").textContent = t("title");
-      o.querySelector(".fame-login-lede").textContent = t("lede");
       o.querySelector("#omega-gate-retry").textContent = t("retry");
     }
     o.querySelector("#omega-gate-close").textContent = t("close");
+  }
+
+  /* ---- boite compacte v1.6 : libelles, oeil, repli inscription, liens ---- */
+  var stayBox = null, boxWired = false;
+  function staySignedIn() {
+    if (!stayBox) stayBox = $("fame-pin-stay-signed-in");
+    if (!stayBox) return true; // defaut : comportement existant
+    return !!stayBox.checked;
+  }
+  function applyBoxLabels() {
+    var stay = $("fame-pin-stay-label"); if (stay) stay.textContent = t("staySignedIn");
+    var tog = $("fame-pin-create-toggle");
+    if (tog) {
+      var open = tog.getAttribute("aria-expanded") === "true";
+      tog.textContent = (open ? t("hideSignup") : t("createAccount")) + " " + (open ? "\u25B4" : "\u25BE");
+    }
+    var fp = $("omega-gate-forgot-password"); if (fp) fp.textContent = t("forgotPasswordLink");
+    var fpin = $("omega-gate-forgot-pin"); if (fpin) fpin.textContent = t("forgotPinLink");
+    var rc = $("omega-gate-reconnect"); if (rc) rc.textContent = t("reconnectLink");
+    var eye = $("fame-pin-password-eye"); if (eye) eye.setAttribute("aria-label", t("showPassword"));
+  }
+  function wireBoxControls() {
+    if (boxWired) return; boxWired = true;
+    /* « Rester connecté » : préférence conservée ; ne contourne JAMAIS la
+       règle d'1 h — décochée, l'activité ne prolonge plus la session
+       (déconnexion 1 h après la connexion même si actif). */
+    stayBox = $("fame-pin-stay-signed-in");
+    if (stayBox) {
+      var saved = null; try { saved = window.localStorage.getItem("omega-stay-signed-in"); } catch (e) {}
+      if (saved === "0") stayBox.checked = false;
+      if (saved === "1") stayBox.checked = true;
+      stayBox.addEventListener("change", function () { try { window.localStorage.setItem("omega-stay-signed-in", stayBox.checked ? "1" : "0"); } catch (e) {} });
+    }
+    var eye = $("fame-pin-password-eye");
+    if (eye) eye.addEventListener("click", function () {
+      var pw = $("fame-pin-password"); if (!pw) return;
+      var show = pw.type === "password";
+      pw.type = show ? "text" : "password";
+      eye.classList.toggle("on", show);
+      eye.setAttribute("aria-label", show ? t("hidePassword") : t("showPassword"));
+      pw.focus();
+    });
+    var tog = $("fame-pin-create-toggle"), panel = $("fame-pin-create-account");
+    if (tog && panel) tog.addEventListener("click", function () {
+      var open = panel.hidden;
+      panel.hidden = !open;
+      tog.setAttribute("aria-expanded", open ? "true" : "false");
+      applyBoxLabels();
+      if (open) { var em = $("fame-pin-email-new"); if (em) em.focus(); }
+    });
+    var fp = $("omega-gate-forgot-password");
+    if (fp) fp.addEventListener("click", function () { setStatus(t("forgotPassword"), true); });
+    var fpin = $("omega-gate-forgot-pin");
+    if (fpin) fpin.addEventListener("click", function () { setStatus(t("forgotPin"), true); });
+    var rc = $("omega-gate-reconnect");
+    if (rc) rc.addEventListener("click", function () { verify(true); });
   }
 
   function mountPinSection() {
@@ -286,7 +427,7 @@
   }
 
   function openLogin() {
-    buildOverlay(); applyLabels(); mountPinSection();
+    buildOverlay(); applyLabels(); applyBoxLabels(); mountPinSection();
     overlay.hidden = false;
     var email = $("fame-pin-email") || $("fame-pin-email-new"); // v1.5 : connexion en haut -> focus sur le champ de connexion
     if (email) setTimeout(function () { try { email.focus(); } catch (e) {} }, 100);
@@ -414,7 +555,7 @@
 
   function start() {
     var td = trusted(); if (td) td.init({ app: APP }); // appareil de confiance : enregistrement + restauration du miroir de session
-    buildOverlay(); applyLabels();
+    buildOverlay(); applyLabels(); wireBoxControls(); applyBoxLabels();
     var tries = 0;
     var timer = setInterval(function () {
       tries++;
