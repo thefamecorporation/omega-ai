@@ -2562,7 +2562,7 @@
     ["OMEGA AI", "https://thefamecorporation.github.io/omega-ai", "omega-ai"],
     ["Bunkers OS Zeta", "https://thefamecorporation.github.io/bunkers-os-zeta", "bunkers-os-zeta"],
     ["WB1", "https://thefamecorporation.github.io/wb1", "wb1"],
-    ["Steve Fame", "https://thefamecorporation.github.io/stevefame", "stevefame"],
+    ["Steve Fame", "https://r3rproduction.github.io/stevefame", "stevefame"],
     ["Fame Software", "https://thefamecorporation.github.io/famesoftware", "famesoftware"],
     ["The Fame Corporation", "https://thefamecorporation.github.io/thefamecorporation", "thefamecorporation"],
     ["R3R Production", "https://r3rproduction.github.io/r3rproduction", "r3rproduction"],
@@ -2859,7 +2859,7 @@
     ["Fame Software", "https://thefamecorporation.github.io/famesoftware"],
     ["The Fame Corporation", "https://thefamecorporation.github.io/thefamecorporation"],
     ["R3R Production", "https://thefamecorporation.github.io/r3rproduction"],
-    ["Steve Fame", "https://thefamecorporation.github.io/stevefame"]
+    ["Steve Fame", "https://r3rproduction.github.io/stevefame"]
   ];
   function menuButton(label, onClick) {
     var b = document.createElement("button");
