@@ -74,8 +74,13 @@ cd ../omega-orshot && node tests/test-orshot-connector.js         # 28/28
 
 ## Poussé / bloqué
 
-- **Poussé :** `thefamecorporation/omega-ai` — `docs/omega-generation-gratuite/`
-  + `assets/js/fame-generation-gratuite/` (voir rapport de l'agent).
+- **Poussé et vérifié :** `thefamecorporation/omega-ai`, commit
+  `ebd1e611722a5c5e543f6b55de9e8d51cf7d0ea9` (8 déc. 2026) :
+  `docs/omega-generation-gratuite/` (README + spec serveur) et
+  `assets/js/fame-generation-gratuite/` (hub, musicorb-client,
+  jamjam-client, optimiseur-calibration). Base distante vérifiée avant
+  push (tête `903b98e`) ; contenu distant revérifié après push
+  (hub-gratuit.js présent, tête = `ebd1e61`) ; site OMEGA AI en 200.
 - **Bloqué 403 (`r3rproduction`) :** rien à pousser là — la génération vit
   sur OMEGA AI (`thefamecorporation`), pas sur les portails artistes.
 - **Backend (Kit1) :** voir `spec-serveur-generation-gratuite.md`.
