@@ -105,6 +105,14 @@
  */
 (function () {
   "use strict";
+  /* Accueil sans connexion (Safe Browsing, 2026-12-08) : la boite de
+     connexion (fame-pin + empreinte) n'est plus dans le HTML servi. Elle
+     est injectee seulement au clic sur « Se connecter » (requestLogin).
+     Tant que l'utilisateur n'a pas clique, l'arrivee montre l'accueil
+     neutre (showLanding) et l'application reste verrouillee. Regles
+     inchangees : connexion obligatoire, comptes unifies, double PIN,
+     deconnexion auto apres 1 h sans utilisation, une seule session par
+     compte et par application. */
   var SERVER = "https://fame-server.thastevefame.workers.dev";
   var APP = "omega-ai";
   /* Appareil de confiance de Steve (owner) — voir assets/fame-trusted-device.js. */
@@ -115,6 +123,8 @@
   var ACTIVITY_THROTTLE_MS = 30000;
   var lastActivityWrite = 0;
   var locked = true, verifiedOnce = false, overlay = null, pinSection = null, pinPlaceholder = null, reconnectMode = false;
+  var loginBoxInjected = false, loginBoxLoading = false, loginBoxQueue = [];
+  var LOGIN_TEMPLATE_SRC = "assets/omega-login-template.js";
 
   /* Phase 0.1 (2026-12-08) — sondage PIN allege : plus de minuteur fixe
      a 60 s vers le Worker (GET /api/pin/status). Onglet visible : la
@@ -452,11 +462,86 @@ document.body.appendChild(overlay);
     if (pinSection && pinPlaceholder && pinPlaceholder.parentNode) pinPlaceholder.parentNode.insertBefore(pinSection, pinPlaceholder);
   }
 
+  /* ---- Accueil sans connexion : accueil neutre + injection au clic ---- */
+  function landingEls() { return { section: $("omega-landing"), btn: $("omega-landing-login-btn"), status: $("omega-landing-status") }; }
+  function showLanding(mode, statusKey) {
+    /* Accueil neutre a la place de la boite : application verrouillee,
+       chat masque (CSS body.omega-landing-visible), aucun champ
+       d'identifiant affiche. Le bouton porte le libelle du mode. */
+    locked = true;
+    reconnectMode = (mode === "reconnect");
+    releaseLock(); // onglet verrouille : il libere la session unique pour un autre onglet
+    document.body.classList.add("omega-locked");
+    document.body.classList.add("omega-landing-visible");
+    document.body.classList.remove("omega-app-open");
+    setControlsDisabled(true);
+    hideOverlay();
+    var els = landingEls();
+    if (els.btn) {
+      els.btn.setAttribute("data-omega-landing-mode", mode === "reconnect" ? "reconnect" : "connect");
+      var l = lang();
+      var v = els.btn.getAttribute("data-" + l + (mode === "reconnect" ? "-reconnect" : ""));
+      if (v !== null) els.btn.textContent = v;
+    }
+    if (els.status) els.status.textContent = statusKey ? t(statusKey) : "";
+    if (window.omegaLandingApplyLang) { try { window.omegaLandingApplyLang(lang()); } catch (e) {} }
+  }
+  function hideLanding() {
+    document.body.classList.remove("omega-landing-visible");
+    document.body.classList.add("omega-app-open");
+    var els = landingEls();
+    if (els.status) els.status.textContent = "";
+  }
+  /* Charge le gabarit de connexion (assets/omega-login-template.js),
+     l'injecte dans #omega-login-host, puis (re)initialise fame-pin et
+     l'empreinte sur le balisage fraichement injecte. Sans danger si
+     appele deux fois : l'injection est faite une seule fois. */
+  function ensureLoginBox(cb) {
+    if (loginBoxInjected) { if (cb) cb(true); return; }
+    loginBoxQueue.push(cb || null);
+    if (loginBoxLoading) return;
+    loginBoxLoading = true;
+    function done(ok) {
+      loginBoxLoading = false;
+      var q = loginBoxQueue; loginBoxQueue = [];
+      q.forEach(function (f) { if (f) { try { f(ok); } catch (e) {} } });
+    }
+    function afterTemplate() {
+      var ok = false;
+      try {
+        if (window.OmegaLoginTemplate && OmegaLoginTemplate.inject) ok = !!OmegaLoginTemplate.inject();
+      } catch (e) { ok = false; }
+      if (!ok) { done(false); return; }
+      loginBoxInjected = true;
+      try { if (window.FamePin && FamePin.init) FamePin.init({ app: APP }); } catch (e) {}
+      try { if (window.FameWebAuthn && FameWebAuthn.init) FameWebAuthn.init({ app: APP, manageCredentials: false }); } catch (e) {}
+      boxWired = false; /* le cablage de start() n'a rien trouve (pas de formulaire servi) : on recable maintenant */
+      wireBoxControls();
+      applyBoxLabels();
+      done(true);
+    }
+    if (window.OmegaLoginTemplate && OmegaLoginTemplate.inject) { afterTemplate(); return; }
+    var sc = document.createElement("script");
+    sc.src = LOGIN_TEMPLATE_SRC;
+    sc.onload = afterTemplate;
+    sc.onerror = function () { done(false); };
+    document.head.appendChild(sc);
+  }
+  /* Clic « Se connecter » (ou « Se reconnecter ») : injecte la boite puis l'ouvre. */
+  function requestLogin() {
+    ensureLoginBox(function (ok) {
+      if (!ok) { showLanding(hadSession() ? "reconnect" : "connect", "serverDown"); return; }
+      openLogin();
+    });
+  }
   function openLogin() {
-    buildOverlay(); applyLabels(); applyBoxLabels(); mountPinSection();
-    overlay.hidden = false;
-    var email = $("fame-pin-email") || $("fame-pin-email-new"); // v1.5 : connexion en haut -> focus sur le champ de connexion
-    if (email) setTimeout(function () { try { email.focus(); } catch (e) {} }, 100);
+    ensureLoginBox(function (ok) {
+      if (!ok) return;
+      buildOverlay(); applyLabels(); applyBoxLabels(); mountPinSection();
+      overlay.hidden = false;
+      var email = $("fame-pin-email") || $("fame-pin-email-new"); // v1.5 : connexion en haut -> focus sur le champ de connexion
+      if (email) setTimeout(function () { try { email.focus(); } catch (e) {} }, 100);
+    });
   }
   function hideOverlay() { if (overlay) overlay.hidden = true; }
 
@@ -472,6 +557,18 @@ document.body.appendChild(overlay);
   }
 
   function lock(reason) {
+    /* Accueil sans connexion : tant que l'utilisateur n'a pas clique
+       « Se connecter », pas de boite — on montre l'accueil neutre. */
+    if (!loginBoxInjected) {
+      var landingStatus = null;
+      if (reason === "session-expired") landingStatus = "sessionExpired";
+      else if (reason === "auto-logout") landingStatus = "autoLoggedOut";
+      else if (reason === "already-connected") landingStatus = "alreadyConnected";
+      else if (reason === "session-invalid") landingStatus = "sessionInvalid";
+      else if (reason === "server-down") landingStatus = "serverDown";
+      showLanding((reason === "session-expired" || reason === "auto-logout" || reason === "already-connected") ? "reconnect" : "connect", landingStatus);
+      return;
+    }
     locked = true;
     releaseLock(); // onglet verrouille : il libere la session unique pour un autre onglet
     document.body.classList.add("omega-locked");
@@ -492,6 +589,7 @@ document.body.appendChild(overlay);
   function unlock() {
     locked = false;
     document.body.classList.remove("omega-locked");
+    hideLanding();
     setControlsDisabled(false);
     hideOverlay();
     unmountPinSection();
@@ -582,7 +680,7 @@ document.body.appendChild(overlay);
 
   function start() {
     var td = trusted(); if (td) td.init({ app: APP }); // appareil de confiance : enregistrement + restauration du miroir de session
-    buildOverlay(); applyLabels(); wireBoxControls(); applyBoxLabels();
+    buildOverlay(); applyLabels(); applyBoxLabels(); /* wireBoxControls() apres injection seulement (voir ensureLoginBox) */
     var tries = 0;
     var timer = setInterval(function () {
       tries++;
@@ -597,7 +695,7 @@ document.body.appendChild(overlay);
       if (td && td.handleLogoutEvent()) { setTimeout(function () { verify(true); }, 400); return; } // appareil de confiance : la déconnexion est annulée, on revérifie
       if (conflictEmail) { conflictEmail = ""; setTimeout(function () { lock("already-connected"); }, 400); return; }
       if (idleAutoLogout) { idleAutoLogout = false; setTimeout(function () { lock("auto-logout"); }, 400); return; }
-      clearSessionMarkers(); setTimeout(function () { verify(true); }, 400);
+      clearSessionMarkers(); setTimeout(function () { showLanding("connect"); }, 400);
     });
     /* Refus serveur d'une 2e connexion (quand le backend l'appliquera) :
        FamePin n'emet pas encore cet evenement — voir SPEC SERVEUR. */
@@ -640,6 +738,13 @@ document.body.appendChild(overlay);
     var form = $("omegaSimpleForm");
     if (form) form.addEventListener("submit", function (ev) { if (locked) { ev.preventDefault(); ev.stopPropagation(); openLogin(); } else { touchActivity(true); serverCheckOnActivity(); } }, true);
   }
+  window.OmegaGate = {
+    requestLogin: requestLogin,
+    showLanding: showLanding,
+    hideLanding: hideLanding,
+    isLocked: function () { return locked; },
+    isLoginBoxReady: function () { return loginBoxInjected; }
+  };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
