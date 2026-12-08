@@ -154,7 +154,8 @@
         "lecteur-45tours": "Lecteur 45 tours vérifié : pochette en cercle sur le vinyle, change à chaque chanson.",
         "paroles-titres": "Paroles préparées (traduction incluse) : à vérifier, sans rien inventer.",
         "compte-historique-vert": "Compte historique vérifié : personne décédée confirmée (Wikipédia / Wikidata), description Petit Robert, badge vert gratuit.",
-        "compte-xchange": "Compte XchanGe préparé : badge selon la catégorie, gratuit pour les produits de The Fame Corporation."
+        "compte-xchange": "Compte XchanGe préparé : badge selon la catégorie, gratuit pour les produits de The Fame Corporation.",
+        "analyse-quotidienne-ultra-nano": "Analyse quotidienne Ultra-Nano lancée : données des 16 sites analysées et allégées (rapport du jour dans docs/omega-ultra-nano/rapports/)."
       };
       tache.sorties = resultats[tache.type] || ("Tâche " + tache.type + " préparée par " + tache.site + " : résultat à vérifier en direct.");
       return changerEtat(tache.id, "fait", "Exécutée en local par " + tache.site + " (background)");

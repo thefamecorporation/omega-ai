@@ -92,8 +92,13 @@
 
   /* Balayage quotidien (09 h) : sécurité et argent d'abord, cohérence
      ensuite, contenu ensuite. OMEGA AI lance le balayage, chaque site
-     exécute ses propres vérifications. */
-  function balayageQuotidien(file, routeur) {
+     exécute ses propres vérifications. Analyse Ultra-Nano (8 déc. 2026,
+     Steve) : chaque jour, OMEGA AI analyse les données des 16 sites et
+     les allège en Ultra-Nano Data size. La tâche est créée dans la file ;
+     l'analyse tourne quand les données sont fournies (options.donnees16),
+     sinon ultraNano est null et la tâche reste en attente. */
+  function balayageQuotidien(file, routeur, options) {
+    options = options || {};
     var ordre = ["bunkers-os-zeta", "marketpulse", "wb1", "famesoftware",
       "thefamecorporation", "r3rproduction", "relay", "omega-ai",
       "business-ultimum", "stevefame", "famestyle", "chikas",
@@ -104,8 +109,19 @@
         titre: "Balayage quotidien — " + site, objet: site, priorite: "P1" });
       if (!c.doublon) creees.push(c.tache.id);
     });
+    var cUltra = file.creer({ type: "analyse-quotidienne-ultra-nano", site: "omega-ai",
+      mode: "local", titre: "Analyse quotidienne Ultra-Nano — 16 sites",
+      objet: "ultra-nano", priorite: "P1" });
+    if (!cUltra.doublon) creees.push(cUltra.tache.id);
+    var ultraNano = null;
+    var UltraNano = (typeof window !== "undefined" && window.OmegaUltraNano) ||
+      (typeof globalThis !== "undefined" && globalThis.OmegaUltraNano) || null;
+    if (UltraNano && Array.isArray(options.donnees16)) {
+      ultraNano = UltraNano.analyserQuotidien(options.donnees16,
+        { date: options.date, now: options.now });
+    }
     var resume = file.tick(ordre, routeur);
-    return { tachesCreees: creees, resume: resume, statistiques: file.statistiques() };
+    return { tachesCreees: creees, resume: resume, statistiques: file.statistiques(), ultraNano: ultraNano };
   }
 
   var api = { demander: demander, balayageQuotidien: balayageQuotidien, VETOS: VETOS };
