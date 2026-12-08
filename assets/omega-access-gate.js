@@ -1,4 +1,9 @@
 /* omega-access-gate.js — Acces OMEGA AI reserve aux comptes inscrits (Steve, 2026-12-07).
+ * v1.7 (Steve, 2026-12-08) — vie privée : branchement de
+ *   assets/js/fame-privacy-lockdown.js v1.0.0 — setCurrentUser() après
+ *   vérification serveur (le rôle owner/créateur ne donne aucun droit sur
+ *   autrui), onLock() à chaque verrouillage (révocation des copies
+ *   locales d'autrui). Aucun autre changement de flux.
  * v1.5 (Steve, 2026-12-07) — ordre de la boîte de connexion : le formulaire
  *   de connexion (courriel, mot de passe, double PIN, « Se connecter ») est
  *   désormais EN HAUT, la création de compte EN DESSOUS (index.html,
@@ -557,6 +562,10 @@ document.body.appendChild(overlay);
   }
 
   function lock(reason) {
+    /* Vie privée v1.0.0 (Steve, 2026-12-08) : au verrouillage, on révoque
+       les copies locales de données personnelles d'autrui et on oublie
+       l'utilisateur courant (journal d'audit conservé). */
+    if (window.FamePrivacy && FamePrivacy.onLock) { try { FamePrivacy.onLock(); } catch (e) {} }
     /* Accueil sans connexion : tant que l'utilisateur n'a pas clique
        « Se connecter », pas de boite — on montre l'accueil neutre. */
     if (!loginBoxInjected) {
@@ -634,6 +643,11 @@ document.body.appendChild(overlay);
           if (otherTabHoldsLock(email)) { refuseSecondLogin(email); return "already-connected"; }
           var td = trusted(); if (td) td.noteVerified(email, res.data.role);
           claimLock(email); // session unique : cet onglet devient titulaire
+          /* Vie privée v1.0.0 (Steve, 2026-12-08) : le compte vérifié devient
+             l'utilisateur courant du verrouillage vie privée. Le rôle
+             « owner » / créateur ne donne AUCUN droit sur les données
+             personnelles d'autrui : isOwn() compare l'adresse, jamais le rôle. */
+          if (window.FamePrivacy && FamePrivacy.setCurrentUser) { try { FamePrivacy.setCurrentUser(email, res.data.role); } catch (e) {} }
           unlock(); return "open";
         }
         if (res.status === 401 || res.status === 404) {
