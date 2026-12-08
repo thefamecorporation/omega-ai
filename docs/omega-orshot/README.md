@@ -82,6 +82,10 @@ const budget = new Orshot.FreeBudget(); // 100 rendus/mois + 50 IA une seule foi
 
 ## Poussé / bloqué
 
-- **Poussé :** voir § Push ci-dessous (à compléter après la tentative de push).
+- **Poussé :** `thefamecorporation/omega-ai`, branche `main`, commit `55a121ca2052e0a0b18c57798c3017f07f4f6f65`
+  (8 déc. 2026) : `docs/omega-orshot/` (README, `orshot-client.js`, `omega-orshot-bridge.js`,
+  `spec-serveur-orshot.md`, `templates-a-creer.md`, `patch-autogestion-orshot.json`,
+  `tests/test-orshot-connector.js`). Tête vérifiée avant le push (`fcef8cd0`, autogestion v2.2) ;
+  contenu distant revérifié après le push (`orshot-client.js` présent, SHA `075fd0d4…`).
 - **Bloqué 403 (`r3rproduction`) :** rien à pousser là — OMEGA AI vit sur `thefamecorporation`.
 - **Backend (Kit1) :** voir `spec-serveur-orshot.md`.
