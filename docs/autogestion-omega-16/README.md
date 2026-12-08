@@ -84,13 +84,51 @@ Intégration dans un site (une ligne, aucun changement d'interface) :
 - **Règle de Steve :** si une information manque, la section reste vide — jamais
   de texte de remplissage, jamais de donnée inventée.
 
-## Poussé / bloqué
+## Poussé / bloqué (8 déc. 2026, v2.2)
 
-- **Poussé :** `thefamecorporation/omega-ai` — `docs/autogestion-omega-16/` (système
-  complet) + `assets/js/fame-autogestion/` (modules JS). Voir § Push du SPEC.
-- **Poussé :** `assets/js/fame-assistant-gratuit.js` dans les 10 dépôts
-  `thefamecorporation` (un fichier par dépôt) + branché dans `thefamecorporation/xchange`.
+- **Poussé et vérifié :** `thefamecorporation/omega-ai`, commit `fcef8cd0` — `docs/autogestion-omega-16/`
+  (système complet : README, SPEC, spec serveur, registre, inventaire) +
+  `assets/js/fame-autogestion/` (routeur-v2, file-taches, omega-conducteur, calibration,
+  assistants-gratuits) ; puis commit `903b98e` — `assets/js/fame-assistant-gratuit.js`.
+  Interface OMEGA AI non touchée (console de chat simple conservée).
+- **Poussé et vérifié :** `thefamecorporation/xchange`, commits `1d8a8f5` (modules JS)
+  et `8118fb9` (index.html branché : les assistants gratuits démarrent en background,
+  minuteur 60 s, après `omega-assistant.js`). Vérifié en direct : `xchange` en 200,
+  `assets/js/fame-assistant-gratuit.js` en 200 sur Pages (après délai de déploiement).
+- **Poussé et vérifié :** `assets/js/fame-assistant-gratuit.js` dans les 10 dépôts
+  `thefamecorporation` (famesoftware, thefamecorporation, r3rproduction, relay,
+  marketpulse, business-ultimum, bunkers-os-zeta, wb1, omega-ai, xchange) — vérifié
+  par l'API GitHub (200 sur les 10 dépôts). Le branchement (une ligne `<script>`)
+  dans les 9 autres sites reste à faire par Kit1/Steve : le module seul expose
+  `window.FameAssistantsGratuits`, il ne démarre pas tout seul.
 - **Bloqué 403 (`r3rproduction`) :** paquets prêts dans `push-ready-r3r/` (module
   assistant + note d'intégration, un dossier par site : stevefame, famestyle,
   chikas, elpadredelacornus, kingcognacbear, ftn) — à téléverser par navigateur.
-- **Backend (Kit1) :** voir `spec-serveur-autogestion.md`.
+- **Backend (Kit1) :** voir `spec-serveur-autogestion.md` — 14 routes, dont
+  `/api/tasks`, `/api/omega/generate`, `/api/omega/master`, `/api/accounts/refresh`,
+  `/api/devices/register`, `/api/accounts/role`, `/api/visitors/*`, `/api/xchange/*`.
+
+## v2.2 — Connecteurs gratuits intégrés (build écosystème complet, 8 déc. 2026)
+
+- **97 clients connecteurs gratuits** (`../omega-connecteurs-gratuits/`, 4 dossiers :
+  musique-video 21, images-design 24, savoir-utilitaires 30, social-productivite 22),
+  **91 services uniques** (6 services en double implémentation : openverse,
+  musicbrainz, nasa, wikipedia, hacker-news, itunes), **63 utilisables sans clé**,
+  **28 avec clé/token gratuit côté serveur**, **2 bloqués pour une nouvelle
+  activation** (Last.fm : clé réservée Pro depuis le 1er déc. 2026 ; Pexels :
+  nouvelles clés en pause — clients conservés, utilisables avec une clé existante).
+- Chaque service est rattaché à son **site spécialiste** (14/16 sites ; wb1 en
+  secondaire seulement — frankfurter, coingecko ; omega-ai : aucun, nasa rattaché
+  à Bunkers). Registre unifié : `connecteurs-gratuits.json` (généré par
+  `../ecosysteme-complet/scripts/integrer-connecteurs.js`).
+- **Inventaire : 180 options** (89 + 91), couverture 100 %, 0 trou, 0 doublon
+  (`node tests/test-calibration.js` — 38/38). Nouveau type de tâche
+  `connecteur-gratuit` (par site) dans `routeur-v2.js`.
+- **Bug réel corrigé :** `frankfurter.js` — `taux()` et `historique()` attendaient
+  le format v1 (`{rates: {...}}`) alors que la v2 renvoie un tableau de lignes
+  `{date, base, quote, rate}` (vérifié en direct le 8 déc. 2026 :
+  `/v2/rate/EUR/USD` -> `{"rate":1.0842}`) ; les deux méthodes normalisent
+  désormais le tableau v2 (repli v1 conservé).
+- **Tests connecteurs :** `../omega-connecteurs-gratuits/tests/` — musique-video
+  82, social 79, images-design 125, savoir-utilitaires 155 (fetch simulé,
+  zéro réseau, zéro clé ; URLs vérifiées contre les origines déclarées).

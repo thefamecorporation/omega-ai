@@ -144,25 +144,39 @@ spécialité propre. Aucune donnée privée envoyée : seuls le texte de la tâc
 la question sont envoyés aux services publics. Tests : 22/22 (fetch simulé,
 aucun appel réseau réel).
 
-## 7. Push
+## 7. Push (8 déc. 2026, v2.2 — vérifié en direct)
 
-- `thefamecorporation/omega-ai` : `docs/autogestion-omega-16/` (système complet)
-  + `assets/js/fame-autogestion/` (routeur-v2, file-taches, omega-conducteur,
-  calibration, assistants-gratuits). Interface OMEGA AI non touchée (console
-  de chat simple conservée).
-- `assets/js/fame-assistant-gratuit.js` dans les 10 dépôts `thefamecorporation`,
-  branché dans `thefamecorporation/xchange` (script ajouté après
-  `omega-assistant.js`, sans changement d'interface).
+- `thefamecorporation/omega-ai`, commit `fcef8cd0` : `docs/autogestion-omega-16/` (système
+  complet) + `assets/js/fame-autogestion/` (routeur-v2, file-taches, omega-conducteur,
+  calibration, assistants-gratuits) ; commit `903b98e` : `assets/js/fame-assistant-gratuit.js`.
+  Interface OMEGA AI non touchée (console de chat simple conservée).
+- `thefamecorporation/xchange`, commits `1d8a8f5` (modules JS) et `8118fb9` (index.html
+  branché : assistants gratuits démarrés en background, minuteur 60 s, après
+  `omega-assistant.js`). Vérifié en direct : site en 200, module en 200 sur Pages.
+- `assets/js/fame-assistant-gratuit.js` dans les 10 dépôts `thefamecorporation`
+  (vérifié par l'API GitHub, 200 sur les 10). Branché (démarré) seulement sur
+  XchanGe : sur les 9 autres sites, le module est présent mais pas encore branché
+  (une ligne `<script>` à ajouter — Kit1/Steve).
 - Bloqué 403 (`r3rproduction`) : paquets prêts dans `push-ready-r3r/` (module
   assistant + note d'intégration, un dossier par site) — à téléverser par navigateur.
-- Backend (Kit1) : `spec-serveur-autogestion.md` — routes, file D1, génération,
-  paiements, prix à décider par Steve (vidéo 0,99 $/min affichée = perte).
+- Backend (Kit1) : `spec-serveur-autogestion.md` — 14 routes, dont `/api/tasks`,
+  `/api/omega/generate`, `/api/omega/master`, `/api/accounts/refresh`,
+  `/api/devices/register`, `/api/accounts/role`, `/api/visitors/*`, `/api/xchange/*`.
 
 ## 8. Tests
 
-`node tests/test-autogestion.js` — 43/43 · `node tests/test-calibration.js` — 30/30 ·
-`node tests/test-assistants-gratuits.js` — 22/22. **Total : 95/95.**
+`node tests/test-autogestion.js` — 43/43 · `node tests/test-calibration.js` — 38/38 ·
+`node tests/test-assistants-gratuits.js` — 22/22. **Total : 103/103.**
 Un bug réel trouvé et corrigé pendant les tests : la classification d'une demande
 combinée (« MP3, JPG et MP4 en même temps ») choisissait « image » au lieu de
 « création combinée » — la détection combinée passe désormais avant les formats
 seuls (`routeur-v2.js`, `classerDemande`).
+
+## 9. v2.2 — Connecteurs gratuits (8 déc. 2026, build écosystème complet)
+
+91 services gratuits (97 clients) intégrés comme assistants des tâches propres
+des 16 sites : `connecteurs-gratuits.json`, champ `connecteurs` par site dans
+`registre-16.json`, 91 options `connecteur-gratuit` dans l'inventaire (180 au
+total), type `connecteur-gratuit` (par site) dans `routeur-v2.js`. Génération :
+`../ecosysteme-complet/scripts/integrer-connecteurs.js`. Tests des clients :
+`../omega-connecteurs-gratuits/tests/` (441 tests au total sur les 4 dossiers).

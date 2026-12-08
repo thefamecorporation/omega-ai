@@ -12,7 +12,10 @@
  *   - https://api.frankfurter.dev/v2/rates?from=..&to=..&base=..&quotes=..
  *   - https://api.frankfurter.dev/v2/coverage
  * Attention : taux de RÉFÉRENCE (pas de trading, pas de prix en temps réel),
- * ~30 devises de la BCE, historique depuis 1999.
+ * v2 : 228 devises de 106 banques centrales et sources officielles (vérifié
+ * en direct le 8 déc. 2026 : /v2/rate/EUR/USD -> {"rate":1.0842} ;
+ * /v2/rates renvoie un TABLEAU de lignes {date, base, quote, rate}).
+ * Historique depuis 1999 (v1) / 1948 (v2).
  * Docs : https://frankfurter.dev/
  */
 
@@ -49,6 +52,23 @@ function validerDate(date, nomParametre) {
 function creerClientFrankfurter(options) {
   const fetchImpl = (options && options.fetchImpl) || globalThis.fetch;
 
+  /**
+   * Normalise la réponse /v2/rates : la v2 renvoie un TABLEAU de lignes
+   * { date, base, quote, rate } (vérifié en direct le 8 déc. 2026 :
+   * /v2/rates?base=EUR&quotes=USD,CAD -> [{...,"quote":"CAD","rate":1.5442},
+   * {...,"quote":"USD","rate":1.0842}]). L'ancien format v1 (objet
+   * { rates: { USD: ... } }) est accepté en repli, sans être promis.
+   */
+  function normaliserLignesTaux(d) {
+    if (Array.isArray(d)) return d;
+    if (d && typeof d.rates === 'object' && d.rates !== null) {
+      return Object.entries(d.rates).map(([quote, rate]) => ({
+        date: d.date || null, base: d.base || null, quote, rate,
+      }));
+    }
+    return null;
+  }
+
   /** Taux du jour (ou d'une date) pour une devise de base. */
   async function taux(opts) {
     const o = opts || {};
@@ -59,10 +79,18 @@ function creerClientFrankfurter(options) {
     const date = validerDate(o.date, 'date');
     const url = construireUrl(`${BASE}/rates`, { base, quotes: devises, date });
     const d = await appelerJson(fetchImpl, url, ID);
-    if (!d || typeof d.rates !== 'object') {
+    const lignes = normaliserLignesTaux(d);
+    if (!lignes || lignes.length === 0) {
       throw new ErreurConnecteur('REPONSE_INVALIDE', 'La réponse Frankfurter est incompréhensible.', ID);
     }
-    return { base: d.base, date: d.date, taux: d.rates };
+    const tauxParDevise = {};
+    for (const ligne of lignes) {
+      if (typeof ligne.rate !== 'number' || !ligne.quote) {
+        throw new ErreurConnecteur('REPONSE_INVALIDE', 'La réponse Frankfurter est incompréhensible.', ID);
+      }
+      tauxParDevise[String(ligne.quote).toUpperCase()] = ligne.rate;
+    }
+    return { base: lignes[0].base || base, date: lignes[0].date || null, taux: tauxParDevise };
   }
 
   /** Convertit un montant d'une devise à une autre (taux de référence). */
@@ -115,10 +143,18 @@ function creerClientFrankfurter(options) {
     }
     const url = construireUrl(`${BASE}/rates`, { from: debut, to: fin, base: source, quotes: cible });
     const d = await appelerJson(fetchImpl, url, ID);
-    if (!d || typeof d.rates !== 'object') {
+    const lignes = normaliserLignesTaux(d);
+    if (!lignes || lignes.length === 0) {
       throw new ErreurConnecteur('REPONSE_INVALIDE', 'La réponse Frankfurter est incompréhensible.', ID);
     }
-    return { base: d.base, du: debut, au: fin, taux: d.rates };
+    const series = lignes
+      .filter((ligne) => typeof ligne.rate === 'number' && ligne.date)
+      .map((ligne) => ({ date: ligne.date, taux: ligne.rate }))
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    if (series.length === 0) {
+      throw new ErreurConnecteur('REPONSE_INVALIDE', 'La réponse Frankfurter est incompréhensible.', ID);
+    }
+    return { base: source, vers: cible, du: debut, au: fin, taux: series };
   }
 
   return { id: ID, taux, convertir, devises, historique };

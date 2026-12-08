@@ -1,4 +1,4 @@
-/* Fame Software — Calibration de synchronisation ultime (v2.1, 8 déc. 2026)
+/* Fame Software — Calibration de synchronisation ultime (v2.2, 8 déc. 2026)
    Vérifie, de façon mesurable, que TOUTES les options de l'écosystème sont
    couvertes et réparties, sans trou ni doublon :
    - chaque option de inventaire-options.json a exactement un site spécialiste
@@ -32,7 +32,7 @@
     "elpadredelacornus", "kingcognacbear", "ftn", "xchange"];
 
   function calibrer(registre, routeur, inventaire) {
-    var rapport = { date: new Date().toISOString().slice(0, 10), version: "2.1",
+    var rapport = { date: new Date().toISOString().slice(0, 10), version: "2.2",
       totalOptions: 0, couvertes: 0, trous: [], doublons: [], orphelins: [],
       sitesSansOption: [], sitesSansType: [], typesInutilises: [],
       frequencesInvalides: [], modes: { local: 0, serveur: 0 },

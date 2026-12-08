@@ -1,7 +1,7 @@
 {
   "architecture": "autogestion-omega-16",
   "date": "2026-12-08",
-  "version": "2.0",
+  "version": "2.2",
   "principe": "Decision de Steve, 8 dec. 2026 : l'ecosysteme complet s'autogere via OMEGA AI. OMEGA AI est le CONDUCTEUR : il recoit chaque demande, la classe, la route vers le site specialiste, suit la file de taches en background et rend le resultat. Les 16 sites sont les 16 assistants d'OMEGA AI, chacun avec sa specialite et ses taches propres, chacun executant ses taches en background. Cette decision remplace le principe des 15 coeurs egaux sans chef (7 dec. 2026, spec 15-sites-assistants-synchronises.md §0) pour l'orchestration uniquement. Ce qui ne change pas : chaque site garde sa specialite unique, aucun site ne depend d'OMEGA AI pour afficher son propre contenu, les vetos absolus restent (retraits NDAX, kill switch, journalisation, ouverture WB1, KYC/AML, verrouillage PIN), la generation reelle reste bloque tant que le backend (Kit1) ne livre pas les routes, et aucune information manquante n'est inventee (section vide).",
   "conducteur": "omega-ai",
   "sites": [
@@ -24,7 +24,16 @@
         "Registre des 300 connecteurs"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "dummyimage",
+        "github",
+        "gitlab",
+        "google-fonts",
+        "placehold",
+        "thecolorapi"
+      ],
+      "connecteursSecondaires": []
     },
     {
       "slug": "thefamecorporation",
@@ -44,7 +53,20 @@
         "Sections Nos portails et applications"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "vam"
+      ],
+      "connecteursSecondaires": [
+        "artic",
+        "cleveland",
+        "dummyimage",
+        "google-fonts",
+        "met",
+        "placehold",
+        "smk",
+        "thecolorapi"
+      ]
     },
     {
       "slug": "r3rproduction",
@@ -65,7 +87,31 @@
         "Instagram @officialr3rproduction"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "artic",
+        "cleveland",
+        "cloudflare-workers-ai",
+        "itunes",
+        "jamendo",
+        "met",
+        "musicbrainz",
+        "pollinations",
+        "smk",
+        "unsplash"
+      ],
+      "connecteursSecondaires": [
+        "google-fonts",
+        "internet-archive",
+        "nasa",
+        "openverse",
+        "pexels",
+        "picsum",
+        "pixabay",
+        "thecolorapi",
+        "vam",
+        "wikimedia-commons"
+      ]
     },
     {
       "slug": "stevefame",
@@ -86,7 +132,20 @@
         "Compte a rebours du spectacle"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "spotify",
+        "theaudiodb"
+      ],
+      "connecteursSecondaires": [
+        "artic",
+        "cleveland",
+        "cloudflare-workers-ai",
+        "met",
+        "pollinations",
+        "smk",
+        "unsplash"
+      ]
     },
     {
       "slug": "relay",
@@ -106,7 +165,32 @@
         "Canaux WhatsApp, Messenger, Instagram, Telegram, courriels, SMS"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "discord",
+        "freesound",
+        "giphy",
+        "matrix",
+        "nombres",
+        "nostr",
+        "open-trivia-db",
+        "openverse",
+        "publication-organique",
+        "radiobrowser",
+        "slack",
+        "telegram",
+        "themealdb",
+        "tvmaze"
+      ],
+      "connecteursSecondaires": [
+        "coverr",
+        "dicebear",
+        "loremflickr",
+        "openverse",
+        "pexels",
+        "picsum",
+        "pixabay"
+      ]
     },
     {
       "slug": "omega-ai",
@@ -128,7 +212,9 @@
         "File de taches partagee"
       ],
       "coeur": true,
-      "conducteur": true
+      "conducteur": true,
+      "connecteurs": [],
+      "connecteursSecondaires": []
     },
     {
       "slug": "marketpulse",
@@ -149,7 +235,12 @@
         "Kill switch lu a chaque chargement"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "coingecko",
+        "frankfurter"
+      ],
+      "connecteursSecondaires": []
     },
     {
       "slug": "business-ultimum",
@@ -170,7 +261,21 @@
         "Endpoints /api/bu/... (quand ils repondent)"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "airtable",
+        "asana",
+        "nager-date",
+        "notion",
+        "open-meteo",
+        "sunrise-sunset",
+        "todoist",
+        "trello",
+        "worldtimeapi"
+      ],
+      "connecteursSecondaires": [
+        "ui-avatars"
+      ]
     },
     {
       "slug": "bunkers-os-zeta",
@@ -191,7 +296,33 @@
         "Serveur fame-server.thastevefame.workers.dev"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "archive",
+        "arxiv",
+        "crossref",
+        "datamuse",
+        "devto",
+        "dictionnaire",
+        "gdelt",
+        "google-books",
+        "hacker-news",
+        "internet-archive",
+        "ip-api",
+        "nasa",
+        "nominatim",
+        "open-library",
+        "open-notify",
+        "openalex",
+        "rest-countries",
+        "rss",
+        "spaceflight-news",
+        "stackexchange",
+        "wayback",
+        "wikimedia-commons",
+        "wikipedia"
+      ],
+      "connecteursSecondaires": []
     },
     {
       "slug": "wb1",
@@ -211,7 +342,13 @@
         "Grille tarifaire WB1"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [],
+      "connecteursSecondaires": [
+        "coingecko",
+        "frankfurter",
+        "ui-avatars"
+      ]
     },
     {
       "slug": "famestyle",
@@ -232,7 +369,14 @@
         "Audiomack"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "deezer",
+        "musixmatch"
+      ],
+      "connecteursSecondaires": [
+        "pollinations"
+      ]
     },
     {
       "slug": "chikas",
@@ -253,7 +397,15 @@
         "YouTube"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "genius",
+        "lastfm"
+      ],
+      "connecteursSecondaires": [
+        "coverr",
+        "pollinations"
+      ]
     },
     {
       "slug": "elpadredelacornus",
@@ -273,7 +425,14 @@
         "YouTube Release - Topic"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "lyricsovh",
+        "piped"
+      ],
+      "connecteursSecondaires": [
+        "pollinations"
+      ]
     },
     {
       "slug": "kingcognacbear",
@@ -292,7 +451,13 @@
         "Chaine YouTube Topic"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "listenbrainz"
+      ],
+      "connecteursSecondaires": [
+        "pollinations"
+      ]
     },
     {
       "slug": "ftn",
@@ -313,7 +478,14 @@
         "JioSaavn"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "discogs",
+        "youtube"
+      ],
+      "connecteursSecondaires": [
+        "pollinations"
+      ]
     },
     {
       "slug": "xchange",
@@ -336,7 +508,33 @@
         "assets/js/xchange-auto-translate.js"
       ],
       "coeur": true,
-      "conducteur": false
+      "conducteur": false,
+      "connecteurs": [
+        "audius",
+        "bluesky",
+        "coverr",
+        "dailymotion",
+        "dicebear",
+        "lemmy",
+        "loremflickr",
+        "mastodon",
+        "mymemory",
+        "peertube",
+        "pexels",
+        "picsum",
+        "pixabay",
+        "reddit",
+        "ui-avatars"
+      ],
+      "connecteursSecondaires": [
+        "cloudflare-workers-ai",
+        "giphy",
+        "internet-archive",
+        "nasa",
+        "pollinations",
+        "unsplash",
+        "wikimedia-commons"
+      ]
     }
   ],
   "assistantsGratuits": {
@@ -353,5 +551,34 @@
     "cout": "0 $ — aucun moteur payant, aucune cle, aucun compte",
     "background": "minuteur 60 s par site (onglet ouvert) ; vrai background 24/7 exige le Worker + D1 (Kit1)",
     "module": "assistants-gratuits.js"
+  },
+  "connecteursGratuits": {
+    "version": "1.0.0",
+    "date": "2026-12-08",
+    "totalClients": 97,
+    "servicesUniques": 91,
+    "activablesSansCle": 63,
+    "avecCleGratuiteServeur": 28,
+    "bloquesNouvelleActivation": [
+      "lastfm",
+      "pexels"
+    ],
+    "parSite": {
+      "business-ultimum": 9,
+      "bunkers-os-zeta": 23,
+      "r3rproduction": 10,
+      "xchange": 15,
+      "marketpulse": 2,
+      "famestyle": 2,
+      "ftn": 2,
+      "relay": 14,
+      "famesoftware": 6,
+      "chikas": 2,
+      "kingcognacbear": 1,
+      "elpadredelacornus": 2,
+      "stevefame": 2,
+      "thefamecorporation": 1
+    },
+    "registre": "connecteurs-gratuits.json"
   }
 }

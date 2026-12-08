@@ -1,4 +1,6 @@
-/* Fame Software — Routeur d'autogestion OMEGA AI, 16 sites (v2.0, 8 déc. 2026)
+/* Fame Software — Routeur d'autogestion OMEGA AI, 16 sites (v2.2, 8 déc. 2026)
+   Ajout v2.2 (build écosystème complet) : type "connecteur-gratuit" (par site) —
+   91 services gratuits rattachés à leur site spécialiste (connecteurs-gratuits.json).
    Décision de Steve (8 déc. 2026) : l'écosystème complet s'autogère via OMEGA AI.
    OMEGA AI est le CONDUCTEUR : il reçoit la demande, la classe, la route vers le
    site spécialiste, suit la file en background et rend le résultat. Les 16 sites
@@ -108,6 +110,7 @@
 
   /* Types qui dépendent du site concerné : c'est ce site qui est spécialiste. */
   var TYPES_PAR_SITE = {
+    "connecteur-gratuit": "Utiliser un connecteur gratuit (API publique, sans clé ou clé gratuite côté serveur) pour la tâche du site spécialiste",
     "verification-live":   "Vérifier qu'un site répond en direct (HTTP 200)",
     "correction-lien":     "Corriger un lien cassé sur un site",
     "contenu-site":        "Mettre à jour le contenu d'un site",
