@@ -68,9 +68,12 @@ Bridge.preparerCreation(false, { type: "post" });
 
 ## Poussé / bloqué
 
-- **Poussé :** `thefamecorporation/omega-ai`, branche `main`, commit `<à compléter>`
+- **Poussé :** `thefamecorporation/omega-ai`, branche `main`, commit `288f6d5fabd2c24d1e5bfe460c018ecf6b152c29`
   (8 déc. 2026) : `docs/omega-canva/` (README, `canva-client.js`,
   `omega-canva-bridge.js`, `spec-serveur-canva.md`, `etapes-steve.md`,
-  `patch-autogestion-canva.json`, `tests/test-canva-connector.js`).
+  `patch-autogestion-canva.json`, `tests/test-canva-connector.js`). Tête vérifiée
+  avant le push (`303fd3e`, dossier `docs/omega-canva` inexistant — aucune
+  divergence) ; contenu distant revérifié après le push (7 fichiers présents,
+  `canva-client.js` SHA `7128eb0e…`). Site OMEGA AI en ligne en 200.
 - **Bloqué 403 (`r3rproduction`) :** rien à pousser là — OMEGA AI vit sur `thefamecorporation`.
 - **Backend (Kit1) :** voir `spec-serveur-canva.md`.
