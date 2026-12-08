@@ -1,0 +1,719 @@
+{
+  "version": "2.1",
+  "date": "2026-12-08",
+  "principe": "Chaque option disponible de l'ecosysteme est inventoriee une seule fois, rattachee a un seul site specialiste et a un seul type de tache du routeur v2. Aucune option sans specialiste, aucun doublon.",
+  "options": [
+    {
+      "id": "connexion-obligatoire",
+      "site": "omega-ai",
+      "option": "Boite de connexion obligatoire (courriel + mot de passe, sans skip)",
+      "type": "connexion-compte",
+      "mode": "local",
+      "frequence": "a-chaque-ouverture"
+    },
+    {
+      "id": "double-pin",
+      "site": "omega-ai",
+      "option": "Double PIN a 4 chiffres, re-verification serveur toutes les 60 s",
+      "type": "double-pin",
+      "mode": "serveur",
+      "frequence": "60s"
+    },
+    {
+      "id": "connexion-empreinte",
+      "site": "omega-ai",
+      "option": "Connexion par empreinte digitale (WebAuthn)",
+      "type": "connexion-compte",
+      "mode": "local",
+      "frequence": "a-chaque-ouverture"
+    },
+    {
+      "id": "session-1h",
+      "site": "omega-ai",
+      "option": "Deconnexion auto apres 1 h sans utilisation, sinon toujours connecte",
+      "type": "session-refresh",
+      "mode": "serveur",
+      "frequence": "1h"
+    },
+    {
+      "id": "session-refresh-15min",
+      "site": "omega-ai",
+      "option": "Sessions serveur 15 min, refresh manquant (route 404)",
+      "type": "session-refresh",
+      "mode": "serveur",
+      "frequence": "15min"
+    },
+    {
+      "id": "session-unique",
+      "site": "omega-ai",
+      "option": "Une seule connexion simultanee par compte et par application",
+      "type": "session-unique",
+      "mode": "serveur",
+      "frequence": "en-continu"
+    },
+    {
+      "id": "appareil-confiance",
+      "site": "omega-ai",
+      "option": "Cellulaire de Steve reconnu comme appareil de confiance (fame-trusted-device.js)",
+      "type": "appareil-confiance",
+      "mode": "serveur",
+      "frequence": "a-la-connexion"
+    },
+    {
+      "id": "role-owner",
+      "site": "omega-ai",
+      "option": "Role createur owner (serveur renvoie client : a corriger cote backend)",
+      "type": "role-owner",
+      "mode": "serveur",
+      "frequence": "a-la-connexion"
+    },
+    {
+      "id": "inscription-compte",
+      "site": "omega-ai",
+      "option": "Creation de compte (inscription repliee sous la connexion)",
+      "type": "connexion-compte",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "omega-ask",
+      "site": "omega-ai",
+      "option": "Chat OMEGA AI : question / reponse (POST /api/omega/ask, Workers AI)",
+      "type": "question-generale",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "omega-quotes",
+      "site": "omega-ai",
+      "option": "Citations OMEGA AI (/api/quotes)",
+      "type": "question-generale",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "omega-voice",
+      "site": "omega-ai",
+      "option": "Enregistrement vocal dans OMEGA AI",
+      "type": "question-generale",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "omega-image-beta",
+      "site": "omega-ai",
+      "option": "Image BETA en direct (/api/omega/image/generate, Workers AI, sans stockage)",
+      "type": "creation-image",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "omega-evaluations",
+      "site": "omega-ai",
+      "option": "Evaluations OMEGA AI",
+      "type": "synthese-rapport",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "omega-assistant-crossapp",
+      "site": "omega-ai",
+      "option": "OMEGA AI assistant / service client dans les 7 applications (bouton flottant)",
+      "type": "question-generale",
+      "mode": "local",
+      "frequence": "en-continu"
+    },
+    {
+      "id": "omega-medias",
+      "site": "omega-ai",
+      "option": "Affichage images / videos / audios dans la boite de reponse, avec telechargement",
+      "type": "question-generale",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "omega-fichiers",
+      "site": "omega-ai",
+      "option": "Envoi de fichiers / dossiers dans OMEGA AI",
+      "type": "question-generale",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "omega-escalade",
+      "site": "omega-ai",
+      "option": "Escalade automatique vers Steve (3 echecs serveur, Parler a un humain)",
+      "type": "question-generale",
+      "mode": "local",
+      "frequence": "en-continu"
+    },
+    {
+      "id": "generation-image-jpg",
+      "site": "omega-ai",
+      "option": "Creation image JPG produit (stockage R2, lien signe, prix)",
+      "type": "creation-image",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "generation-audio-mp3",
+      "site": "omega-ai",
+      "option": "Creation chanson / MP3 (Suno / ElevenLabs)",
+      "type": "creation-audio",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "generation-video-mp4",
+      "site": "omega-ai",
+      "option": "Creation video MP4",
+      "type": "creation-video",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "generation-combinee",
+      "site": "omega-ai",
+      "option": "Creation MP3 + JPG + MP4 en meme temps",
+      "type": "creation-combinee",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "hyper-mastering",
+      "site": "omega-ai",
+      "option": "Hyper-mastering de fichiers audio existants",
+      "type": "mastering-audio",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "bouton-telechargement",
+      "site": "omega-ai",
+      "option": "Bouton Telechargement des creations OMEGA AI",
+      "type": "creation-image",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "recherche-en-ligne",
+      "site": "bunkers-os-zeta",
+      "option": "Recherche en ligne securisee (Qwant, DuckDuckGo, Wikipedia, Archive.org)",
+      "type": "recherche-en-ligne",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "bouclier-lien",
+      "site": "bunkers-os-zeta",
+      "option": "Bouclier : analyse d'un lien avant de cliquer",
+      "type": "analyse-lien",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "verification-source",
+      "site": "bunkers-os-zeta",
+      "option": "Verification d'une source avant publication ou reprise",
+      "type": "verification-source",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "kill-switch",
+      "site": "bunkers-os-zeta",
+      "option": "Kill switch (lu a chaque chargement MarketPulse, jamais leve)",
+      "type": "analyse-lien",
+      "mode": "local",
+      "frequence": "en-continu"
+    },
+    {
+      "id": "surveillance-sites",
+      "site": "bunkers-os-zeta",
+      "option": "Verification quotidienne des 16 sites (200, liens, chiffres)",
+      "type": "surveillance-sites",
+      "mode": "local",
+      "frequence": "quotidien-09h"
+    },
+    {
+      "id": "google-safe-browsing",
+      "site": "bunkers-os-zeta",
+      "option": "Alerte Google site dangereux : verification Search Console, demande de revision",
+      "type": "verification-source",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "cours-direct",
+      "site": "marketpulse",
+      "option": "Cours en direct (cache 60 s)",
+      "type": "cours-marche",
+      "mode": "local",
+      "frequence": "60s"
+    },
+    {
+      "id": "simulation-trading",
+      "site": "marketpulse",
+      "option": "Simulation a 1 000 $ fictifs, separee du reel",
+      "type": "simulation-trading",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "ordre-test",
+      "site": "marketpulse",
+      "option": "Ordre test reel (max 10 $ par ordre, 5 ordres/jour)",
+      "type": "ordre-trading",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "ndax-statut",
+      "site": "marketpulse",
+      "option": "Statut connexion NDAX (contradiction a clarifier)",
+      "type": "cours-marche",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "ndax-retrait",
+      "site": "marketpulse",
+      "option": "Retrait NDAX (veto absolu, jamais leve)",
+      "type": "ordre-trading",
+      "mode": "serveur",
+      "frequence": "jamais"
+    },
+    {
+      "id": "wb1-compte",
+      "site": "wb1",
+      "option": "Compte WB1 : Personnel 4,99 $ CA / Entreprise 19,99 $ CA / Premium 24,99 $ CA par mois",
+      "type": "suivi-fonds",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "wb1-depot",
+      "site": "wb1",
+      "option": "Suivi d'un depot en attente de confirmation (verification manuelle Steve / PayPal)",
+      "type": "suivi-fonds",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "wb1-carte",
+      "site": "wb1",
+      "option": "Cartes VISA WB1 (a venir, aucun partenariat bancaire signe)",
+      "type": "suivi-fonds",
+      "mode": "serveur",
+      "frequence": "a-venir"
+    },
+    {
+      "id": "bu-devis-facture",
+      "site": "business-ultimum",
+      "option": "Devis, factures, projets, abonnements d'entreprise",
+      "type": "devis-facture",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "bu-clients",
+      "site": "business-ultimum",
+      "option": "Suivi clients et projets (tableau de bord)",
+      "type": "gestion-clients",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "bu-paiement",
+      "site": "business-ultimum",
+      "option": "Paiement abonnement Business Ultimum (149 $ / 499 $ US par mois, aucun parcours branche)",
+      "type": "paiement-abonnement",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "relay-messages",
+      "site": "relay",
+      "option": "Messages unifies : WhatsApp, Messenger, Instagram, Telegram, courriels, SMS",
+      "type": "message-client",
+      "mode": "local",
+      "frequence": "en-continu"
+    },
+    {
+      "id": "publication-quotidienne",
+      "site": "relay",
+      "option": "Publication organique quotidienne 10 h, alternance FR/EN (Facebook + Instagram)",
+      "type": "publication-sociale",
+      "mode": "local",
+      "frequence": "quotidien-10h"
+    },
+    {
+      "id": "publication-artistes",
+      "site": "r3rproduction",
+      "option": "Publications artistes en rotation (calendrier alterne)",
+      "type": "contenu-label",
+      "mode": "local",
+      "frequence": "quotidien-10h"
+    },
+    {
+      "id": "pub-meta",
+      "site": "relay",
+      "option": "Publicites Meta (3 concepts, organique seulement pour l'instant, rien lance)",
+      "type": "publicite-meta",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "pub-xchange",
+      "site": "xchange",
+      "option": "Publicites XchanGe : 16 produits x 5 images, rotation, une par minute",
+      "type": "publicite-xchange",
+      "mode": "local",
+      "frequence": "1min"
+    },
+    {
+      "id": "catalogue-apps",
+      "site": "famesoftware",
+      "option": "Catalogue des 6 applications : prix, versions, nouveautes",
+      "type": "catalogue-logiciels",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "connecteurs-300",
+      "site": "famesoftware",
+      "option": "Registre des 300 connecteurs, section Multi-connecteurs (6/300)",
+      "type": "connecteur-statut",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "app-connect",
+      "site": "famesoftware",
+      "option": "App Connect (n 300 du registre, tableau de bord central, a venir)",
+      "type": "app-connect",
+      "mode": "serveur",
+      "frequence": "a-venir"
+    },
+    {
+      "id": "vitrine-groupe",
+      "site": "thefamecorporation",
+      "option": "Vitrine du groupe : identite, vision, feuille de route",
+      "type": "vitrine-groupe",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "coherence-prix",
+      "site": "thefamecorporation",
+      "option": "Arbitrage coherence prix / chiffres entre les 16 sites",
+      "type": "coherence-prix",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "version-auto",
+      "site": "famesoftware",
+      "option": "Date de version en ligne auto-mise a jour (fame-version.js)",
+      "type": "version-auto",
+      "mode": "local",
+      "frequence": "a-chaque-chargement"
+    },
+    {
+      "id": "auto-sync",
+      "site": "famesoftware",
+      "option": "Auto-sync des 9 portails (FameSync, site-data.json)",
+      "type": "auto-sync",
+      "mode": "local",
+      "frequence": "a-chaque-chargement"
+    },
+    {
+      "id": "hyperliaison",
+      "site": "famesoftware",
+      "option": "Hyper-liaison 16 sites (fame-panels.js, section Nos portails et applications)",
+      "type": "auto-sync",
+      "mode": "local",
+      "frequence": "a-chaque-chargement"
+    },
+    {
+      "id": "visiteurs",
+      "site": "omega-ai",
+      "option": "Compteurs visiteurs des 16 sites (+1 par chargement, 1 unique par jour)",
+      "type": "visiteurs-16-sites",
+      "mode": "local",
+      "frequence": "a-chaque-chargement"
+    },
+    {
+      "id": "sortie-label",
+      "site": "r3rproduction",
+      "option": "Sortie du label (plusieurs artistes, double sortie 4 dec. 2026)",
+      "type": "contenu-label",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "catalogue-mp3",
+      "site": "r3rproduction",
+      "option": "Catalogue MP3 collectif et grille MP3 (0,50 $ / 1,79 $ / 4,20 $ / forfaits)",
+      "type": "contenu-label",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "paiement-mp3",
+      "site": "r3rproduction",
+      "option": "Paiement MP3 PayPal (non branche, 0 $ encaisse)",
+      "type": "paiement-mp3",
+      "mode": "serveur",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "photos-profil-r3r",
+      "site": "r3rproduction",
+      "option": "Photos de profil des 6 artistes sur le portail R3R",
+      "type": "contenu-label",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "booking-stevefame",
+      "site": "stevefame",
+      "option": "Booking Steve Fame (750 $ / 1 500 $ / 2 500 $ / 5 000 $ CA, acompte 50 %)",
+      "type": "booking-artiste",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "show-joliette",
+      "site": "stevefame",
+      "option": "Spectacle 12 dec. 2026, Bar Hotel Victoria, Joliette",
+      "type": "booking-artiste",
+      "mode": "local",
+      "frequence": "quotidien-09h"
+    },
+    {
+      "id": "discographie-stevefame",
+      "site": "stevefame",
+      "option": "Discographie Steve Fame (504 chansons, 13 albums, Top 25)",
+      "type": "discographie-stevefame",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "pochettes-parental",
+      "site": "stevefame",
+      "option": "Pochettes Parental Advisory (63 avec logo, 15 %)",
+      "type": "pochette-album",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "lecteur-45tours",
+      "site": "chikas",
+      "option": "Lecteur 45 tours avec pochette en cercle sur le vinyle",
+      "type": "lecteur-45tours",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "paroles-chikas",
+      "site": "chikas",
+      "option": "Paroles des 5 titres de FUSION PURE (traduction incluse)",
+      "type": "paroles-titres",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "chiffres-famestyle",
+      "site": "famestyle",
+      "option": "Chiffres Fame Style (1 368 auditeurs/mois Spotify, 5 dec. 2026)",
+      "type": "chiffres-artiste",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "titres-elpadre",
+      "site": "elpadredelacornus",
+      "option": "16 titres manquants de Zone du Gourou (4 reperes sur YouTube)",
+      "type": "chiffres-artiste",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "singles-king",
+      "site": "kingcognacbear",
+      "option": "2 singles King Cognac Bear (MP3 2/2 verifies)",
+      "type": "chiffres-artiste",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "albums-ftn",
+      "site": "ftn",
+      "option": "3 albums / 31 titres F.T.N., formation du groupe",
+      "type": "chiffres-artiste",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "remix-famestyle",
+      "site": "famestyle",
+      "option": "Remixes et covers rock Fame Style (Faith to Black)",
+      "type": "remix-cover",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "ep-chikas",
+      "site": "chikas",
+      "option": "EP FUSION PURE Chikas (5 titres, 13 min 19 s)",
+      "type": "artiste-ia",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "album-elpadre",
+      "site": "elpadredelacornus",
+      "option": "Album Zone du Gourou (20 titres, 57:07, 20/20 MP3)",
+      "type": "rap-sans-explicite",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "rock-ftn",
+      "site": "ftn",
+      "option": "Rock/metal F.T.N. (formation, repertoire)",
+      "type": "rock-metal-groupe",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "badge-diamant",
+      "site": "xchange",
+      "option": "Badge diamant (49,99 $ CA/mois, gratuit produits Fame Corporation)",
+      "type": "compte-xchange",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "badge-or",
+      "site": "xchange",
+      "option": "Badge or (19,99 $ CA/mois, compagnies et celebrites verifiees)",
+      "type": "compte-xchange",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "badge-argent",
+      "site": "xchange",
+      "option": "Badge argent (9,99 $ CA/mois, utilisateurs verifies)",
+      "type": "compte-xchange",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "badge-bleu",
+      "site": "xchange",
+      "option": "Badge bleu (24,99 $ CA/mois, gouvernements et organisations mondiales)",
+      "type": "compte-xchange",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "badge-blanc",
+      "site": "xchange",
+      "option": "Badge blanc (gratuit, comptes standards)",
+      "type": "compte-xchange",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "badge-vert",
+      "site": "xchange",
+      "option": "Badge vert (gratuit, personnes historiques decedees, ~28 000 evaluees)",
+      "type": "compte-historique-vert",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "identifiants-bloques",
+      "site": "xchange",
+      "option": "Identifiants bloques (2 155 uniques : celebrites, compagnies, organisations, sport, politiciens, historiques)",
+      "type": "badge-verification",
+      "mode": "local",
+      "frequence": "en-continu"
+    },
+    {
+      "id": "verification-identifiant",
+      "site": "xchange",
+      "option": "Verification d'un identifiant bloque, remise avec badge apres approbation createur",
+      "type": "badge-verification",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "fil-badge",
+      "site": "xchange",
+      "option": "Fil XchanGe par badge (algorithme : diamant partout, or large, bleu, argent, blanc)",
+      "type": "fil-xchange",
+      "mode": "local",
+      "frequence": "a-chaque-chargement"
+    },
+    {
+      "id": "traduction-posts",
+      "site": "xchange",
+      "option": "Auto-traduction FR/EN, posts originaux toujours affiches",
+      "type": "traduction-xchange",
+      "mode": "local",
+      "frequence": "a-chaque-chargement"
+    },
+    {
+      "id": "profils-16-produits",
+      "site": "xchange",
+      "option": "Photos de profil officielles des 16 produits",
+      "type": "compte-xchange",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "comptes-historiques",
+      "site": "xchange",
+      "option": "Comptes historiques verts (Einstein, Tesla, Napoleon + 332 verifies, descriptions Petit Robert)",
+      "type": "compte-historique-vert",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "xchange-pubs",
+      "site": "xchange",
+      "option": "Publicites produits XchanGe (80 JPG, slogans FR/EN)",
+      "type": "publicite-xchange",
+      "mode": "local",
+      "frequence": "1min"
+    },
+    {
+      "id": "xchange-connexion",
+      "site": "xchange",
+      "option": "Connexion XchanGe (courriel + mot de passe, @SteveFame = nom d'affichage)",
+      "type": "compte-xchange",
+      "mode": "local",
+      "frequence": "a-chaque-ouverture"
+    },
+    {
+      "id": "idee-plan-omega",
+      "site": "omega-ai",
+      "option": "Idee / plan / brouillon de texte (OMEGA AI)",
+      "type": "idee-plan",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    },
+    {
+      "id": "singles-intimistes-king",
+      "site": "kingcognacbear",
+      "option": "Singles intimistes King Cognac Bear (King Cognac, C'qui se passe dehors)",
+      "type": "single-intimiste",
+      "mode": "local",
+      "frequence": "a-la-demande"
+    }
+  ]
+}
