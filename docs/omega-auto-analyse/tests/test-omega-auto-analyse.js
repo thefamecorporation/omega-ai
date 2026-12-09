@@ -1,8 +1,13 @@
 /* Tests omega-auto-analyse.js v1.0.0 — node, sans dépendance.
    Usage : node tests/test-omega-auto-analyse.js
-   Le module est chargé depuis ../assets/js/omega-auto-analyse.js. */
+   Le module est chargé depuis ../assets/js/omega-auto-analyse.js
+   (disposition locale : tests/ voisin de assets/), ou depuis
+   ../../../assets/js/omega-auto-analyse.js (disposition dépôt :
+   tests sous docs/omega-auto-analyse/tests/). */
 'use strict';
-var M = require('../assets/js/omega-auto-analyse.js');
+var M;
+try { M = require('../assets/js/omega-auto-analyse.js'); }
+catch (e) { M = require('../../../assets/js/omega-auto-analyse.js'); }
 var ok = 0, ko = 0;
 function t(nom, cond) {
   if (cond) { ok++; } else { ko++; console.log('ÉCHEC : ' + nom); }
