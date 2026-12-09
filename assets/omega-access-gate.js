@@ -1,4 +1,11 @@
 /* omega-access-gate.js — Acces OMEGA AI reserve aux comptes inscrits (Steve, 2026-12-07).
+ * v1.8 (2026-12-09, staging) — alignement modèle XchanGe (spec §2/§3/§9) :
+ *   slogan OMEGA AI dans la modale, ligne de statut ambre #ffb000,
+ *   bouton « Se déconnecter » dans la modale, ligne produit et mention
+ *   compte unique traduites par le gate, aria-pressed sur l'œil
+ *   (réinitialisé à la connexion). Style OMEGA AI inchangé (340 px,
+ *   rouge #e53238, serif) ; connexion OBLIGATOIRE, sans « Passer » ;
+ *   sécurité inchangée.
  * v1.7 (Steve, 2026-12-08) — vie privée : branchement de
  *   assets/js/fame-privacy-lockdown.js v1.0.0 — setCurrentUser() après
  *   vérification serveur (le rôle owner/créateur ne donne aucun droit sur
@@ -211,7 +218,11 @@
       forgotPassword: "Mot de passe oublié ? Seul l'administrateur (Steve) peut le réinitialiser — contactez-le par votre canal habituel.",
       forgotPin: "PIN oubliés ? Seul l'administrateur (Steve) peut les réinitialiser — contactez-le par votre canal habituel, puis redéfinissez vos PIN après connexion.",
       showPassword: "Afficher le mot de passe",
-      hidePassword: "Masquer le mot de passe"
+      hidePassword: "Masquer le mot de passe",
+      slogan: "Votre assistant IA au centre de l'écosystème",
+      logout: "Se déconnecter",
+      product: "OMEGA AI, un produit de Fame Software.",
+      singleAccount: "Un seul compte pour les 7 applications : ce compte ouvrira aussi Relay, MarketPulse, Business Ultimum, Bunkers OS, WB1 et XchanGe."
     },
     en: {
       title: "Login required",
@@ -235,7 +246,11 @@
       forgotPassword: "Forgot your password? Only the administrator (Steve) can reset it — contact him through your usual channel.",
       forgotPin: "Forgot your PINs? Only the administrator (Steve) can reset them — contact him through your usual channel, then set new PINs after signing in.",
       showPassword: "Show password",
-      hidePassword: "Hide password"
+      hidePassword: "Hide password",
+      slogan: "Your AI assistant at the centre of the ecosystem",
+      logout: "Sign out",
+      product: "OMEGA AI, a Fame Software product.",
+      singleAccount: "One account for all 7 applications: this account also opens Relay, MarketPulse, Business Ultimum, Bunkers OS, WB1 and XchanGe."
     }
   };
   function lang() { return (document.documentElement.lang || "fr").slice(0, 2) === "en" ? "en" : "fr"; }
@@ -280,14 +295,16 @@
       "#fame-login-modal-overlay .omega-gate-brand{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 0}" +
       "#fame-login-modal-overlay .omega-gate-brand-name{color:#e53238;font-weight:700;font-size:1.05rem;letter-spacing:.02em}" +
       "#fame-login-modal-overlay .omega-gate-app{text-align:center;color:#fff;font-size:1.3rem;font-weight:700;letter-spacing:.16em;margin:10px 0 0}" +
+      "#fame-login-modal-overlay .omega-gate-slogan{text-align:center;color:#e53238;font-weight:700;font-size:.85rem;margin:2px 0 8px}" +
       "#fame-login-modal-overlay .omega-gate-required{text-align:center;color:#e53238;font-size:.95rem;margin:2px 0 10px}" +
-      "#fame-login-modal-overlay .fame-login-status{color:#d8d8d8;font-size:.88rem;margin:0 0 10px;min-height:1.2em;text-align:center}" +
+      "#fame-login-modal-overlay .fame-login-status{color:#ffb000;font-size:.88rem;margin:0 0 10px;min-height:1.2em;text-align:center}" +
       "#fame-login-modal-overlay .fame-login-status.error{color:#ff8a80}" +
       /* Section PIN dans la modale : pas de titre ni de texte long. */
       "#fame-login-modal-overlay #fame-pin{display:block!important;position:static!important;margin:0!important;max-width:none!important;width:100%!important}" +
       "body.omega-simple-only #fame-login-modal-overlay #omega-gate-pin-slot section#fame-pin{display:block!important;position:static!important;margin:0!important;max-width:none!important;width:100%!important}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-title{display:none}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-lede{display:none}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-product{color:#999;font-size:.82rem;margin:8px 0 0;text-align:center}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-server-note{font-size:.82rem;color:#ffd700;margin:0 0 10px}" +
       "#fame-login-modal-overlay #fame-pin-login .fame-pin-subtitle,#fame-login-modal-overlay #fame-pin-create-account .fame-pin-subtitle{display:none}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-label{display:block;color:#c9c9c9;font-size:.85rem;margin:10px 0 4px}" +
@@ -318,6 +335,7 @@
       "#fame-login-modal-overlay .omega-gate-links{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:14px}" +
       "#fame-login-modal-overlay .omega-gate-link{background:none!important;border:0!important;color:#999!important;font-size:.8rem;font-family:Georgia,'Times New Roman',Times,serif;cursor:pointer;padding:2px 4px;text-decoration:underline;text-underline-offset:2px}" +
       "#fame-login-modal-overlay .omega-gate-link:hover{color:#e53238!important}" +
+      "#fame-login-modal-overlay .omega-gate-logout{display:block;width:100%;min-height:28px;margin:0;background:transparent!important;color:#d8d8d8!important;border:none!important;font-size:.72rem;font-family:Georgia,'Times New Roman',Times,serif;cursor:pointer;text-decoration:underline;text-underline-offset:2px}" +
       "#fame-login-modal-overlay .omega-gate-links span{color:#444;font-size:.8rem;align-self:center}" +
       /* PIN 1 + PIN 2 cote a cote. */
       "#fame-login-modal-overlay #fame-pin .omega-pin-cols{display:flex;gap:12px}" +
@@ -350,6 +368,7 @@
       '<div class="fame-login-frame"><div class="fame-login-modal" role="dialog" aria-modal="true" aria-labelledby="omega-gate-title">' +
       '<div class="omega-gate-brand"><svg width="30" height="36" viewBox="0 0 34 40" aria-hidden="true" focusable="false"><path d="M17 1 32 7v11c0 10-6.5 17.5-15 21C8.5 35.5 2 28 2 18V7L17 1z" fill="none" stroke="#e53238" stroke-width="2"/><path d="M17 5.5 28 9.5V18c0 7.5-4.5 13-11 16.5C10.5 31 6 25.5 6 18V9.5L17 5.5z" fill="#e53238" opacity=".16"/><text x="17" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#e53238" font-family="Georgia,serif">F</text></svg><span class="omega-gate-brand-name">Fame Software</span></div>' +
       '<div class="omega-gate-app">OMEGA AI</div>' +
+      '<div class="omega-gate-slogan" id="omega-gate-slogan"></div>' +
       '<div class="omega-gate-required" id="omega-gate-title"></div>' +
       '<p class="fame-login-status" id="omega-gate-status" role="status" aria-live="polite"></p>' +
       '<div id="omega-gate-pin-slot"></div>' +
@@ -357,6 +376,7 @@
       '<button type="button" class="fame-login-bigbtn fame-login-bigbtn-primary" id="omega-gate-retry"></button>' +
       '<button type="button" class="fame-login-bigbtn" id="omega-gate-close"></button>' +
       "</div>" +
+      '<button type="button" class="omega-gate-logout" id="omega-gate-logout"></button>' +
       '<p class="omega-gate-secure">Encrypted Session &bull; Quantum TLS 1.4 &bull; Do not share your access credentials</p>' +
       "</div></div>";
 document.body.appendChild(overlay);
@@ -365,6 +385,7 @@ document.body.appendChild(overlay);
       if (locked) { setStatus(t("closeBlocked"), true); setTimeout(function () { if (locked) openLogin(); }, 600); }
       else hideOverlay();
     });
+    overlay.querySelector("#omega-gate-logout").addEventListener("click", function () { var pin = pinApi(); if (pin && pin.logout) { try { pin.logout(); } catch (e) {} } });
     overlay.addEventListener("click", function (ev) { if (ev.target === overlay && locked) setStatus(t("closeBlocked"), true); });
     return overlay;
   }
@@ -387,6 +408,8 @@ document.body.appendChild(overlay);
       o.querySelector("#omega-gate-retry").textContent = t("retry");
     }
     o.querySelector("#omega-gate-close").textContent = t("close");
+    var sg = $("omega-gate-slogan"); if (sg) sg.textContent = t("slogan");
+    var lo = $("omega-gate-logout"); if (lo) lo.textContent = t("logout");
   }
 
   /* ---- boite compacte v1.6 : libelles, oeil, repli inscription, liens ---- */
@@ -407,6 +430,8 @@ document.body.appendChild(overlay);
     var fpin = $("omega-gate-forgot-pin"); if (fpin) fpin.textContent = t("forgotPinLink");
     var rc = $("omega-gate-reconnect"); if (rc) rc.textContent = t("reconnectLink");
     var eye = $("fame-pin-password-eye"); if (eye) eye.setAttribute("aria-label", t("showPassword"));
+    var prod = $("fame-pin-product"); if (prod) prod.textContent = t("product");
+    var sa = $("fame-pin-single-account"); if (sa) sa.textContent = t("singleAccount");
   }
   function wireBoxControls() {
     if (boxWired) return; boxWired = true;
@@ -426,6 +451,7 @@ document.body.appendChild(overlay);
       var show = pw.type === "password";
       pw.type = show ? "text" : "password";
       eye.classList.toggle("on", show);
+      eye.setAttribute("aria-pressed", show ? "true" : "false");
       eye.setAttribute("aria-label", show ? t("hidePassword") : t("showPassword"));
       pw.focus();
     });
@@ -712,7 +738,7 @@ document.body.appendChild(overlay);
         resumeOrReconnect();
       } else if (tries > 40) { clearInterval(timer); lock("server-down"); }
     }, 500);
-    document.addEventListener("fame-pin:login", function () { setTimeout(function () { verify(true); }, 300); });
+    document.addEventListener("fame-pin:login", function () { var pw = $("fame-pin-password"); if (pw) pw.type = "password"; var eye = $("fame-pin-password-eye"); if (eye) { eye.classList.remove("on"); eye.setAttribute("aria-pressed", "false"); eye.setAttribute("aria-label", t("showPassword")); } setTimeout(function () { verify(true); }, 300); });
     document.addEventListener("fame-pin:logout", function () {
       var td = trusted();
       if (td && td.handleLogoutEvent()) { setTimeout(function () { verify(true); }, 400); return; } // appareil de confiance : la déconnexion est annulée, on revérifie
