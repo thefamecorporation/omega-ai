@@ -124,11 +124,20 @@
      Renvoie null tant que la route n'existe pas ; ne lève jamais. */
   function fetchServerSummary() {
     if (typeof global.fetch !== "function") return Promise.resolve(null);
-    return global.fetch(SUMMARY_URL, { headers: { "Accept": "application/json" } })
-      .then(function (r) {
-        if (!r.ok) return null;
-        return r.json();
-      })
+    /* Cache client v1.0.0 (fame-cache.js) : le résumé visiteurs est mis en
+       cache 10 min et partagé entre les rendus du tableau de bord ; sans
+       fame-cache.js, comportement d'avant (1 tentative par page). */
+    var fetchSummary = function () {
+      return global.fetch(SUMMARY_URL, { headers: { "Accept": "application/json" } })
+        .then(function (r) {
+          if (!r.ok) return null;
+          return r.json();
+        });
+    };
+    var summaryPromise = (global.FameCache && FameCache.getVisitorsSummary)
+      ? FameCache.getVisitorsSummary(fetchSummary)
+      : fetchSummary();
+    return summaryPromise
       .then(function (json) {
         if (!json) return null;
         serverCache = { ok: true, data: json, source: "server" };
