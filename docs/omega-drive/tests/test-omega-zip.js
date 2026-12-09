@@ -54,7 +54,7 @@ ok(zipJs.includes("ANALYSE") && zipJs.includes("COMPRESSION") && zipJs.includes(
   "zip : l'ordre analyse -> compression -> ZIP n'est pas documenté");
 ok(!/drive\.file/.test(zipJs) || zipJs.includes("ne fait que préparer le ZIP"),
   "zip : le module ne doit pas toucher aux règles OAuth");
-ok(zipJs.includes("famesofware@gmail.com") && zipJs.includes("4tedybear@gmail.com"),
+ok(zipJs.includes("famesoftwaresupport@gmail.com") && zipJs.includes("4tedybear@gmail.com"),
   "zip : les comptes Drive désignés ne sont pas rappelés");
 
 /* --- Contexte vm : globaux navigateur/Node nécessaires au module. --- */
