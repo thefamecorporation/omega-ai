@@ -3,9 +3,11 @@
    L'utilisateur connecte SON Drive : ses créations et exports OMEGA AI
    sont enregistrés dans un dossier « OMEGA AI » de son Drive, et il peut
    les relire depuis OMEGA AI. Même modèle que xchange-drive.js.
-   Compte Google Drive désigné pour OMEGA AI : famesofware@gmail.com
-   (orthographe exacte de Steve) — pré-rempli par login_hint, affiché
-   dans le panneau. Usage : node docs/omega-drive/tests/test-omega-drive.js
+   Compte Google Drive désigné pour OMEGA AI : famesoftwaresupport@gmail.com
+   (Drive de Kit2, « Fame Software », 100 Go) — pré-rempli par
+   login_hint, affiché dans le panneau. Remplacement (ordre de Steve,
+   8 déc. 2026 à 22:26 EST) : l'ancien compte prévu famesofware@gmail.com
+   est remplacé par celui-ci. Usage : node docs/omega-drive/tests/test-omega-drive.js
    (ou : node tests/test-omega-drive.js depuis le dossier omega-drive)
    - config serveur (clientId public) ; 404 = Drive désactivé ;
    - OAuth GIS, portée drive.file seulement, jeton en mémoire seulement
@@ -38,7 +40,9 @@ ok(driveJs.includes("accounts.google.com/gsi/client"), "Drive : GIS absent");
 ok(driveJs.includes("mémoire seulement"), "Drive : le jeton en mémoire seulement n'est pas documenté");
 ok(driveJs.includes("oauth2.googleapis.com/revoke"), "Drive : révocation absente");
 ok(driveJs.includes("OMEGA AI"), "Drive : nom du dossier absent");
-ok(driveJs.includes("famesofware@gmail.com"), "Drive : compte désigné famesofware@gmail.com absent");
+ok(driveJs.includes("famesoftwaresupport@gmail.com"), "Drive : compte désigné famesoftwaresupport@gmail.com absent");
+ok(driveJs.includes("DRIVE_QUOTA_BYTES = 107374182400"), "Drive : quota 100 Go (107374182400 o) absent");
+ok(driveJs.includes('DRIVE_QUOTA_LABEL = "100 Go"'), "Drive : libellé quota 100 Go absent");
 ok(!driveJs.includes("famesoftware@gmail.com"), "Drive : orthographe famesoftware (avec t) présente — refusée");
 ok(driveJs.includes("login_hint"), "Drive : login_hint (compte pré-rempli) absent");
 ok(!/localStorage\.setItem\([^)]*_token/.test(driveJs), "Drive : le jeton est stocké");
@@ -145,9 +149,11 @@ function jsonResponse(obj, status) {
 
 (async function () {
   const { api: D } = loadDrive(function () { return Promise.reject(new Error("pas de réseau")); });
-  ok(D.VERSION === "1.3.0", "version ≠ 1.3.0");
+  ok(D.VERSION === "1.4.0", "version ≠ 1.4.0");
   ok(typeof D.uploadCompressed === "function", "uploadCompressed absent");
-  ok(D.DRIVE_ACCOUNT === "famesofware@gmail.com", "compte Drive désigné ≠ famesofware@gmail.com");
+  ok(D.DRIVE_ACCOUNT === "famesoftwaresupport@gmail.com", "compte Drive désigné ≠ famesoftwaresupport@gmail.com");
+  ok(D.DRIVE_QUOTA_BYTES === 107374182400, "quota Drive ≠ 100 Go (107374182400 o)");
+  ok(D.DRIVE_QUOTA_LABEL === "100 Go", "libellé quota Drive ≠ 100 Go");
   ok(D.DRIVE_SCOPE === "https://www.googleapis.com/auth/drive.file", "portée ≠ drive.file");
   ok(D.FOLDER_NAME === "OMEGA AI", "dossier ≠ « OMEGA AI »");
   ok(D.folderQuery("OMEGA AI").indexOf("application/vnd.google-apps.folder") !== -1,
@@ -195,8 +201,8 @@ function jsonResponse(obj, status) {
   ok(conn.api.isConnected() === true, "connect : non connecté après callback");
   ok(tokenClient.scope === "https://www.googleapis.com/auth/drive.file",
     "connect : mauvaise portée OAuth : " + tokenClient.scope);
-  ok(tokenClient.login_hint === "famesofware@gmail.com",
-    "connect : login_hint ≠ famesofware@gmail.com : " + tokenClient.login_hint);
+  ok(tokenClient.login_hint === "famesoftwaresupport@gmail.com",
+    "connect : login_hint ≠ famesoftwaresupport@gmail.com : " + tokenClient.login_hint);
   const stored = JSON.stringify(conn.storage._store || {});
   ok(stored.indexOf("ya29.test-token-secret") === -1,
     "connect : le jeton a fuité dans localStorage");
@@ -336,8 +342,8 @@ function jsonResponse(obj, status) {
   await new Promise(function (r) { setTimeout(r, 50); });
   ok(container.innerHTML.indexOf("Connecter Google Drive") !== -1,
     "panneau : bouton Connecter absent");
-  ok(container.innerHTML.indexOf("famesofware@gmail.com") !== -1,
-    "panneau : compte désigné famesofware@gmail.com absent");
+  ok(container.innerHTML.indexOf("famesoftwaresupport@gmail.com") !== -1,
+    "panneau : compte désigné famesoftwaresupport@gmail.com absent");
   ok(container.innerHTML.indexOf("Exporter la conversation sur Drive") !== -1,
     "panneau : bouton Exporter absent");
   const btn = container.querySelector("button");

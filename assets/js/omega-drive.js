@@ -1,5 +1,5 @@
 /* ==========================================================================
-   OMEGA AI — Google Drive v1.3.0 (8 déc. 2026, Steve)
+   OMEGA AI — Google Drive v1.4.0 (8 déc. 2026, Steve)
    L'utilisateur peut connecter SON compte Google Drive : ses créations
    OMEGA AI (textes, exports de conversation, fichiers joints) sont
    enregistrées dans un dossier « OMEGA AI » de son Drive, et il peut
@@ -11,11 +11,15 @@
    par omega-compression.js v1.0.0, puis envoi de la version réduite
    seulement). Les exports de conversation (saveText, textes déjà
    petits) ne passent pas par la compression.
-   - Compte Google Drive désigné pour OMEGA AI : famesofware@gmail.com
-     (orthographe exacte de Steve). L'authentification Google pré-remplit
-     ce compte (login_hint) : Steve se connecte avec ce compte-là, et
-     le dossier « OMEGA AI » est créé dans ce Drive-là. Aucun autre
-     compte n'est proposé par défaut.
+   - Compte Google Drive désigné pour OMEGA AI : famesoftwaresupport@gmail.com
+     (Drive de Kit2, « Fame Software », 100 Go — limite vérifiée
+     107 374 182 400 octets, usage ~3,24 Go mesuré le 9 déc. 2026 à
+     03:26 UTC). L'authentification Google pré-remplit ce compte
+     (login_hint) : Steve se connecte avec ce compte-là, et le dossier
+     « OMEGA AI » est créé dans ce Drive-là. Aucun autre compte n'est
+     proposé par défaut.
+     Remplacement (ordre de Steve, 8 déc. 2026 à 22:26 EST) : l'ancien
+     compte prévu famesofware@gmail.com est remplacé par celui-ci.
    - OAuth Google Identity Services (GIS), portée drive.file seulement :
      l'application ne voit que les fichiers qu'elle crée elle-même.
      Le jeton d'accès vit en mémoire seulement, jamais dans
@@ -45,18 +49,22 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.3.0";
+  var VERSION = "1.4.0";
   var SERVER = "https://fame-server.thastevefame.workers.dev";
   var CONFIG_URL = SERVER + "/api/omega/drive/config";
   var GIS_URL = "https://accounts.google.com/gsi/client";
   var DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
   var FOLDER_NAME = "OMEGA AI";
-  /* Compte Google Drive d'OMEGA AI, désigné par Steve (8 déc. 2026).
-     Orthographe exacte : « famesofware », sans t après « fame ».
+  /* Compte Google Drive d'OMEGA AI : le Drive de Kit2, désigné par
+     Steve le 8 déc. 2026 à 22:26 EST (remplace l'ancien compte prévu
+     famesofware@gmail.com). Limite 100 Go = 107 374 182 400 octets,
+     usage ~3,24 Go mesuré le 9 déc. 2026 à 03:26 UTC.
      Ce n'est pas un secret : c'est l'adresse pré-remplie (login_hint)
      dans l'authentification Google. La connexion OAuth elle-même doit
      être faite par Steve, dans le navigateur, avec ce compte. */
-  var DRIVE_ACCOUNT = "famesofware@gmail.com";
+  var DRIVE_ACCOUNT = "famesoftwaresupport@gmail.com";
+  var DRIVE_QUOTA_BYTES = 107374182400; /* 100 Go */
+  var DRIVE_QUOTA_LABEL = "100 Go";
   var SAVED_KEY = "omega-drive-saved-v1";
   var CONFIG_TTL_MS = 5 * 60 * 1000;
 
@@ -195,7 +203,7 @@
               client_id: cfg.clientId,
               scope: DRIVE_SCOPE,
               /* Pré-remplit le compte Google Drive d'OMEGA AI désigné
-                 par Steve : famesofware@gmail.com. */
+                 par Steve : famesoftwaresupport@gmail.com (Drive de Kit2, 100 Go). */
               login_hint: DRIVE_ACCOUNT,
               callback: function (resp) {
                 if (resp && resp.access_token) {
@@ -497,8 +505,8 @@
       container.appendChild(title);
       var note = document.createElement("p");
       note.className = "sub";
-      note.textContent = t("Compte Google Drive d'OMEGA AI : famesofware@gmail.com — connectez-vous avec ce compte Google : vos créations et vos exports OMEGA AI sont enregistrés dans un dossier « OMEGA AI » de ce Drive — ils restent à vous, OMEGA AI ne garde que le lien. Seule la version compressée de vos fichiers est envoyée sur Drive — l'original n'est jamais stocké, ni sur OMEGA AI ni sur Drive.",
-        "OMEGA AI Google Drive account: famesofware@gmail.com — sign in with this Google account: your OMEGA AI creations and exports are saved in an « OMEGA AI » folder in this Drive — they stay yours, OMEGA AI only keeps the link. Only the compressed version of your files is sent to Drive — the original is never stored, neither on OMEGA AI nor on Drive.");
+      note.textContent = t("Compte Google Drive d'OMEGA AI : famesoftwaresupport@gmail.com (Drive de Kit2, 100 Go) — connectez-vous avec ce compte Google : vos créations et vos exports OMEGA AI sont enregistrés dans un dossier « OMEGA AI » de ce Drive — ils restent à vous, OMEGA AI ne garde que le lien. Seule la version compressée de vos fichiers est envoyée sur Drive — l'original n'est jamais stocké, ni sur OMEGA AI ni sur Drive.",
+        "OMEGA AI Google Drive account: famesoftwaresupport@gmail.com (Kit2 Drive, 100 GB) — sign in with this Google account: your OMEGA AI creations and exports are saved in an « OMEGA AI » folder in this Drive — they stay yours, OMEGA AI only keeps the link. Only the compressed version of your files is sent to Drive — the original is never stored, neither on OMEGA AI nor on Drive.");
       container.appendChild(note);
       var zipNote = document.createElement("p");
       zipNote.className = "sub";
@@ -556,12 +564,12 @@
           exportBtn.disabled = !isConnected();
           fileInput.disabled = !isConnected();
           if (isConnected()) {
-            status.textContent = t("Connecté au Google Drive de famesofware@gmail.com — vos créations et exports OMEGA AI y seront enregistrés, dossier « OMEGA AI ». Seule la version compressée de vos fichiers y est envoyée.",
-              "Connected to the famesofware@gmail.com Google Drive — your OMEGA AI creations and exports will be saved there, in the « OMEGA AI » folder. Only the compressed version of your files is sent there.");
+            status.textContent = t("Connecté au Google Drive de famesoftwaresupport@gmail.com (100 Go) — vos créations et exports OMEGA AI y seront enregistrés, dossier « OMEGA AI ». Seule la version compressée de vos fichiers y est envoyée.",
+              "Connected to the famesoftwaresupport@gmail.com Google Drive (100 GB) — your OMEGA AI creations and exports will be saved there, in the « OMEGA AI » folder. Only the compressed version of your files is sent there.");
             btn.textContent = t("Déconnecter Google Drive", "Disconnect Google Drive");
           } else {
-            status.textContent = t("Non connecté — connectez-vous avec le compte famesofware@gmail.com.",
-              "Not connected — sign in with the famesofware@gmail.com account.");
+            status.textContent = t("Non connecté — connectez-vous avec le compte famesoftwaresupport@gmail.com (Drive de Kit2, 100 Go).",
+              "Not connected — sign in with the famesoftwaresupport@gmail.com account (Kit2 Drive, 100 GB).");
             btn.textContent = t("Connecter Google Drive", "Connect Google Drive");
           }
         });
@@ -626,6 +634,8 @@
     SERVER: SERVER,
     DRIVE_SCOPE: DRIVE_SCOPE,
     DRIVE_ACCOUNT: DRIVE_ACCOUNT,
+    DRIVE_QUOTA_BYTES: DRIVE_QUOTA_BYTES,
+    DRIVE_QUOTA_LABEL: DRIVE_QUOTA_LABEL,
     FOLDER_NAME: FOLDER_NAME,
     getConfig: getConfig,
     connect: connect,

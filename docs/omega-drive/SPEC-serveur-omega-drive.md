@@ -7,12 +7,14 @@ affiche « pas encore activé » tant qu'elle répond 404. Même modèle
 que XchanGe (`xchange-drive.js` v1.0.0, spec
 `xchange-stockage/docs/SPEC-serveur-stockage-r2-drive.md` §5).
 
-**Compte Google Drive désigné pour OMEGA AI (Steve, 8 déc. 2026) :
-`famesofware@gmail.com`** — orthographe exacte de Steve (« famesofware »,
-sans t après « fame »). C'est le compte avec lequel Steve se connecte
+**Compte Google Drive désigné pour OMEGA AI (Steve, 8 déc. 2026 à 22:26 EST) :
+`famesoftwaresupport@gmail.com`** — le Drive de Kit2 (« Fame Software »,
+100 Go : limite 107 374 182 400 octets, usage ~3,24 Go mesuré le 9 déc. 2026).
+Il remplace l'ancien compte prévu `famesofware@gmail.com`, sur ordre de Steve.
+C'est le compte avec lequel Steve se connecte
 à Google dans la console OMEGA AI, et c'est dans ce Drive-là que le
 dossier « OMEGA AI » est créé. Le client le pré-remplit à
-l'authentification (`login_hint: "famesofware@gmail.com"`) et l'affiche
+l'authentification (`login_hint: "famesoftwaresupport@gmail.com"`) et l'affiche
 dans le panneau. Ce n'est pas un secret : une adresse courriel n'est
 ni un mot de passe ni un identifiant client OAuth. La connexion OAuth
 elle-même doit être faite par Steve, dans le navigateur, avec ce
@@ -31,7 +33,7 @@ existante (même `authHeaders()` que les autres routes OMEGA AI).
   `https://www.googleapis.com/auth/drive.file` (fichiers créés par
   l'application seulement). Le jeton d'accès vit en mémoire seulement.
   L'authentification pré-remplit le compte désigné
-  `famesofware@gmail.com` (`login_hint`) : Steve n'a qu'à confirmer
+  `famesoftwaresupport@gmail.com` (`login_hint`) : Steve n'a qu'à confirmer
   ce compte et autoriser OMEGA AI.
 - Le `clientId` est public par nature (il apparaît dans la page) ; le
   `GOOGLE_CLIENT_SECRET` ne sort jamais du Worker.
@@ -42,7 +44,7 @@ existante (même `authHeaders()` que les autres routes OMEGA AI).
 
 ## 2. Création de l'app Google (action Steve + Kit1, une fois)
 
-1. Se connecter à Google avec le compte **`famesofware@gmail.com`**,
+1. Se connecter à Google avec le compte **`famesoftwaresupport@gmail.com`**,
    puis https://console.cloud.google.com/apis/credentials → créer un
    projet « OMEGA AI » → identifiants OAuth 2.0 (application Web).
    Le projet Google appartient donc à ce compte ; c'est aussi ce
@@ -89,7 +91,7 @@ existante (même `authHeaders()` que les autres routes OMEGA AI).
 ## 5. Checklist d'acceptation (Kit1 → Kit2)
 
 - [ ] `GET /api/omega/drive/config` → 200 avec `clientId` (après création de l'app Google par Steve).
-- [ ] Client : connecter Google Drive depuis la console OMEGA AI → compte pré-rempli `famesofware@gmail.com` (`login_hint`), dossier « OMEGA AI » créé dans ce Drive, conversation exportée, lien gardé ; déconnexion → jeton révoqué.
+- [ ] Client : connecter Google Drive depuis la console OMEGA AI → compte pré-rempli `famesoftwaresupport@gmail.com` (`login_hint`), dossier « OMEGA AI » créé dans ce Drive, conversation exportée, lien gardé ; déconnexion → jeton révoqué.
 - [ ] Client sans config (route en 404) → panneau désactivé, message clair, rien de simulé.
 - [ ] Envoi sans session (v2) → 401 ; type non autorisé → 415.
 - [ ] `GET /api/omega/drive/status` → `{ "connected": true|false }` selon le jeton D1.
@@ -97,19 +99,19 @@ existante (même `authHeaders()` que les autres routes OMEGA AI).
 ## 6. Étapes pour Steve (une fois l'app Google + la route config en place)
 
 La connexion OAuth doit être faite par Steve lui-même, dans le
-navigateur, avec le compte `famesofware@gmail.com` — le client ne
+navigateur, avec le compte `famesoftwaresupport@gmail.com` — le client ne
 peut pas se connecter à sa place, et le compte n'est **pas** déjà
 connecté aujourd'hui.
 
 1. Ouvrir https://thefamecorporation.github.io/omega-ai/ et se connecter.
 2. Dans la console, section « Google Drive — mes créations OMEGA AI »,
    cliquer « Connecter Google Drive ».
-3. Google propose le compte **`famesofware@gmail.com`** (pré-rempli) :
+3. Google propose le compte **`famesoftwaresupport@gmail.com`** (pré-rempli) :
    cliquer dessus — ou « Utiliser un autre compte » seulement si ce
-   n'est pas le bon, puis saisir `famesofware@gmail.com`.
+   n'est pas le bon, puis saisir `famesoftwaresupport@gmail.com`.
 4. Autoriser OMEGA AI (accès limité aux fichiers créés par OMEGA AI
    seulement, portée `drive.file`).
 5. Le dossier « OMEGA AI » apparaît dans le Drive de
-   `famesofware@gmail.com` ; le bouton « Exporter la conversation sur
+   `famesoftwaresupport@gmail.com` ; le bouton « Exporter la conversation sur
    Drive » y enregistre la conversation.
 6. « Déconnecter Google Drive » révoque l'accès.
