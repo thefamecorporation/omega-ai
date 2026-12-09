@@ -1,0 +1,465 @@
+/* ==========================================================================
+   OMEGA AI — Google Drive v1.0.0 (8 déc. 2026, Steve)
+   L'utilisateur peut connecter SON compte Google Drive : ses créations
+   OMEGA AI (textes, exports de conversation, fichiers joints) sont
+   enregistrées dans un dossier « OMEGA AI » de son Drive, et il peut
+   les relire depuis OMEGA AI. Même modèle que xchange-drive.js v1.0.0
+   (XchanGe), adapté à la console OMEGA AI.
+   - OAuth Google Identity Services (GIS), portée drive.file seulement :
+     l'application ne voit que les fichiers qu'elle crée elle-même.
+     Le jeton d'accès vit en mémoire seulement, jamais dans
+     localStorage / sessionStorage / une URL. Il expire après 1 h :
+     on le redemande au besoin. Déconnexion = révocation du jeton.
+   - La configuration (clientId Google, activé ou non) vient du Worker
+     (GET /api/omega/drive/config) : le clientId est public par nature,
+     le secret reste côté serveur (voir docs/omega-drive/
+     SPEC-serveur-omega-drive.md). Tant que la route répond 404, le
+     panneau Drive est désactivé avec un message clair — rien n'est
+     simulé.
+   - Aucune clé, aucun secret, aucun identifiant client OAuth en dur
+     dans ce fichier : sans la route de configuration du serveur
+     (Kit1) + la création de l'app Google par Steve, le bouton reste
+     désactivé et explique pourquoi.
+   - Sauvegarde serveur (jeton de rafraîchissement chiffré en D1) :
+     v2 côté Kit1, spec en docs/. En v1, l'envoi sur Drive se fait
+     depuis le navigateur, quand l'utilisateur est connecté.
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  var VERSION = "1.0.0";
+  var SERVER = "https://fame-server.thastevefame.workers.dev";
+  var CONFIG_URL = SERVER + "/api/omega/drive/config";
+  var GIS_URL = "https://accounts.google.com/gsi/client";
+  var DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+  var FOLDER_NAME = "OMEGA AI";
+  var SAVED_KEY = "omega-drive-saved-v1";
+  var CONFIG_TTL_MS = 5 * 60 * 1000;
+
+  var _config = null;
+  var _configAt = 0;
+  var _configPromise = null;
+  var _token = null;        /* mémoire seulement, jamais stocké */
+  var _tokenExpiresAt = 0;
+  var _folderId = null;     /* mémoire seulement */
+  var _gisLoading = null;
+
+  function lang() {
+    return (typeof document !== "undefined" && document.documentElement.lang === "en") ? "en" : "fr";
+  }
+  function t(fr, en) { return lang() === "en" ? en : fr; }
+  function fetchFn() {
+    if (typeof fetch !== "undefined") return fetch;
+    if (typeof window !== "undefined" && window.fetch) return window.fetch;
+    return null;
+  }
+  function storeGet(key) {
+    try { return (typeof window !== "undefined" && window.localStorage) ? window.localStorage.getItem(key) : null; } catch (e) { return null; }
+  }
+  function storeSet(key, value) {
+    try { if (typeof window !== "undefined" && window.localStorage) window.localStorage.setItem(key, value); return true; } catch (e) { return false; }
+  }
+  function nowStamp() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
+      "-" + p(d.getHours()) + p(d.getMinutes());
+  }
+
+  /* --- Helpers purs (testables). --- */
+  function folderQuery(name) {
+    return "mimeType = 'application/vnd.google-apps.folder' and name = '" +
+      String(name || FOLDER_NAME).replace(/'/g, "\\'") + "' and trashed = false";
+  }
+  function driveFileMetadata(name, mimeType, folderId) {
+    return { name: name, mimeType: mimeType || "application/octet-stream",
+      parents: folderId ? [folderId] : [] };
+  }
+  function isDriveId(v) {
+    return /^[A-Za-z0-9_-]{10,}$/.test(String(v || ""));
+  }
+  function driveViewLink(id) {
+    return "https://drive.google.com/file/d/" + id + "/view";
+  }
+  function filesInFolderQuery(folderId) {
+    return "'" + String(folderId).replace(/'/g, "\\'") + "' in parents and trashed = false";
+  }
+  function formatConversation(entries) {
+    var lines = [];
+    (entries || []).forEach(function (e) {
+      var who = (e && e.who) ? String(e.who) : "OMEGA";
+      var text = (e && e.text) ? String(e.text) : "";
+      lines.push("[" + who + "]");
+      lines.push(text);
+      lines.push("");
+    });
+    return lines.join("\n");
+  }
+  function conversationFileName() {
+    return "omega-conversation-" + nowStamp() + ".txt";
+  }
+
+  /* --- Configuration serveur (clientId public, activé ou non). --- */
+  function getConfig(force) {
+    var now = Date.now();
+    if (!force && _config && now - _configAt < CONFIG_TTL_MS) return Promise.resolve(_config);
+    if (_configPromise) return _configPromise;
+    var f = fetchFn();
+    if (!f) {
+      _config = { enabled: false, reason: "sans-fetch" };
+      _configAt = now;
+      return Promise.resolve(_config);
+    }
+    _configPromise = f(CONFIG_URL, { method: "GET" })
+      .then(function (res) {
+        if (!res.ok) return { enabled: false, reason: "serveur-" + res.status };
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || typeof data !== "object" || !data.clientId) {
+          return { enabled: false, reason: "config-invalide" };
+        }
+        return { enabled: !!data.enabled, clientId: data.clientId,
+          folderName: data.folderName || FOLDER_NAME };
+      })
+      .catch(function () { return { enabled: false, reason: "hors-ligne" }; })
+      .then(function (cfg) {
+        _config = cfg;
+        _configAt = Date.now();
+        _configPromise = null;
+        return cfg;
+      });
+    return _configPromise;
+  }
+
+  /* --- GIS : chargement à la demande, jeton en mémoire seulement. --- */
+  function loadGis() {
+    if (typeof window !== "undefined" && window.google &&
+        window.google.accounts && window.google.accounts.oauth2) {
+      return Promise.resolve(true);
+    }
+    if (_gisLoading) return _gisLoading;
+    _gisLoading = new Promise(function (resolve) {
+      if (typeof document === "undefined") { resolve(false); return; }
+      var s = document.createElement("script");
+      s.src = GIS_URL;
+      s.async = true;
+      s.onload = function () { resolve(true); };
+      s.onerror = function () { resolve(false); };
+      document.head.appendChild(s);
+    });
+    return _gisLoading;
+  }
+  function isConnected() {
+    return !!(_token && Date.now() < _tokenExpiresAt - 60000);
+  }
+  function connect() {
+    return getConfig().then(function (cfg) {
+      if (!cfg.enabled || !cfg.clientId) {
+        return Promise.reject(new Error(t("Google Drive n'est pas encore activé sur OMEGA AI.",
+          "Google Drive is not enabled on OMEGA AI yet.")));
+      }
+      return loadGis().then(function (ok) {
+        if (!ok || !window.google || !window.google.accounts) {
+          return Promise.reject(new Error(t("Google ne répond pas — réessayez.",
+            "Google is not responding — try again.")));
+        }
+        return new Promise(function (resolve, reject) {
+          var client;
+          try {
+            client = window.google.accounts.oauth2.initTokenClient({
+              client_id: cfg.clientId,
+              scope: DRIVE_SCOPE,
+              callback: function (resp) {
+                if (resp && resp.access_token) {
+                  /* Jeton en mémoire seulement : jamais stocké. */
+                  _token = resp.access_token;
+                  _tokenExpiresAt = Date.now() +
+                    (Number(resp.expires_in || 3600) * 1000);
+                  resolve({ connected: true });
+                } else {
+                  reject(new Error(t("Connexion Google refusée.",
+                    "Google connection refused.")));
+                }
+              }
+            });
+          } catch (e) {
+            reject(new Error(t("Connexion Google impossible.",
+              "Google connection impossible.")));
+            return;
+          }
+          client.requestAccessToken({ prompt: "consent" });
+        });
+      });
+    });
+  }
+  function disconnect() {
+    var token = _token;
+    _token = null;
+    _tokenExpiresAt = 0;
+    _folderId = null;
+    if (token && typeof fetch !== "undefined") {
+      fetch("https://oauth2.googleapis.com/revoke?token=" +
+        encodeURIComponent(token), { method: "POST" }).catch(function () {});
+    }
+    return Promise.resolve({ connected: false });
+  }
+  function driveFetch(url, options) {
+    if (!isConnected()) return Promise.reject(new Error("drive-non-connecte"));
+    var opts = options || {};
+    opts.headers = opts.headers || {};
+    opts.headers.Authorization = "Bearer " + _token;
+    return fetch(url, opts);
+  }
+
+  /* --- Dossier « OMEGA AI » dans le Drive de l'utilisateur. --- */
+  function ensureFolder() {
+    if (_folderId) return Promise.resolve(_folderId);
+    var q = encodeURIComponent(folderQuery(FOLDER_NAME));
+    return driveFetch("https://www.googleapis.com/drive/v3/files?q=" + q +
+      "&fields=files(id,name)&pageSize=1")
+      .then(function (res) { if (!res.ok) throw new Error("drive-" + res.status); return res.json(); })
+      .then(function (data) {
+        if (data && data.files && data.files.length) {
+          _folderId = data.files[0].id;
+          return _folderId;
+        }
+        return driveFetch("https://www.googleapis.com/drive/v3/files", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: FOLDER_NAME,
+            mimeType: "application/vnd.google-apps.folder" })
+        }).then(function (res) { if (!res.ok) throw new Error("drive-" + res.status); return res.json(); })
+          .then(function (created) {
+            _folderId = created.id;
+            return _folderId;
+          });
+      });
+  }
+
+  /* --- Envoi d'un fichier dans le dossier « OMEGA AI ». --- */
+  function uploadFile(file, meta) {
+    if (!file) return Promise.resolve({ ok: false, reason: "fichier-vide" });
+    if (!isConnected()) return Promise.resolve({ ok: false, reason: "drive-non-connecte" });
+    return ensureFolder().then(function (folderId) {
+      var metadata = driveFileMetadata(file.name || "omega-fichier",
+        file.type || "application/octet-stream", folderId);
+      var boundary = "omega-" + Date.now().toString(36);
+      var metaPart = "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" +
+        JSON.stringify(metadata) + "\r\n";
+      if (typeof file.arrayBuffer === "function") {
+        return file.arrayBuffer().then(function (buf) {
+          return sendMultipart(boundary, metaPart, file.type, buf, meta);
+        });
+      }
+      return Promise.resolve({ ok: false, reason: "lecture-impossible" });
+    }).catch(function () { return { ok: false, reason: "drive-erreur" }; });
+  }
+  function sendMultipart(boundary, metaPart, mimeType, buf, meta) {
+    var tail = "\r\n--" + boundary + "--";
+    var body;
+    if (typeof Blob !== "undefined") {
+      body = new Blob([metaPart, new Blob([buf], { type: mimeType || "application/octet-stream" }), tail],
+        { type: "multipart/related; boundary=" + boundary });
+    } else {
+      return Promise.resolve({ ok: false, reason: "blob-indisponible" });
+    }
+    return driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink", {
+      method: "POST",
+      headers: { "Content-Type": "multipart/related; boundary=" + boundary },
+      body: body
+    }).then(function (res) { if (!res.ok) throw new Error("drive-" + res.status); return res.json(); })
+      .then(function (data) {
+        recordSaved({ id: data.id, name: data.name, link: data.webViewLink,
+          kind: (meta && meta.kind) || "fichier", date: Date.now() });
+        return { ok: true, id: data.id, name: data.name, link: data.webViewLink };
+      })
+      .catch(function () { return { ok: false, reason: "drive-erreur" }; });
+  }
+  /* Enregistre un texte (création, export) comme fichier sur Drive. */
+  function saveText(name, text, mimeType, meta) {
+    if (typeof Blob === "undefined") return Promise.resolve({ ok: false, reason: "blob-indisponible" });
+    var blob = new Blob([String(text == null ? "" : text)],
+      { type: mimeType || "text/plain;charset=utf-8" });
+    blob.name = name || ("omega-" + nowStamp() + ".txt");
+    return uploadFile(blob, meta);
+  }
+  function recordSaved(rec) {
+    var list = listSaved();
+    list.unshift(rec);
+    storeSet(SAVED_KEY, JSON.stringify(list.slice(0, 200)));
+  }
+  function listSaved() {
+    try {
+      var raw = storeGet(SAVED_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+
+  /* --- Lecture : fichiers du dossier « OMEGA AI » (portée drive.file :
+     seuls les fichiers créés par OMEGA AI sont visibles). --- */
+  function listFiles() {
+    if (!isConnected()) return Promise.resolve({ ok: false, reason: "drive-non-connecte" });
+    return ensureFolder().then(function (folderId) {
+      var q = encodeURIComponent(filesInFolderQuery(folderId));
+      return driveFetch("https://www.googleapis.com/drive/v3/files?q=" + q +
+        "&fields=files(id,name,mimeType,modifiedTime,size,webViewLink)" +
+        "&orderBy=modifiedTime desc&pageSize=100");
+    }).then(function (res) { if (!res.ok) throw new Error("drive-" + res.status); return res.json(); })
+      .then(function (data) { return { ok: true, files: (data && data.files) || [] }; })
+      .catch(function () { return { ok: false, reason: "drive-erreur" }; });
+  }
+  function downloadText(id) {
+    if (!isDriveId(id)) return Promise.resolve({ ok: false, reason: "id-invalide" });
+    if (!isConnected()) return Promise.resolve({ ok: false, reason: "drive-non-connecte" });
+    return driveFetch("https://www.googleapis.com/drive/v3/files/" +
+      encodeURIComponent(id) + "?alt=media")
+      .then(function (res) { if (!res.ok) throw new Error("drive-" + res.status); return res.text(); })
+      .then(function (text) { return { ok: true, id: id, text: text }; })
+      .catch(function () { return { ok: false, reason: "drive-erreur" }; });
+  }
+
+  /* --- Export de la conversation affichée dans la boîte de chat. --- */
+  function readConversationFromDom() {
+    if (typeof document === "undefined") return [];
+    var log = document.getElementById("omegaSimpleLog");
+    if (!log) return [];
+    var bubbles = log.querySelectorAll ? log.querySelectorAll(".bubble") : [];
+    var entries = [];
+    for (var i = 0; i < bubbles.length; i++) {
+      var b = bubbles[i];
+      var whoEl = b.querySelector ? b.querySelector(".who") : null;
+      var bodyEl = b.querySelector ? b.querySelector(".body") : null;
+      entries.push({
+        who: whoEl ? whoEl.textContent : "OMEGA",
+        text: bodyEl ? bodyEl.textContent : (b.textContent || "")
+      });
+    }
+    return entries;
+  }
+  function exportConversation() {
+    var entries = readConversationFromDom();
+    if (!entries.length) return Promise.resolve({ ok: false, reason: "conversation-vide" });
+    return saveText(conversationFileName(), formatConversation(entries),
+      "text/plain;charset=utf-8", { kind: "conversation" });
+  }
+
+  /* --- Panneau dans la console OMEGA AI (conteneur #omega-drive-panel). --- */
+  function mountPanel(container) {
+    if (typeof document === "undefined" || !container) return false;
+    function render() {
+      container.innerHTML = "";
+      var title = document.createElement("h3");
+      title.textContent = t("Google Drive — mes créations OMEGA AI",
+        "Google Drive — my OMEGA AI creations");
+      container.appendChild(title);
+      var note = document.createElement("p");
+      note.className = "sub";
+      note.textContent = t("Connectez votre propre compte Google Drive : vos créations et vos exports OMEGA AI sont enregistrés dans un dossier « OMEGA AI » de votre Drive — ils restent à vous, OMEGA AI ne garde que le lien.",
+        "Connect your own Google Drive account: your OMEGA AI creations and exports are saved in an « OMEGA AI » folder in your Drive — they stay yours, OMEGA AI only keeps the link.");
+      container.appendChild(note);
+      var status = document.createElement("p");
+      status.className = "drive-status";
+      status.setAttribute("role", "status");
+      container.appendChild(status);
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn small drive-btn";
+      container.appendChild(btn);
+      var exportBtn = document.createElement("button");
+      exportBtn.type = "button";
+      exportBtn.className = "btn small drive-export-btn";
+      exportBtn.textContent = t("Exporter la conversation sur Drive",
+        "Export conversation to Drive");
+      container.appendChild(exportBtn);
+      var saved = document.createElement("p");
+      saved.className = "sub drive-saved";
+      container.appendChild(saved);
+      var refresh = function () {
+        var list = listSaved();
+        saved.textContent = list.length
+          ? t(list.length + " fichier(s) enregistré(s) dans votre Google Drive.",
+            list.length + " file(s) saved to your Google Drive.")
+          : "";
+        getConfig().then(function (cfg) {
+          if (!cfg.enabled) {
+            status.textContent = t("Google Drive pas encore activé sur OMEGA AI (configuration serveur à venir — création de l'app Google + route /api/omega/drive/config).",
+              "Google Drive not enabled on OMEGA AI yet (server setup pending — Google app creation + /api/omega/drive/config route).");
+            btn.disabled = true;
+            exportBtn.disabled = true;
+            btn.textContent = t("Connecter Google Drive", "Connect Google Drive");
+            return;
+          }
+          btn.disabled = false;
+          exportBtn.disabled = !isConnected();
+          if (isConnected()) {
+            status.textContent = t("Connecté à votre Google Drive — vos créations et exports OMEGA AI y seront enregistrés, dossier « OMEGA AI ».",
+              "Connected to your Google Drive — your OMEGA AI creations and exports will be saved there, in the « OMEGA AI » folder.");
+            btn.textContent = t("Déconnecter Google Drive", "Disconnect Google Drive");
+          } else {
+            status.textContent = t("Non connecté.", "Not connected.");
+            btn.textContent = t("Connecter Google Drive", "Connect Google Drive");
+          }
+        });
+      };
+      btn.addEventListener("click", function () {
+        if (isConnected()) {
+          disconnect().then(refresh);
+        } else {
+          status.textContent = t("Connexion à Google…", "Connecting to Google…");
+          connect().then(refresh).catch(function (err) {
+            status.textContent = err && err.message ? err.message :
+              t("Connexion impossible.", "Connection impossible.");
+          });
+        }
+      });
+      exportBtn.addEventListener("click", function () {
+        status.textContent = t("Export vers Google Drive…", "Exporting to Google Drive…");
+        exportConversation().then(function (res) {
+          if (res.ok) {
+            status.textContent = t("Conversation enregistrée sur votre Google Drive.",
+              "Conversation saved to your Google Drive.");
+          } else {
+            status.textContent = t("Export impossible : " + res.reason + ".",
+              "Export failed: " + res.reason + ".");
+          }
+          refresh();
+        });
+      });
+      refresh();
+      return true;
+    }
+    render();
+    return true;
+  }
+
+  var api = {
+    VERSION: VERSION,
+    SERVER: SERVER,
+    DRIVE_SCOPE: DRIVE_SCOPE,
+    FOLDER_NAME: FOLDER_NAME,
+    getConfig: getConfig,
+    connect: connect,
+    disconnect: disconnect,
+    isConnected: isConnected,
+    ensureFolder: ensureFolder,
+    uploadFile: uploadFile,
+    saveText: saveText,
+    listFiles: listFiles,
+    downloadText: downloadText,
+    exportConversation: exportConversation,
+    listSaved: listSaved,
+    mountPanel: mountPanel,
+    folderQuery: folderQuery,
+    filesInFolderQuery: filesInFolderQuery,
+    driveFileMetadata: driveFileMetadata,
+    isDriveId: isDriveId,
+    driveViewLink: driveViewLink,
+    formatConversation: formatConversation,
+    conversationFileName: conversationFileName
+  };
+
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.OmegaDrive = api;
+})();
