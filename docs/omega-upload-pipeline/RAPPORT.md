@@ -2,6 +2,12 @@
 
 « Lancer now » — développement OMEGA AI à 100 % seulement.
 
+**Commit : `7eb74865d083e46ad3c5de44c74bb267030df0c0`** (dépôt
+`thefamecorporation/omega-ai`, branche `main`) — vérifié en direct :
+`index.html` distant SHA `358df017…` = local, pipeline distant SHA
+`ad4723d5…` = local, pipeline servi en 200, 6 scripts v3/pipeline
+chargés par la page.
+
 ## Ce qui est livré
 
 ### 1. Branchement des modules autonomie v3.0.0 dans `index.html`
