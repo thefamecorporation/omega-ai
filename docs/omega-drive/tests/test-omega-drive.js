@@ -3,7 +3,9 @@
    L'utilisateur connecte SON Drive : ses créations et exports OMEGA AI
    sont enregistrés dans un dossier « OMEGA AI » de son Drive, et il peut
    les relire depuis OMEGA AI. Même modèle que xchange-drive.js.
-   Usage : node docs/omega-drive/tests/test-omega-drive.js
+   Compte Google Drive désigné pour OMEGA AI : famesofware@gmail.com
+   (orthographe exacte de Steve) — pré-rempli par login_hint, affiché
+   dans le panneau. Usage : node docs/omega-drive/tests/test-omega-drive.js
    (ou : node tests/test-omega-drive.js depuis le dossier omega-drive)
    - config serveur (clientId public) ; 404 = Drive désactivé ;
    - OAuth GIS, portée drive.file seulement, jeton en mémoire seulement
@@ -32,6 +34,9 @@ ok(driveJs.includes("accounts.google.com/gsi/client"), "Drive : GIS absent");
 ok(driveJs.includes("mémoire seulement"), "Drive : le jeton en mémoire seulement n'est pas documenté");
 ok(driveJs.includes("oauth2.googleapis.com/revoke"), "Drive : révocation absente");
 ok(driveJs.includes("OMEGA AI"), "Drive : nom du dossier absent");
+ok(driveJs.includes("famesofware@gmail.com"), "Drive : compte désigné famesofware@gmail.com absent");
+ok(!driveJs.includes("famesoftware@gmail.com"), "Drive : orthographe famesoftware (avec t) présente — refusée");
+ok(driveJs.includes("login_hint"), "Drive : login_hint (compte pré-rempli) absent");
 ok(!/localStorage\.setItem\([^)]*_token/.test(driveJs), "Drive : le jeton est stocké");
 ok(!/clientId\s*[:=]\s*["'][A-Za-z0-9]/.test(driveJs),
   "Drive : identifiant client OAuth en dur dans le code — refusé");
@@ -133,7 +138,8 @@ function jsonResponse(obj, status) {
 
 (async function () {
   const { api: D } = loadDrive(function () { return Promise.reject(new Error("pas de réseau")); });
-  ok(D.VERSION === "1.0.0", "version ≠ 1.0.0");
+  ok(D.VERSION === "1.1.0", "version ≠ 1.1.0");
+  ok(D.DRIVE_ACCOUNT === "famesofware@gmail.com", "compte Drive désigné ≠ famesofware@gmail.com");
   ok(D.DRIVE_SCOPE === "https://www.googleapis.com/auth/drive.file", "portée ≠ drive.file");
   ok(D.FOLDER_NAME === "OMEGA AI", "dossier ≠ « OMEGA AI »");
   ok(D.folderQuery("OMEGA AI").indexOf("application/vnd.google-apps.folder") !== -1,
@@ -181,6 +187,8 @@ function jsonResponse(obj, status) {
   ok(conn.api.isConnected() === true, "connect : non connecté après callback");
   ok(tokenClient.scope === "https://www.googleapis.com/auth/drive.file",
     "connect : mauvaise portée OAuth : " + tokenClient.scope);
+  ok(tokenClient.login_hint === "famesofware@gmail.com",
+    "connect : login_hint ≠ famesofware@gmail.com : " + tokenClient.login_hint);
   const stored = JSON.stringify(conn.storage._store || {});
   ok(stored.indexOf("ya29.test-token-secret") === -1,
     "connect : le jeton a fuité dans localStorage");
@@ -280,6 +288,8 @@ function jsonResponse(obj, status) {
   await new Promise(function (r) { setTimeout(r, 50); });
   ok(container.innerHTML.indexOf("Connecter Google Drive") !== -1,
     "panneau : bouton Connecter absent");
+  ok(container.innerHTML.indexOf("famesofware@gmail.com") !== -1,
+    "panneau : compte désigné famesofware@gmail.com absent");
   ok(container.innerHTML.indexOf("Exporter la conversation sur Drive") !== -1,
     "panneau : bouton Exporter absent");
   const btn = container.querySelector("button");
