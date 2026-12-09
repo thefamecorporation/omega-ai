@@ -152,7 +152,21 @@
         return res.json();
       })
       .then(function (data) {
-        if (!data || typeof data !== "object" || !data.clientId) {
+        /* P0 v1.3.51 (serveur) : GET /api/omega/drive/config renvoie
+           {configured:true, mode:"service_account", service_account_email,
+           scope} — compte de service côté serveur, PAS de clientId OAuth.
+           L'ancien modèle {enabled, clientId} (GIS navigateur) reste
+           accepté si un jour le serveur le renvoie. Sans clientId et sans
+           configured, la config est invalide. */
+        if (!data || typeof data !== "object") {
+          return { enabled: false, reason: "config-invalide" };
+        }
+        if (data.configured === true || data.mode === "service_account") {
+          return { enabled: true, mode: "service_account", serviceAccount: true,
+            serviceAccountEmail: data.service_account_email || null,
+            folderName: data.folderName || FOLDER_NAME };
+        }
+        if (!data.clientId) {
           return { enabled: false, reason: "config-invalide" };
         }
         return { enabled: !!data.enabled, clientId: data.clientId,
@@ -191,6 +205,14 @@
   }
   function connect() {
     return getConfig().then(function (cfg) {
+      /* Compte de service P0 : le Drive est côté serveur, il n'y a plus
+         de flux OAuth navigateur (GIS) à lancer ici. La lecture passe par
+         les routes serveur /api/omega/drive/list|search|file, session
+         requise (401 sans session). On ne lance jamais GIS sans clientId. */
+      if (cfg.serviceAccount) {
+        return Promise.reject(new Error(t("Drive configuré côté serveur (compte de service) — lecture via les routes serveur, connexion au compte requise. Aucune connexion Google navigateur à lancer.",
+          "Drive is configured server-side (service account) — read via the server routes, account login required. No browser Google sign-in to start.")));
+      }
       if (!cfg.enabled || !cfg.clientId) {
         return Promise.reject(new Error(t("Google Drive n'est pas encore activé sur OMEGA AI.",
           "Google Drive is not enabled on OMEGA AI yet.")));
@@ -575,7 +597,14 @@
           btn.disabled = false;
           exportBtn.disabled = !isConnected();
           fileInput.disabled = !isConnected();
-          if (isConnected()) {
+          if (cfg.serviceAccount) {
+            /* P0 : Drive côté serveur (compte de service). La connexion
+               Google navigateur (GIS) ne s'applique plus ; la lecture
+               passe par les routes serveur, session requise. */
+            status.textContent = t("Drive configuré côté serveur (compte de service" + (cfg.serviceAccountEmail ? " : " + cfg.serviceAccountEmail : "") + ") — lecture via les routes serveur /api/omega/drive/list, connexion au compte requise. Aucune connexion Google navigateur à lancer.",
+              "Drive configured server-side (service account" + (cfg.serviceAccountEmail ? ": " + cfg.serviceAccountEmail : "") + ") — read via the server routes /api/omega/drive/list, account login required. No browser Google sign-in to start.");
+            btn.textContent = t("Connecter Google Drive", "Connect Google Drive");
+          } else if (isConnected()) {
             status.textContent = t("Connecté au Google Drive de famesoftwaresupport@gmail.com (100 Go) — vos créations et exports OMEGA AI y seront enregistrés, dossier « OMEGA AI ». Seule la version compressée de vos fichiers y est envoyée.",
               "Connected to the famesoftwaresupport@gmail.com Google Drive (100 GB) — your OMEGA AI creations and exports will be saved there, in the « OMEGA AI » folder. Only the compressed version of your files is sent there.");
             btn.textContent = t("Déconnecter Google Drive", "Disconnect Google Drive");
