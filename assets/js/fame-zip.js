@@ -30,7 +30,7 @@
    - Aucun réseau, aucun secret, aucune donnée envoyée : tout se fait
      sur l'appareil. Ne touche ni aux règles OAuth (drive.file, jeton
      en mémoire seulement) ni aux comptes Drive désignés (OMEGA AI =
-     famesofware@gmail.com, XchanGe = 4tedybear@gmail.com) — ce module
+     famesoftwaresupport@gmail.com, XchanGe = 4tedybear@gmail.com) — ce module
      ne fait que préparer le ZIP que les modules Drive envoient.
    - Sans CompressionStream (vieux navigateur, Node < 18) : le ZIP est
      créé en STORE — les fichiers sont quand même regroupés en un seul
