@@ -131,7 +131,12 @@
      sont PAS des bugs : message honnête, pas de mode secours.
    - Téléversements SANS limite de taille côté boîte : fichiers et
      dossiers entiers, découpage en morceaux de 5 Mo avec reprise là où
-     ça s'était arrêté. Bouton « All files uploaded » : voir / gérer
+     ça s'était arrêté. Compression avant envoi, toujours (8 déc. 2026,
+     Steve — chantier B/3) : la version réduite part (omega-compression
+     v1.0.0 + ZIP fame-zip.js pour les dossiers), le gain s'affiche
+     avant/après à chaque envoi, sans jamais refuser un fichier pour
+     sa taille.
+     Bouton « All files uploaded » : voir / gérer
      tous les fichiers téléversés via la boîte, dans la boîte elle-même.
    - Réel seulement : aucun succès simulé. La route serveur de dépôt par
      morceaux est déployée (serveur v1.3.39) : les fichiers partent vraiment.
@@ -2714,25 +2719,102 @@
       r.readAsDataURL(blob);
     });
   }
+  /* Compression avant envoi, toujours (8 déc. 2026, Steve — chantier B/3) :
+     chaque fichier est analysé puis réduit (omega-compression.js v1.0.0,
+     alias FameCompression : WebP q0.80 max 1600 px, Opus 96 kb/s, vidéo
+     720p max 2,5 Mb/s, textes gzip/Ultra-Nano) AVANT d'entrer dans la
+     file ; le gain avant/après s'affiche à chaque envoi. AUCUN refus
+     pour la taille : sans compression possible, l'original part tel quel
+     — la règle « sans limite de taille côté boîte » et le découpage en
+     morceaux de 5 Mo avec reprise sont inchangés. Dossier entier
+     (viaDir) : lot compressé puis regroupé en un seul ZIP (fame-zip.js
+     v1.0.0, prepareZip). */
+  function registerUpload(uploads, file, relPath, originalSize) {
+    var plan = chunkPlan(file.size);
+    var entry = {
+      id: uid(), name: file.name, relPath: relPath || file.name,
+      size: file.size, type: file.type || "application/octet-stream",
+      originalSize: (originalSize && originalSize > file.size) ? originalSize : null,
+      addedAt: new Date().toISOString(), status: "queued",
+      chunksDone: 0, chunksTotal: plan.chunks, url: null, error: null
+    };
+    fileHandles[entry.id] = file;
+    uploads.push(entry);
+    return entry;
+  }
   function queueFiles(list, viaDir) {
-    var uploads = loadUploads();
-    var added = 0;
-    Array.prototype.forEach.call(list, function (f) {
-      var plan = chunkPlan(f.size);
-      var entry = {
-        id: uid(), name: f.name, relPath: (viaDir && f.webkitRelativePath) ? f.webkitRelativePath : f.name,
-        size: f.size, type: f.type || "application/octet-stream",
-        addedAt: new Date().toISOString(), status: "queued",
-        chunksDone: 0, chunksTotal: plan.chunks, url: null, error: null
-      };
-      fileHandles[entry.id] = f;
-      uploads.push(entry);
-      added++;
+    var files = Array.prototype.slice.call(list || []);
+    if (!files.length) return;
+    var comp = (typeof window !== "undefined") ? window.FameCompression : null;
+    /* Sans compresseur (script non chargé) : ancien chemin, inchangé. */
+    if (!comp || !comp.compress) {
+      var uploads = loadUploads();
+      files.forEach(function (f) {
+        registerUpload(uploads, f, (viaDir && f.webkitRelativePath) ? f.webkitRelativePath : f.name, 0);
+      });
+      saveUploads(uploads);
+      renderFilesPanel();
+      systemLine(files.length + " fichier(s) ajouté(s) à la file — aucune limite de taille côté boîte, découpage en morceaux de 5 Mo avec reprise.");
+      processUploads();
+      return;
+    }
+    /* Analyse affichée avant l'envoi (type, taille, dimensions, durée). */
+    files.forEach(function (f) {
+      if (comp.analyzeFile) {
+        comp.analyzeFile(f, { preset: "creation" }).then(function (a) {
+          if (a && comp.analysisLine) systemLine(comp.analysisLine(a));
+        }).catch(function () {});
+      }
     });
-    saveUploads(uploads);
-    renderFilesPanel();
-    systemLine(added + " fichier(s) ajouté(s) à la file — aucune limite de taille côté boîte, découpage en morceaux de 5 Mo avec reprise.");
-    processUploads();
+    var done = function (prepared, zipped) {
+      var ups = loadUploads();
+      var origTotal = 0, compTotal = 0;
+      prepared.forEach(function (p) { origTotal += (p.originalSize || p.file.size); compTotal += p.file.size; });
+      if (zipped) {
+        registerUpload(ups, zipped.file, zipped.name, origTotal);
+        compTotal = zipped.file.size;
+      } else {
+        prepared.forEach(function (p) { registerUpload(ups, p.file, p.relPath, p.originalSize); });
+      }
+      saveUploads(ups);
+      renderFilesPanel();
+      var gain = comp.gainLine ? comp.gainLine(origTotal, compTotal) : "";
+      systemLine(prepared.length + " fichier(s) ajouté(s) à la file — compression avant envoi : " + gain +
+        ". Aucune limite de taille côté boîte, découpage en morceaux de 5 Mo avec reprise.");
+      processUploads();
+    };
+    if (viaDir && files.length > 1) {
+      var zipper = (typeof window !== "undefined") ? window.FameZip : null;
+      if (zipper && zipper.prepareZip) {
+        zipper.prepareZip(files, { kind: "creation", zipName: "dossier-compresse.zip" }).then(function (z) {
+          if (z && z.ok && z.zipBlob) {
+            var zipFile = null;
+            try { zipFile = new File([z.zipBlob], z.zipName || "dossier-compresse.zip", { type: "application/zip" }); }
+            catch (e) { zipFile = z.zipBlob; }
+            done([], { file: zipFile, name: z.zipName || "dossier-compresse.zip" });
+            return;
+          }
+          toPrepared(files, comp, done);
+        }).catch(function () { toPrepared(files, comp, done); });
+        return;
+      }
+    }
+    toPrepared(files, comp, done);
+  }
+  function toPrepared(files, comp, done) {
+    var chain = Promise.resolve([]);
+    files.forEach(function (f) {
+      chain = chain.then(function (acc) {
+        return comp.compress(f, "creation").catch(function () { return null; }).then(function (r) {
+          if (!r || !r.blob) { acc.push({ file: f, relPath: f.webkitRelativePath || f.name, originalSize: f.size }); return acc; }
+          var out = r.blob;
+          try { out = new File([r.blob], r.name || f.name, { type: r.blob.type || f.type }); } catch (e) {}
+          acc.push({ file: out, relPath: f.webkitRelativePath || f.name, originalSize: r.originalBytes || f.size });
+          return acc;
+        });
+      });
+    });
+    chain.then(function (prepared) { done(prepared, null); });
   }
   function uploadEntry(entry) {
     var file = fileHandles[entry.id];
@@ -2812,7 +2894,7 @@
       var pct = u.chunksTotal ? Math.round(100 * (u.chunksDone || 0) / u.chunksTotal) : 0;
       var row = document.createElement("div");
       row.className = "omega-simple-file";
-      row.innerHTML = "<div class=\"omega-simple-file-head\"><b>" + esc(u.name) + "</b><span>" + formatBytes(u.size) + " · " + esc(u.addedAt.slice(0, 10)) + "</span></div>"
+      row.innerHTML = "<div class=\"omega-simple-file-head\"><b>" + esc(u.name) + "</b><span>" + formatBytes(u.size) + (u.originalSize && u.originalSize > u.size ? " · réduit de " + formatBytes(u.originalSize) + " (-" + Math.round((1 - u.size / u.originalSize) * 100) + " %)" : "") + " · " + esc(u.addedAt.slice(0, 10)) + "</span></div>"
         + "<div class=\"omega-simple-file-path\">" + esc(u.relPath) + "</div>"
         + "<div class=\"omega-simple-progress\"><span style=\"width:" + pct + "%\"></span></div>"
         + "<div class=\"omega-simple-file-status\">" + esc(statusLabel(u)) + (u.error ? " — " + esc(u.error) : "") + (u.url ? " — <a href=\"" + esc(u.url) + "\" target=\"_blank\" rel=\"noopener\">Ouvrir</a>" : "") + "</div>"
