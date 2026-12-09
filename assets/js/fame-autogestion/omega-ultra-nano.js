@@ -1,5 +1,5 @@
 /* ==========================================================================
-   OMEGA AI — Ultra-Nano Data v1.0.0 (8 déc. 2026, Steve)
+   OMEGA AI — Ultra-Nano Data v1.0.1 (8 déc. 2026, Steve)
    « Demander à OMEGA AI une analyse interne complète de toutes les
    données des 16 sites à chaque jour — on allège toutes les données
    en Ultra-Nano Data size. »
@@ -12,6 +12,12 @@
      secondes epoch (delta depuis la plus petite), booléens en 1/0,
      valeurs nulles omises (lignes creuses), JSON sans espaces.
      Le décodage retrouve EXACTEMENT les lignes d'origine (testé).
+   - CORRECTIF v1.0.1 (8 déc. 2026, Chantier 3/3) : les dates « jour seul »
+     (AAAA-MM-JJ) sont notées dans un champ optionnel `bd` (index des clés
+     date-seule) — sans lui, le décodage rendait "2026-12-07T00:00:00.000Z"
+     au lieu de "2026-12-07". Rétro-compatible : un ancien décodeur ignore
+     `bd` ; un nano v1.0.0 sans `bd` se décode comme avant. Même correctif
+     que fame-ultra-nano-store.js v1.0.0 (Chantier D).
    - CE QUI EST SUPPRIMÉ (et seulement ça) : lignes en double exact,
      clés vides partout, espaces superflus, et — pour les caches et les
      journaux seulement — les entrées périmées (cache 15 min–24 h,
@@ -33,7 +39,7 @@
 (function (global) {
   "use strict";
 
-  var VERSION = "1.0.0";
+  var VERSION = "1.0.1";
   /* Rétention : caches et journaux seulement. Le contenu utilisateur
      n'a pas de rétention (jamais supprimé). */
   var RETENTION = {
@@ -74,10 +80,15 @@
     var input = Array.isArray(rows) ? rows : [];
     var stats = { lignesEntree: input.length, doublonsSupprimes: 0,
       clesVidesSupprimees: 0, perimesSupprimes: 0 };
-    /* 1. Déduplication exacte (signature JSON triée). */
+    /* 1. Déduplication exacte (signature JSON triée). Option dedup:false
+       (v1.0.1) : garde les doublons — nécessaire quand l'INDEX d'une ligne
+       est une adresse (ex. playlist du lecteur : retirer 1 doublon
+       décalerait tous les index suivants). Par défaut : true. */
+    var dedup = options.dedup !== false;
     var seen = {};
     var deduped = [];
     input.forEach(function (row) {
+      if (!dedup) { deduped.push(row); return; }
       var sig;
       try { sig = JSON.stringify(row); } catch (e) { sig = String(row); }
       if (seen[sig]) { stats.doublonsSupprimes++; return; }
@@ -154,6 +165,19 @@
       });
       if (isFinite(min)) dateBase[k] = min;
     });
+    /* Dates « jour seul » (AAAA-MM-JJ, ex. compteurs visiteurs) : sans
+       marque, le décodage rendrait "2026-12-07T00:00:00.000Z" au lieu de
+       "2026-12-07" — aller-retour inexact (bug du codec v1.0.0). On note
+       leurs index dans `bd` (optionnel, rétro-compatible : un ancien
+       décodeur l'ignore). Même correctif que fame-ultra-nano-store.js. */
+    var dateOnlyIdx = keys.map(function (k, i) {
+      if (!dateKeys[k]) return -1;
+      var allDayOnly = kept.every(function (row) {
+        return !isPlainObject(row) || row[k] == null ||
+          /^\d{4}-\d{2}-\d{2}$/.test(row[k]);
+      });
+      return allDayOnly ? i : -1;
+    }).filter(function (i) { return i >= 0; });
     /* 6. Lignes : tableaux creux [indexClé, valeur, indexClé, valeur…]. */
     var outRows = kept.map(function (row) {
       if (!isPlainObject(row)) return row;
@@ -174,7 +198,7 @@
       });
       return out;
     });
-    var nano = { v: 1, k: keys, d: dict, b: dateBase, bl: boolIdx, r: outRows };
+    var nano = { v: 1, k: keys, d: dict, b: dateBase, bl: boolIdx, bd: dateOnlyIdx, r: outRows };
     stats.lignesSortie = kept.length;
     stats.octetsAvant = sizeOf(input);
     stats.octetsApres = sizeOf(nano);
@@ -191,6 +215,8 @@
     var base = nano.b || {};
     var boolSet = {};
     (nano.bl || []).forEach(function (i) { boolSet[i] = true; });
+    var dayOnlySet = {};
+    (nano.bd || []).forEach(function (i) { dayOnlySet[i] = true; });
     return nano.r.map(function (row) {
       if (!Array.isArray(row)) return row;
       var out = {};
@@ -203,7 +229,8 @@
         } else if (typeof v === "string" && v.charAt(0) === "$") {
           v = dict[parseInt(v.slice(1), 10)];
         } else if (base[k] != null && typeof v === "number") {
-          v = new Date((base[k] + v) * 1000).toISOString();
+          var iso = new Date((base[k] + v) * 1000).toISOString();
+          v = dayOnlySet[row[i]] ? iso.slice(0, 10) : iso;
         }
         out[k] = v;
       }
