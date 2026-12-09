@@ -138,7 +138,7 @@ function jsonResponse(obj, status) {
 
 (async function () {
   const { api: D } = loadDrive(function () { return Promise.reject(new Error("pas de réseau")); });
-  ok(D.VERSION === "1.1.0", "version ≠ 1.1.0");
+  ok(D.VERSION === "1.2.0", "version ≠ 1.2.0");
   ok(D.DRIVE_ACCOUNT === "famesofware@gmail.com", "compte Drive désigné ≠ famesofware@gmail.com");
   ok(D.DRIVE_SCOPE === "https://www.googleapis.com/auth/drive.file", "portée ≠ drive.file");
   ok(D.FOLDER_NAME === "OMEGA AI", "dossier ≠ « OMEGA AI »");

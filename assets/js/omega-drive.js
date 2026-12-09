@@ -1,10 +1,16 @@
 /* ==========================================================================
-   OMEGA AI — Google Drive v1.1.0 (8 déc. 2026, Steve)
+   OMEGA AI — Google Drive v1.3.0 (8 déc. 2026, Steve)
    L'utilisateur peut connecter SON compte Google Drive : ses créations
    OMEGA AI (textes, exports de conversation, fichiers joints) sont
    enregistrées dans un dossier « OMEGA AI » de son Drive, et il peut
    les relire depuis OMEGA AI. Même modèle que xchange-drive.js v1.0.0
    (XchanGe), adapté à la console OMEGA AI.
+   v1.3.0 (8 déc. 2026, Steve) : NOUVELLE RÈGLE — l'original n'est
+   JAMAIS envoyé, ni sur OMEGA AI ni sur Google Drive : seul le fichier
+   COMPRESSÉ part vers Drive (uploadCompressed — analyse + compression
+   par omega-compression.js v1.0.0, puis envoi de la version réduite
+   seulement). Les exports de conversation (saveText, textes déjà
+   petits) ne passent pas par la compression.
    - Compte Google Drive désigné pour OMEGA AI : famesofware@gmail.com
      (orthographe exacte de Steve). L'authentification Google pré-remplit
      ce compte (login_hint) : Steve se connecte avec ce compte-là, et
@@ -28,11 +34,18 @@
    - Sauvegarde serveur (jeton de rafraîchissement chiffré en D1) :
      v2 côté Kit1, spec en docs/. En v1, l'envoi sur Drive se fait
      depuis le navigateur, quand l'utilisateur est connecté.
+   - ZIP (v1.2.0, Steve, 8 déc. 2026) : plusieurs fichiers peuvent être
+     regroupés en un seul ZIP avant l'envoi (module FameZip,
+     assets/js/fame-zip.js, chargé avant celui-ci) — analyse, puis
+     compression (FameCompression si chargé, sinon l'original est zippé
+     tel quel), puis ZIP ; le gain s'affiche avant l'envoi
+     (uploadZip / prepareZipUpload) et le ZIP se décompresse à la
+     récupération (downloadZip). Seul le ZIP compressé part sur Drive.
    ========================================================================== */
 (function () {
   "use strict";
 
-  var VERSION = "1.1.0";
+  var VERSION = "1.3.0";
   var SERVER = "https://fame-server.thastevefame.workers.dev";
   var CONFIG_URL = SERVER + "/api/omega/drive/config";
   var GIS_URL = "https://accounts.google.com/gsi/client";
@@ -285,7 +298,8 @@
     }).then(function (res) { if (!res.ok) throw new Error("drive-" + res.status); return res.json(); })
       .then(function (data) {
         recordSaved({ id: data.id, name: data.name, link: data.webViewLink,
-          kind: (meta && meta.kind) || "fichier", date: Date.now() });
+          kind: (meta && meta.kind) || "fichier", date: Date.now(),
+          compressed: !!(meta && meta.compressed) });
         return { ok: true, id: data.id, name: data.name, link: data.webViewLink };
       })
       .catch(function () { return { ok: false, reason: "drive-erreur" }; });
@@ -297,6 +311,49 @@
       { type: mimeType || "text/plain;charset=utf-8" });
     blob.name = name || ("omega-" + nowStamp() + ".txt");
     return uploadFile(blob, meta);
+  }
+  /* --- Envoi de la VERSION COMPRESSÉE seulement (v1.3.0, Steve) :
+     analyse + compression (omega-compression.js), puis envoi de la
+     version réduite — l'original n'est jamais envoyé, ni sur OMEGA AI
+     ni sur Drive. Sans le module de compression : rien n'est envoyé
+     (raison « compression-absente »). Si la compression ne réduit pas
+     le fichier, rien n'est envoyé non plus (raison « pas-plus-petit »)
+     — on ne stocke jamais l'original. --- */
+  function compressionApi() {
+    if (typeof window !== "undefined" && window.OmegaCompression) return window.OmegaCompression;
+    if (typeof window !== "undefined" && window.FameCompression) return window.FameCompression;
+    if (typeof globalThis !== "undefined" && globalThis.OmegaCompression) return globalThis.OmegaCompression;
+    if (typeof globalThis !== "undefined" && globalThis.FameCompression) return globalThis.FameCompression;
+    return null;
+  }
+  function uploadCompressed(file, meta) {
+    if (!file) return Promise.resolve({ ok: false, reason: "fichier-vide" });
+    if (!isConnected()) return Promise.resolve({ ok: false, reason: "drive-non-connecte" });
+    var comp = compressionApi();
+    if (!comp || !comp.compress) {
+      return Promise.resolve({ ok: false, reason: "compression-absente" });
+    }
+    return comp.compress(file, (meta && meta.kind) || "creation").then(function (c) {
+      if (!c || !c.compressed) {
+        return { ok: false, reason: (c && c.reason) || "pas-plus-petit",
+          analysis: c && c.analysis, originalBytes: c ? c.originalBytes : (file.size || 0),
+          compressedBytes: c ? c.compressedBytes : (file.size || 0), savedPct: 0 };
+      }
+      var up = c.blob;
+      try { up.name = c.name; } catch (e) {}
+      var m = meta || {};
+      m.compressed = true;
+      return uploadFile(up, m).then(function (res) {
+        if (res.ok) {
+          res.analysis = c.analysis;
+          res.originalBytes = c.originalBytes;
+          res.compressedBytes = c.compressedBytes;
+          res.savedPct = c.savedPct;
+          res.gain = c.gain;
+        }
+        return res;
+      });
+    }).catch(function () { return { ok: false, reason: "compression-erreur" }; });
   }
   function recordSaved(rec) {
     var list = listSaved();
@@ -332,6 +389,76 @@
       .then(function (res) { if (!res.ok) throw new Error("drive-" + res.status); return res.text(); })
       .then(function (text) { return { ok: true, id: id, text: text }; })
       .catch(function () { return { ok: false, reason: "drive-erreur" }; });
+  }
+  function downloadBlob(id) {
+    if (!isDriveId(id)) return Promise.resolve({ ok: false, reason: "id-invalide" });
+    if (!isConnected()) return Promise.resolve({ ok: false, reason: "drive-non-connecte" });
+    return driveFetch("https://www.googleapis.com/drive/v3/files/" +
+      encodeURIComponent(id) + "?alt=media")
+      .then(function (res) { if (!res.ok) throw new Error("drive-" + res.status); return res.arrayBuffer(); })
+      .then(function (buf) { return { ok: true, id: id, buffer: buf }; })
+      .catch(function () { return { ok: false, reason: "drive-erreur" }; });
+  }
+
+  /* --- ZIP : regrouper plusieurs fichiers en un seul ZIP avant l'envoi
+     (FameZip, assets/js/fame-zip.js). Pipeline : analyse, puis
+     compression (FameCompression si chargé), puis ZIP — seul le ZIP
+     compressé part sur Drive, jamais les originaux. Le gain s'affiche
+     avant l'envoi (prepareZipUpload) ; downloadZip décompresse à la
+     récupération. Sans FameZip : raison « zip-non-disponible », rien
+     n'est envoyé. --- */
+  function zipApi() {
+    if (typeof window !== "undefined" && window.FameZip) return window.FameZip;
+    if (typeof globalThis !== "undefined" && globalThis.FameZip) return globalThis.FameZip;
+    return null;
+  }
+  function emptyZipReport(zipName) {
+    return { ok: false, reason: "zip-non-disponible", zipBlob: null,
+      zipName: zipName || "", files: [], originalBytes: 0, compressedBytes: 0,
+      zipBytes: 0, compressionSavedPct: 0, zipSavedPct: 0, savedPct: 0 };
+  }
+  /* Prépare le ZIP (analyse + compression + ZIP) et rend le rapport de
+     gain, sans rien envoyer : c'est ce qui s'affiche avant l'envoi. */
+  function prepareZipUpload(files, opts) {
+    var zip = zipApi();
+    var o = opts || {};
+    if (!zip || !zip.prepareZip) return Promise.resolve(emptyZipReport(o.zipName || ""));
+    var compressor = null;
+    if (typeof window !== "undefined" && window.FameCompression) compressor = window.FameCompression;
+    else if (typeof globalThis !== "undefined" && globalThis.FameCompression) compressor = globalThis.FameCompression;
+    return zip.prepareZip(files, { zipName: o.zipName,
+      zipPrefix: o.zipPrefix || "omega-fichiers", kind: o.kind || "attachment",
+      compressor: compressor, deflate: o.deflate });
+  }
+  /* Envoie plusieurs fichiers regroupés en un seul ZIP sur Drive. */
+  function uploadZip(files, meta) {
+    var m = meta || {};
+    return prepareZipUpload(files, m.zipOptions).then(function (prep) {
+      if (!prep.ok) return { ok: false, reason: prep.reason || "zip-impossible" };
+      var zipFile = prep.zipBlob;
+      if (typeof File !== "undefined") {
+        try { zipFile = new File([prep.zipBlob], prep.zipName, { type: "application/zip" }); } catch (e) {}
+      } else if (prep.zipBlob) {
+        try { prep.zipBlob.name = prep.zipName; } catch (e) {}
+      }
+      return uploadFile(zipFile, { kind: "zip" }).then(function (res) {
+        if (res.ok) { res.report = prep; res.zipName = prep.zipName; }
+        return res;
+      });
+    });
+  }
+  /* Récupère un ZIP depuis Drive et le décompresse (fichiers d'origine). */
+  function downloadZip(id) {
+    var zip = zipApi();
+    if (!zip || !zip.unzip) return Promise.resolve({ ok: false, reason: "zip-non-disponible" });
+    return downloadBlob(id).then(function (res) {
+      if (!res.ok) return res;
+      return zip.unzip(res.buffer).then(function (files) {
+        return { ok: true, id: id, files: files };
+      }).catch(function (err) {
+        return { ok: false, reason: (err && err.message) || "zip-invalide" };
+      });
+    });
   }
 
   /* --- Export de la conversation affichée dans la boîte de chat. --- */
@@ -370,9 +497,14 @@
       container.appendChild(title);
       var note = document.createElement("p");
       note.className = "sub";
-      note.textContent = t("Compte Google Drive d'OMEGA AI : famesofware@gmail.com — connectez-vous avec ce compte Google : vos créations et vos exports OMEGA AI sont enregistrés dans un dossier « OMEGA AI » de ce Drive — ils restent à vous, OMEGA AI ne garde que le lien.",
-        "OMEGA AI Google Drive account: famesofware@gmail.com — sign in with this Google account: your OMEGA AI creations and exports are saved in an « OMEGA AI » folder in this Drive — they stay yours, OMEGA AI only keeps the link.");
+      note.textContent = t("Compte Google Drive d'OMEGA AI : famesofware@gmail.com — connectez-vous avec ce compte Google : vos créations et vos exports OMEGA AI sont enregistrés dans un dossier « OMEGA AI » de ce Drive — ils restent à vous, OMEGA AI ne garde que le lien. Seule la version compressée de vos fichiers est envoyée sur Drive — l'original n'est jamais stocké, ni sur OMEGA AI ni sur Drive.",
+        "OMEGA AI Google Drive account: famesofware@gmail.com — sign in with this Google account: your OMEGA AI creations and exports are saved in an « OMEGA AI » folder in this Drive — they stay yours, OMEGA AI only keeps the link. Only the compressed version of your files is sent to Drive — the original is never stored, neither on OMEGA AI nor on Drive.");
       container.appendChild(note);
+      var zipNote = document.createElement("p");
+      zipNote.className = "sub";
+      zipNote.textContent = t("ZIP : plusieurs fichiers peuvent être regroupés en un seul ZIP avant l'envoi — analyse, puis compression, puis ZIP ; le gain s'affiche avant l'envoi, et le ZIP se décompresse à la récupération.",
+        "ZIP: several files can be grouped into a single ZIP before upload — analysis, then compression, then ZIP; the gain is shown before sending, and the ZIP can be unzipped when retrieved.");
+      container.appendChild(zipNote);
       var status = document.createElement("p");
       status.className = "drive-status";
       status.setAttribute("role", "status");
@@ -387,6 +519,21 @@
       exportBtn.textContent = t("Exporter la conversation sur Drive",
         "Export conversation to Drive");
       container.appendChild(exportBtn);
+      /* Envoi d'un fichier (compressé) sur Drive : analyse affichée
+         avant l'envoi, puis gain avant/après (v1.3.0, Steve). */
+      var fileLabel = document.createElement("label");
+      fileLabel.className = "sub drive-upload-label";
+      fileLabel.textContent = t("Enregistrer un fichier sur Drive (compressé) :",
+        "Save a file to Drive (compressed):");
+      container.appendChild(fileLabel);
+      var fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.className = "drive-upload-input";
+      container.appendChild(fileInput);
+      var fileInfo = document.createElement("p");
+      fileInfo.className = "sub drive-upload-info";
+      fileInfo.setAttribute("role", "status");
+      container.appendChild(fileInfo);
       var saved = document.createElement("p");
       saved.className = "sub drive-saved";
       container.appendChild(saved);
@@ -407,9 +554,10 @@
           }
           btn.disabled = false;
           exportBtn.disabled = !isConnected();
+          fileInput.disabled = !isConnected();
           if (isConnected()) {
-            status.textContent = t("Connecté au Google Drive de famesofware@gmail.com — vos créations et exports OMEGA AI y seront enregistrés, dossier « OMEGA AI ».",
-              "Connected to the famesofware@gmail.com Google Drive — your OMEGA AI creations and exports will be saved there, in the « OMEGA AI » folder.");
+            status.textContent = t("Connecté au Google Drive de famesofware@gmail.com — vos créations et exports OMEGA AI y seront enregistrés, dossier « OMEGA AI ». Seule la version compressée de vos fichiers y est envoyée.",
+              "Connected to the famesofware@gmail.com Google Drive — your OMEGA AI creations and exports will be saved there, in the « OMEGA AI » folder. Only the compressed version of your files is sent there.");
             btn.textContent = t("Déconnecter Google Drive", "Disconnect Google Drive");
           } else {
             status.textContent = t("Non connecté — connectez-vous avec le compte famesofware@gmail.com.",
@@ -442,6 +590,30 @@
           refresh();
         });
       });
+      fileInput.addEventListener("change", function () {
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        var comp = compressionApi();
+        if (comp && comp.analyzeFile) {
+          comp.analyzeFile(file).then(function (a) {
+            if (a && comp.analysisLine) fileInfo.textContent = comp.analysisLine(a);
+          }).catch(function () {});
+        }
+        fileInfo.textContent = t("Analyse et compression…", "Analyzing and compressing…");
+        uploadCompressed(file, { kind: "creation" }).then(function (res) {
+          if (res.ok) {
+            fileInfo.textContent = t("Version réduite enregistrée sur Drive : " +
+              (res.gain || "") + ". L'original n'est jamais stocké.",
+              "Reduced version saved to Drive: " +
+              (res.gain || "") + ". The original is never stored.");
+          } else {
+            fileInfo.textContent = t("Envoi impossible : " + res.reason +
+              ". L'original n'a pas été envoyé.",
+              "Upload failed: " + res.reason + ". The original was not sent.");
+          }
+          refresh();
+        });
+      });
       refresh();
       return true;
     }
@@ -461,7 +633,12 @@
     isConnected: isConnected,
     ensureFolder: ensureFolder,
     uploadFile: uploadFile,
+    uploadCompressed: uploadCompressed,
     saveText: saveText,
+    prepareZipUpload: prepareZipUpload,
+    uploadZip: uploadZip,
+    downloadBlob: downloadBlob,
+    downloadZip: downloadZip,
     listFiles: listFiles,
     downloadText: downloadText,
     exportConversation: exportConversation,
