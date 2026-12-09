@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Fame Software — ZIP côté client v1.0.0 (8 déc. 2026, Steve)
+   Fame Software — ZIP côté client v1.1.0 (8 déc. 2026, Steve)
    « Ils doivent pouvoir aussi créer des ZIP pour compresser davantage
    tous les fichiers. » — OMEGA AI et XchanGe regroupent plusieurs
    fichiers en un seul ZIP avant l'envoi sur leur Google Drive respectif,
@@ -7,8 +7,18 @@
    - Pipeline, dans l'ordre : 1. ANALYSE (type, taille, dimensions /
      durée quand le navigateur peut les lire) ; 2. COMPRESSION maximale
      (images WebP/JPEG, vidéos 720p max, audios Opus — par le module de
-     compression de l'application, FameCompression ou XchanGeCompression,
-     s'il est chargé ; sinon l'original est zippé tel quel) ; 3. ZIP.
+     compression de l'application, FameCompression ou XchanGeCompression) ;
+     3. ZIP.
+   - RÈGLE STRICTE v1.1.0 (ordre de Steve, 8 déc. 2026 : « OMEGA AI doit
+     compresser les fichiers et les mettre en ZIP » — l'original n'est
+     JAMAIS stocké, ni sur le site ni sur Drive) : sans compresseur
+     chargé, RIEN n'est envoyé (raison « compression-absente ») ; un
+     fichier dont la compression échoue ou qui ne devient pas plus petit
+     est EXCLU du ZIP (listé dans `excluded`), jamais zippé tel quel —
+     sauf un fichier déjà compressé (MP3/JPG/WebP/MP4…) dont le
+     compresseur rend « pas-plus-petit » : l'étape de compression a bien
+     eu lieu, et c'est le DEFLATE du ZIP qui s'applique ensuite. Si tous
+     les fichiers sont exclus, aucun ZIP n'est créé.
      L'original n'est jamais stocké sur le site : seul le ZIP compressé
      part sur Drive. Le ZIP ne remplace pas la compression : il ajoute
      sa propre décompression (DEFLATE) par-dessus, et regroupe les
@@ -29,7 +39,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.0.0";
+  var VERSION = "1.1.0";
   var ZIP_MIME = "application/zip";
   var MAX_ENTRIES = 100;
   var MAX_ENTRY_BYTES = 0xFFFFFFFF; /* 4 Go - 1 : pas de ZIP64 */
@@ -445,14 +455,22 @@
     return null;
   }
 
-  /* --- Pipeline complet : ANALYSE -> COMPRESSION -> ZIP.
+  /* --- Pipeline complet STRICT v1.1.0 : ANALYSE -> COMPRESSION -> ZIP.
      files : File[] / Blob[]. options : { zipName, zipPrefix, kind
      (preset : "post" | "attachment"), compressor (objet .compress ou
-     fonction, null = ZIP seul), deflate (true par défaut) }.
-     Retourne { ok, zipBlob, zipName, files: [lignes par fichier],
-     originalBytes, compressedBytes, zipBytes, compressionSavedPct,
-     zipSavedPct, savedPct }. Ne rejette jamais pour un fichier :
-     un fichier dont la compression échoue part en original. --- */
+     fonction), deflate (true par défaut) }.
+     Règle de Steve (8 déc. 2026) : l'original n'est JAMAIS envoyé.
+     - Compresseur absent -> ok:false, raison « compression-absente »,
+       rien n'est zippé, rien n'est envoyé.
+     - Compression en échec -> fichier EXCLU (listé dans `excluded`),
+       jamais zippé tel quel.
+     - Compression sans gain (« pas-plus-petit ») -> fichier EXCLU,
+       sauf fichier déjà compressé (MP3/JPG/WebP/MP4…) : l'étape de
+       compression a eu lieu, le DEFLATE du ZIP s'applique ensuite.
+     - Tous exclus -> ok:false, raison « tous-exclus », aucun ZIP.
+     Retourne { ok, zipBlob, zipName, files: [lignes incluses],
+     excluded: [lignes exclues], originalBytes, compressedBytes,
+     zipBytes, compressionSavedPct, zipSavedPct, savedPct }. --- */
   function prepareZip(files, options) {
     options = options || {};
     var list = Array.prototype.slice.call(files || []);
@@ -460,10 +478,25 @@
     var compressor = ("compressor" in options) ? options.compressor : defaultCompressor();
     var zipName = options.zipName || zipNameFor(options.zipPrefix || "fichiers");
     var empty = { ok: false, reason: "aucun-fichier", zipBlob: null,
-      zipName: zipName, files: [], originalBytes: 0, compressedBytes: 0,
+      zipName: zipName, files: [], excluded: [], originalBytes: 0, compressedBytes: 0,
       zipBytes: 0, compressionSavedPct: 0, zipSavedPct: 0, savedPct: 0 };
     if (!list.length) return Promise.resolve(empty);
+    var useCompressor = compressor &&
+      (typeof compressor.compress === "function" || typeof compressor === "function");
+    if (!useCompressor) {
+      /* Règle stricte : sans compresseur, rien n'est zippé tel quel. */
+      var noComp = { ok: false, reason: "compression-absente", zipBlob: null,
+        zipName: zipName,
+        files: [],
+        excluded: list.map(function (f) { return { name: (f && f.name) || "fichier",
+          originalBytes: (f && f.size) || 0, reason: "compression-absente" }; }),
+        originalBytes: list.reduce(function (s, f) { return s + ((f && f.size) || 0); }, 0),
+        compressedBytes: 0, zipBytes: 0,
+        compressionSavedPct: 0, zipSavedPct: 0, savedPct: 0 };
+      return Promise.resolve(noComp);
+    }
     var rows = [];
+    var excluded = [];
     var chain = Promise.resolve();
     list.forEach(function (file) {
       chain = chain.then(function () { return analyseFile(file); })
@@ -473,37 +506,68 @@
             originalBytes: (file && file.size) || 0,
             compressedBytes: (file && file.size) || 0,
             compressed: false, reason: "inchange",
+            compressionAttempted: true,
             width: info.width, height: info.height, duration: info.duration,
             alreadyCompressed: info.alreadyCompressed };
           var blob = file;
-          var useCompressor = compressor &&
-            (typeof compressor.compress === "function" || typeof compressor === "function");
-          if (!useCompressor) { rows.push({ row: row, blob: blob }); return; }
           var call = (typeof compressor === "function")
             ? compressor(file, kind)
             : compressor.compress(file, kind);
           return Promise.resolve(call).then(function (c) {
             if (c && c.blob) {
-              row.compressedBytes = (c.compressedBytes != null) ? c.compressedBytes : c.blob.size;
-              row.compressed = !!c.compressed;
-              row.reason = c.reason || "ok";
-              row.name = c.name || row.name;
-              blob = c.blob;
+              if (c.compressed) {
+                row.compressedBytes = (c.compressedBytes != null) ? c.compressedBytes : c.blob.size;
+                row.compressed = true;
+                row.reason = c.reason || "ok";
+                row.name = c.name || row.name;
+                blob = c.blob;
+                rows.push({ row: row, blob: blob });
+              } else if (c.reason === "pas-plus-petit" && info.alreadyCompressed) {
+                /* Déjà compressé : l'étape de compression a eu lieu,
+                   le DEFLATE du ZIP s'applique ensuite. */
+                row.compressedBytes = row.originalBytes;
+                row.compressed = false;
+                row.reason = "pas-plus-petit";
+                rows.push({ row: row, blob: blob });
+              } else {
+                row.compressedBytes = row.originalBytes;
+                row.reason = c.reason || "pas-plus-petit";
+                excluded.push(row);
+              }
             } else if (c && typeof c.size === "number" && typeof c.arrayBuffer === "function") {
-              row.compressedBytes = c.size;
-              row.compressed = c.size < row.originalBytes;
-              row.reason = "ok";
-              row.name = c.name || row.name;
-              blob = c;
+              if (c.size < row.originalBytes) {
+                row.compressedBytes = c.size;
+                row.compressed = true;
+                row.reason = "ok";
+                row.name = c.name || row.name;
+                blob = c;
+                rows.push({ row: row, blob: blob });
+              } else if (info.alreadyCompressed) {
+                row.compressedBytes = row.originalBytes;
+                row.reason = "pas-plus-petit";
+                rows.push({ row: row, blob: blob });
+              } else {
+                row.reason = "pas-plus-petit";
+                excluded.push(row);
+              }
+            } else {
+              row.reason = "compression-impossible";
+              excluded.push(row);
             }
-            rows.push({ row: row, blob: blob });
           }).catch(function () {
             row.reason = "compression-impossible";
-            rows.push({ row: row, blob: blob });
+            excluded.push(row);
           });
         });
     });
     return chain.then(function () {
+      if (!rows.length) {
+        return { ok: false, reason: "tous-exclus", zipBlob: null,
+          zipName: zipName, files: [], excluded: excluded,
+          originalBytes: list.reduce(function (s, f) { return s + ((f && f.size) || 0); }, 0),
+          compressedBytes: 0, zipBytes: 0,
+          compressionSavedPct: 0, zipSavedPct: 0, savedPct: 0 };
+      }
       var entries = rows.map(function (r) { return { name: r.row.name, data: r.blob }; });
       return createZip(entries, { deflate: options.deflate !== false })
         .then(function (z) {
@@ -518,6 +582,7 @@
           var zipBytes = (z.blob && z.blob.size != null) ? z.blob.size : z.totalStored;
           return { ok: true, zipBlob: z.blob, zipName: zipName,
             files: rows.map(function (r) { return r.row; }),
+            excluded: excluded,
             originalBytes: originalBytes, compressedBytes: compressedBytes,
             zipBytes: zipBytes,
             compressionSavedPct: savedPct(originalBytes, compressedBytes),
@@ -527,6 +592,7 @@
     }).catch(function (err) {
       return { ok: false, reason: (err && err.message) || "zip-impossible",
         zipBlob: null, zipName: zipName, files: rows.map(function (r) { return r.row; }),
+        excluded: excluded,
         originalBytes: 0, compressedBytes: 0, zipBytes: 0,
         compressionSavedPct: 0, zipSavedPct: 0, savedPct: 0 };
     });
@@ -549,6 +615,12 @@
           " (−" + report.compressionSavedPct + "%)"
         : " · dont compression à " + formatBytes(report.compressedBytes) +
           " (−" + report.compressionSavedPct + " %)";
+    }
+    var ex = (report.excluded || []).length;
+    if (ex) {
+      line += en
+        ? " · " + ex + " file(s) excluded (not compressed, original never sent)"
+        : " · " + ex + " fichier(s) exclu(s) (non compressé, original jamais envoyé)";
     }
     return line;
   }

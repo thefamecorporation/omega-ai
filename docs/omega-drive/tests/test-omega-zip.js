@@ -72,7 +72,7 @@ sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(zipJs, sandbox);
 const Zip = sandbox.module.exports;
-ok(Zip && Zip.VERSION === "1.0.0", "zip : VERSION 1.0.0 absente");
+ok(Zip && Zip.VERSION === "1.1.0", "zip : VERSION 1.1.0 absente");
 ok(typeof Zip.createZip === "function" && typeof Zip.unzip === "function" &&
   typeof Zip.prepareZip === "function" && typeof Zip.analyseFile === "function",
   "zip : API incomplète (createZip/unzip/prepareZip/analyseFile)");
@@ -187,12 +187,20 @@ ok(/\.zip$/.test(Zip.zipNameFor("omega-fichiers")), "zipNameFor : suffixe .zip")
     new File([random], "photo-deja-compressee.bin", { type: "application/octet-stream" }),
   ];
   const totalOrig = corpus.reduce((s, f) => s + f.size, 0);
+  /* STRICT v1.1.0 (ordre de Steve, 8 déc. 2026) : sans compresseur,
+     RIEN n'est zippé tel quel — l'original n'est jamais envoyé. */
   const zipSeul = await Zip.prepareZip(corpus, { compressor: null, zipPrefix: "test-zip-seul" });
-  ok(zipSeul.ok === true, "prepareZip ZIP seul : ok");
-  ok(zipSeul.zipBytes < zipSeul.originalBytes, "prepareZip ZIP seul : plus petit que l'original");
-  ok(zipSeul.originalBytes === totalOrig, "prepareZip : total original exact");
-  ok(zipSeul.savedPct === Math.round((1 - zipSeul.zipBytes / totalOrig) * 100),
-    "prepareZip : savedPct cohérent");
+  ok(zipSeul.ok === false && zipSeul.reason === "compression-absente",
+    "prepareZip STRICT : sans compresseur, refus (compression-absente)");
+  ok(zipSeul.zipBlob === null && zipSeul.excluded.length === corpus.length,
+    "prepareZip STRICT : sans compresseur, aucun fichier zippé, tous exclus");
+  /* Référence basse : createZip seul (utilitaire bas niveau, hors
+     pipeline strict) — sert de comparaison de gain, jamais d'envoi. */
+  const zipSeulRaw = await Zip.createZip(
+    corpus.map((f) => ({ name: f.name, data: f })), { deflate: true });
+  ok(zipSeulRaw.blob.size < totalOrig, "createZip seul : plus petit que l'original");
+  const zipSeulBytes = zipSeulRaw.blob.size;
+  const zipSeulPct = Math.round((1 - zipSeulBytes / totalOrig) * 100);
   /* Compresseur de remplacement (Node) : vraie compression DEFLATE du
      texte avant le ZIP — dans le navigateur, FameCompression /
      XchanGeCompression fait cette étape (WebP/JPEG, 720p, Opus). */
@@ -215,15 +223,21 @@ ok(/\.zip$/.test(Zip.zipNameFor("omega-fichiers")), "zipNameFor : suffixe .zip")
   const zipComp = await Zip.prepareZip(corpus, { compressor: stubCompressor, zipPrefix: "test-comp-zip" });
   ok(zipComp.ok === true, "prepareZip compression+ZIP : ok");
   ok(zipComp.compressedBytes < zipComp.originalBytes, "prepareZip : la compression réduit avant le ZIP");
-  ok(zipComp.zipBytes <= zipSeul.zipBytes,
-    "prepareZip : compression+ZIP <= ZIP seul (" + zipComp.zipBytes + " <= " + zipSeul.zipBytes + ")");
-  ok(zipComp.savedPct >= zipSeul.savedPct, "prepareZip : gain total supérieur avec compression");
-  const gains = { totalOrig: totalOrig, zipSeulBytes: zipSeul.zipBytes,
-    zipSeulPct: zipSeul.savedPct, compBytes: zipComp.compressedBytes,
+  ok(zipComp.zipBytes <= zipSeulBytes,
+    "prepareZip : compression+ZIP <= ZIP seul (" + zipComp.zipBytes + " <= " + zipSeulBytes + ")");
+  ok(zipComp.savedPct >= zipSeulPct, "prepareZip : gain total supérieur avec compression");
+  /* STRICT : le fichier binaire incompressible est exclu (son
+     compresseur rend « type-non-pris-en-charge », pas « pas-plus-petit »
+     pour un déjà-compressé) — jamais zippé tel quel. */
+  ok(zipComp.excluded.length === 1 && zipComp.excluded[0].name === "photo-deja-compressee.bin",
+    "prepareZip STRICT : fichier non compressible exclu, jamais zippé tel quel");
+  ok(zipComp.files.length === 3, "prepareZip STRICT : 3 fichiers inclus sur 4");
+  const gains = { totalOrig: totalOrig, zipSeulBytes: zipSeulBytes,
+    zipSeulPct: zipSeulPct, compBytes: zipComp.compressedBytes,
     compPct: zipComp.compressionSavedPct, compZipBytes: zipComp.zipBytes,
     compZipPct: zipComp.savedPct };
   console.log("GAINS MESURÉS (corpus " + Zip.formatBytes(totalOrig) + " : 3 textes + 1 binaire incompressible) :");
-  console.log("  ZIP seul            : " + Zip.formatBytes(zipSeul.zipBytes) + " (−" + zipSeul.savedPct + " %)");
+  console.log("  ZIP seul            : " + Zip.formatBytes(zipSeulBytes) + " (−" + zipSeulPct + " %)");
   console.log("  Compression seule   : " + Zip.formatBytes(zipComp.compressedBytes) + " (−" + zipComp.compressionSavedPct + " %)");
   console.log("  Compression + ZIP   : " + Zip.formatBytes(zipComp.zipBytes) + " (−" + zipComp.savedPct + " %)");
   /* Corpus 2 — « média brut » : 2 Mo de pixels simulés (RGBA dense).
@@ -233,7 +247,14 @@ ok(/\.zip$/.test(Zip.zipNameFor("omega-fichiers")), "zipNameFor : suffixe .zip")
      média qui fait le gain, le ZIP regroupe en un seul envoi. */
   const rawPixels = crypto.randomBytes(2 * 1024 * 1024);
   const mediaFile = new File([rawPixels], "photo-brute.rgba", { type: "image/x-rgba" });
-  const mediaZipSeul = await Zip.prepareZip([mediaFile], { compressor: null, zipPrefix: "test-media-zip" });
+  /* STRICT v1.1.0 : sans compresseur, le média brut est refusé aussi. */
+  const mediaRefuse = await Zip.prepareZip([mediaFile], { compressor: null, zipPrefix: "test-media-zip" });
+  ok(mediaRefuse.ok === false && mediaRefuse.reason === "compression-absente",
+    "média brut STRICT : sans compresseur, refus (compression-absente)");
+  const mediaZipSeulRaw = await Zip.createZip(
+    [{ name: mediaFile.name, data: mediaFile }], { deflate: true });
+  const mediaZipSeulBytes = mediaZipSeulRaw.blob.size;
+  const mediaZipSeulPct = Math.round((1 - mediaZipSeulBytes / mediaFile.size) * 100);
   async function resizeStub(file) {
     const buf = Buffer.from(await file.arrayBuffer());
     const out = Buffer.alloc(Math.ceil(buf.length / 4));
@@ -243,19 +264,36 @@ ok(/\.zip$/.test(Zip.zipNameFor("omega-fichiers")), "zipNameFor : suffixe .zip")
       originalBytes: buf.length, compressedBytes: out.length, reason: "ok" };
   }
   const mediaZipComp = await Zip.prepareZip([mediaFile], { compressor: resizeStub, zipPrefix: "test-media-comp-zip" });
-  ok(mediaZipSeul.savedPct <= 1, "média brut : ZIP seul ne gagne presque rien (" + mediaZipSeul.savedPct + " %)");
-  ok(mediaZipComp.zipBytes < mediaZipSeul.zipBytes * 0.35,
-    "média brut : compression+ZIP << ZIP seul (" + mediaZipComp.zipBytes + " < " + mediaZipSeul.zipBytes + ")");
+  ok(mediaZipSeulPct <= 1, "média brut : ZIP seul ne gagne presque rien (" + mediaZipSeulPct + " %)");
+  ok(mediaZipComp.zipBytes < mediaZipSeulBytes * 0.35,
+    "média brut : compression+ZIP << ZIP seul (" + mediaZipComp.zipBytes + " < " + mediaZipSeulBytes + ")");
   ok(mediaZipComp.savedPct >= 70, "média brut : gain total >= 70 %");
   gains.mediaOrig = mediaFile.size;
-  gains.mediaZipSeulBytes = mediaZipSeul.zipBytes;
-  gains.mediaZipSeulPct = mediaZipSeul.savedPct;
+  gains.mediaZipSeulBytes = mediaZipSeulBytes;
+  gains.mediaZipSeulPct = mediaZipSeulPct;
   gains.mediaCompZipBytes = mediaZipComp.zipBytes;
   gains.mediaCompZipPct = mediaZipComp.savedPct;
   console.log("GAINS MESURÉS (média brut " + Zip.formatBytes(mediaFile.size) + " : pixels simulés) :");
-  console.log("  ZIP seul            : " + Zip.formatBytes(mediaZipSeul.zipBytes) + " (−" + mediaZipSeul.savedPct + " %)");
+  console.log("  ZIP seul            : " + Zip.formatBytes(mediaZipSeulBytes) + " (−" + mediaZipSeulPct + " %)");
   console.log("  Compression + ZIP   : " + Zip.formatBytes(mediaZipComp.zipBytes) + " (−" + mediaZipComp.savedPct + " %)");
   fs.writeFileSync(path.join(__dirname, "gains-mesures.json"), JSON.stringify(gains, null, 2) + "\n");
+  /* STRICT v1.1.0 : compresseur en échec -> fichier exclu ; tous exclus -> aucun ZIP. */
+  async function failingCompressor() { throw new Error("boom"); }
+  const toutExclu = await Zip.prepareZip(corpus.slice(0, 2), { compressor: failingCompressor, zipPrefix: "test-tout-exclu" });
+  ok(toutExclu.ok === false && toutExclu.reason === "tous-exclus" && toutExclu.zipBlob === null,
+    "prepareZip STRICT : compresseur en échec, tous exclus, aucun ZIP");
+  ok(toutExclu.excluded.length === 2, "prepareZip STRICT : 2 fichiers exclus listés");
+  const mp3 = new File([random], "chanson.mp3", { type: "audio/mpeg" });
+  async function mp3Compressor(file) {
+    const buf = Buffer.from(await file.arrayBuffer());
+    return { blob: file, name: file.name, compressed: false,
+      originalBytes: buf.length, compressedBytes: buf.length, reason: "pas-plus-petit" };
+  }
+  const mp3Zip = await Zip.prepareZip([mp3], { compressor: mp3Compressor, zipPrefix: "test-mp3-zip" });
+  ok(mp3Zip.ok === true && mp3Zip.files.length === 1,
+    "prepareZip STRICT : MP3 déjà compressé inclus (compression tentée, DEFLATE du ZIP ensuite)");
+  ok(Zip.formatGain(zipComp, "fr").indexOf("exclu") !== -1,
+    "formatGain : fichiers exclus signalés dans la ligne de gain");
 
   /* --- 8. formatGain FR/EN, cas limites, ZIP invalide. --- */
   const fr = Zip.formatGain(zipComp, "fr");
@@ -311,19 +349,19 @@ ok(/\.zip$/.test(Zip.zipNameFor("omega-fichiers")), "zipNameFor : suffixe .zip")
       label + " : API ZIP non exposée");
     return (async function () {
       const prep = await Drive.prepareZipUpload(corpus.slice(0, 2), { zipPrefix: "test-drive" });
-      ok(prep.ok === true && prep.zipBytes > 0 && prep.savedPct >= 0,
-        label + " : prepareZipUpload hors ligne rend un rapport avec gain");
+      ok(prep.ok === false && prep.reason === "compression-absente",
+        label + " : prepareZipUpload STRICT sans compresseur refuse (compression-absente), rien envoyé");
       const up = await Drive.uploadZip(corpus.slice(0, 1), {});
-      ok(up.ok === false && up.reason === "drive-non-connecte",
-        label + " : uploadZip sans connexion refuse proprement");
+      ok(up.ok === false && (up.reason === "compression-absente" || up.reason === "drive-non-connecte"),
+        label + " : uploadZip sans connexion/compresseur refuse proprement");
       const dl = await Drive.downloadZip("id-invalide-court");
       ok(dl.ok === false, label + " : downloadZip sans connexion refuse proprement");
     })();
   }
   if (omegaPath) {
     const src = fs.readFileSync(omegaPath, "utf8");
-    ok(/VERSION = "1\.[23]\.0"/.test(src), "omega-drive : VERSION 1.2.0 ou 1.3.0 (ZIP ajouté en 1.2.0, règle « original jamais envoyé » en 1.3.0)");
-    await checkDrive(omegaPath, "omega-drive", "famesofware@gmail.com", "OMEGA AI");
+    ok(/VERSION = "1\.4\.[01]"/.test(src), "omega-drive : VERSION 1.4.x (ZIP strict en 1.4.1)");
+    await checkDrive(omegaPath, "omega-drive", "famesoftwaresupport@gmail.com", "OMEGA AI");
   } else skip("omega-drive.js absent à côté — branchement OMEGA AI non vérifié");
   if (xchangePath) {
     const src = fs.readFileSync(xchangePath, "utf8");

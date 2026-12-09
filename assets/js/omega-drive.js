@@ -1,5 +1,5 @@
 /* ==========================================================================
-   OMEGA AI — Google Drive v1.4.0 (8 déc. 2026, Steve)
+   OMEGA AI — Google Drive v1.4.1 (8 déc. 2026, Steve)
    L'utilisateur peut connecter SON compte Google Drive : ses créations
    OMEGA AI (textes, exports de conversation, fichiers joints) sont
    enregistrées dans un dossier « OMEGA AI » de son Drive, et il peut
@@ -38,18 +38,22 @@
    - Sauvegarde serveur (jeton de rafraîchissement chiffré en D1) :
      v2 côté Kit1, spec en docs/. En v1, l'envoi sur Drive se fait
      depuis le navigateur, quand l'utilisateur est connecté.
-   - ZIP (v1.2.0, Steve, 8 déc. 2026) : plusieurs fichiers peuvent être
-     regroupés en un seul ZIP avant l'envoi (module FameZip,
-     assets/js/fame-zip.js, chargé avant celui-ci) — analyse, puis
-     compression (FameCompression si chargé, sinon l'original est zippé
-     tel quel), puis ZIP ; le gain s'affiche avant l'envoi
-     (uploadZip / prepareZipUpload) et le ZIP se décompresse à la
-     récupération (downloadZip). Seul le ZIP compressé part sur Drive.
+   - ZIP (v1.2.0, Steve, 8 déc. 2026 ; STRICT v1.1.0 de FameZip, 8 déc.
+     2026) : plusieurs fichiers peuvent être regroupés en un seul ZIP
+     avant l'envoi (module FameZip, assets/js/fame-zip.js, chargé avant
+     celui-ci) — analyse, puis compression (FameCompression si chargé,
+     sinon RIEN n'est envoyé : raison « compression-absente »), puis ZIP ;
+     un fichier dont la compression échoue ou qui ne devient pas plus
+     petit est EXCLU du ZIP, jamais zippé tel quel (sauf fichier déjà
+     compressé MP3/JPG/WebP/MP4, dont le DEFLATE du ZIP s'applique).
+     Le gain s'affiche avant l'envoi (uploadZip / prepareZipUpload) et
+     le ZIP se décompresse à la récupération (downloadZip). Seul le ZIP
+     compressé part sur Drive.
    ========================================================================== */
 (function () {
   "use strict";
 
-  var VERSION = "1.4.0";
+  var VERSION = "1.4.1";
   var SERVER = "https://fame-server.thastevefame.workers.dev";
   var CONFIG_URL = SERVER + "/api/omega/drive/config";
   var GIS_URL = "https://accounts.google.com/gsi/client";
@@ -438,11 +442,18 @@
       zipPrefix: o.zipPrefix || "omega-fichiers", kind: o.kind || "attachment",
       compressor: compressor, deflate: o.deflate });
   }
-  /* Envoie plusieurs fichiers regroupés en un seul ZIP sur Drive. */
+  /* Envoie plusieurs fichiers regroupés en un seul ZIP sur Drive.
+     STRICT v1.4.1 : si le ZIP n'a pu être préparé (compression absente,
+     tous les fichiers exclus), rien n'est envoyé ; les fichiers exclus
+     sont signalés dans le résultat, jamais envoyés tels quels. */
   function uploadZip(files, meta) {
     var m = meta || {};
     return prepareZipUpload(files, m.zipOptions).then(function (prep) {
-      if (!prep.ok) return { ok: false, reason: prep.reason || "zip-impossible" };
+      if (!prep.ok) return { ok: false, reason: prep.reason || "zip-impossible",
+        excluded: prep.excluded || [] };
+      if (!prep.files || !prep.files.length) {
+        return { ok: false, reason: "tous-exclus", excluded: prep.excluded || [] };
+      }
       var zipFile = prep.zipBlob;
       if (typeof File !== "undefined") {
         try { zipFile = new File([prep.zipBlob], prep.zipName, { type: "application/zip" }); } catch (e) {}
@@ -450,7 +461,8 @@
         try { prep.zipBlob.name = prep.zipName; } catch (e) {}
       }
       return uploadFile(zipFile, { kind: "zip" }).then(function (res) {
-        if (res.ok) { res.report = prep; res.zipName = prep.zipName; }
+        if (res.ok) { res.report = prep; res.zipName = prep.zipName;
+          res.excluded = prep.excluded || []; }
         return res;
       });
     });

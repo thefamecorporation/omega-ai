@@ -149,7 +149,7 @@ function jsonResponse(obj, status) {
 
 (async function () {
   const { api: D } = loadDrive(function () { return Promise.reject(new Error("pas de réseau")); });
-  ok(D.VERSION === "1.4.0", "version ≠ 1.4.0");
+  ok(D.VERSION === "1.4.1", "version ≠ 1.4.1");
   ok(typeof D.uploadCompressed === "function", "uploadCompressed absent");
   ok(D.DRIVE_ACCOUNT === "famesoftwaresupport@gmail.com", "compte Drive désigné ≠ famesoftwaresupport@gmail.com");
   ok(D.DRIVE_QUOTA_BYTES === 107374182400, "quota Drive ≠ 100 Go (107374182400 o)");
