@@ -236,14 +236,44 @@ if(log&&window.MutationObserver){new MutationObserver(function(){var cur="fr";tr
 <!-- Google Drive — OmegaDrive v1.3.0 (mes créations OMEGA AI : connexion, dossier « OMEGA AI », exports, envoi compressé) -->
 <script src="assets/js/fame-hot-cold.js"></script>
 <script src="assets/js/omega-drive.js"></script>
+<!-- Socle autogestion v2.2 (16 sites assistants, file de tâches, balayage quotidien, assistants gratuits, Ultra-Nano) — chargé avant les modules v3 -->
+<script src="assets/js/fame-autogestion/routeur-v2.js"></script>
+<script src="assets/js/fame-autogestion/file-taches.js"></script>
+<script src="assets/js/fame-autogestion/omega-conducteur.js"></script>
+<script src="assets/js/fame-autogestion/assistants-gratuits.js"></script>
+<script src="assets/js/fame-autogestion/omega-ultra-nano.js"></script>
+<!-- Autonomie v3.0.0 — mémoire persistante, auto-analyse quotidienne, auto-amélioration, file de tâches v3, conducteur v3 -->
+<script src="assets/js/omega-memory.js"></script>
+<script src="assets/js/omega-auto-analyse.js"></script>
+<script src="assets/js/omega-self-improve.js"></script>
+<script src="assets/js/omega-task-queue.js"></script>
+<script src="assets/js/omega-autogestion-v3.js"></script>
+<!-- Pipeline d'envoi — decideUpload() avant chaque envoi Drive (chaud/froid + compression maximale + ZIP strict, Drive 100 Go famesoftwaresupport@gmail.com) -->
+<script src="assets/js/omega-upload-pipeline.js"></script>
 <script>
   (function () {
     function mountDrive() {
       var el = document.getElementById("omega-drive-panel");
       if (el && window.OmegaDrive) OmegaDrive.mountPanel(el);
     }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountDrive);
-    else mountDrive();
+    /* Autonomie v3.0.0 : crée le système (détection des modules chargés),
+       expose window.OmegaSystem + le niveau d'autonomie, et branche le
+       pipeline d'envoi (decideUpload avant chaque envoi Drive). Ne bloque
+       jamais la console : en cas d'erreur, OMEGA AI reste utilisable. */
+    function initOmegaV3() {
+      try {
+        if (window.OmegaAutogestionV3 && typeof window.OmegaAutogestionV3.creerSysteme === "function") {
+          window.OmegaSystem = window.OmegaAutogestionV3.creerSysteme();
+          var dash = window.OmegaSystem.tableauDeBord();
+          window.OmegaAutonomyLevel = dash.niveauAutonomie;
+          if (window.console && console.info) console.info("OMEGA AI v3 — niveau d'autonomie " + dash.niveauAutonomie + " (" + dash.niveauNom + "), " + dash.modulesPresents + "/" + dash.modulesTotal + " modules.");
+        }
+        if (window.OmegaUploadPipeline && typeof window.OmegaUploadPipeline.install === "function") window.OmegaUploadPipeline.install();
+      } catch (e) {}
+    }
+    function start() { mountDrive(); initOmegaV3(); }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+    else start();
   })();
 </script>
 <script>
