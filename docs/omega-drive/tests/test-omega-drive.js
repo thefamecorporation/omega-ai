@@ -12,7 +12,11 @@
      (jamais dans localStorage, jamais dans une URL) ;
    - dossier « OMEGA AI », envoi de fichier, sauvegarde de texte,
      lecture des fichiers, export de la conversation, déconnexion =
-     révocation. Zéro réseau, zéro clé. */
+     révocation. Zéro réseau, zéro clé.
+   - v1.3.0 (8 déc. 2026, Steve) : l'original n'est JAMAIS envoyé —
+     seul le fichier compressé part vers Drive (uploadCompressed :
+     analyse + compression par omega-compression.js, puis envoi de la
+     version réduite seulement). */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -40,7 +44,10 @@ ok(driveJs.includes("login_hint"), "Drive : login_hint (compte pré-rempli) abse
 ok(!/localStorage\.setItem\([^)]*_token/.test(driveJs), "Drive : le jeton est stocké");
 ok(!/clientId\s*[:=]\s*["'][A-Za-z0-9]/.test(driveJs),
   "Drive : identifiant client OAuth en dur dans le code — refusé");
-ok(driveJs.includes("storeSet(SAVED_KEY"), "Drive : les fichiers enregistrés (liens seulement) ne sont pas gardés");
+ok(driveJs.includes("uploadCompressed"), "Drive : uploadCompressed absent");
+ok(driveJs.includes("l'original n'est jamais stocké") ||
+   driveJs.includes("l'original n'est jamais envoyé"),
+  "Drive : la règle « original jamais envoyé » n'est pas documentée");
 
 /* --- 2. Faux DOM minimal (juste assez pour mountPanel + exportConversation). --- */
 class FakeStorage {
@@ -138,7 +145,8 @@ function jsonResponse(obj, status) {
 
 (async function () {
   const { api: D } = loadDrive(function () { return Promise.reject(new Error("pas de réseau")); });
-  ok(D.VERSION === "1.2.0", "version ≠ 1.2.0");
+  ok(D.VERSION === "1.3.0", "version ≠ 1.3.0");
+  ok(typeof D.uploadCompressed === "function", "uploadCompressed absent");
   ok(D.DRIVE_ACCOUNT === "famesofware@gmail.com", "compte Drive désigné ≠ famesofware@gmail.com");
   ok(D.DRIVE_SCOPE === "https://www.googleapis.com/auth/drive.file", "portée ≠ drive.file");
   ok(D.FOLDER_NAME === "OMEGA AI", "dossier ≠ « OMEGA AI »");
@@ -230,6 +238,46 @@ function jsonResponse(obj, status) {
   const resTxt = await up.api.saveText("note.txt", "Bonjour OMEGA", "text/plain;charset=utf-8", { kind: "note" });
   ok(resTxt.ok === true && resTxt.id === "fileABC", "saveText : échec");
   ok(up.api.listSaved().length === 2, "saveText : fichier non enregistré");
+
+  /* Envoi COMPRESSÉ (v1.3.0) : analyse + compression, puis envoi de la
+     version réduite seulement — l'original n'est jamais envoyé. */
+  const noComp = await up.api.uploadCompressed(file, { kind: "creation" });
+  ok(noComp.ok === false && noComp.reason === "compression-absente",
+    "uploadCompressed sans module : devrait refuser, pas envoyer l'original");
+  const uploadsBefore = driveCalls.filter(function (u) { return u.indexOf("upload/drive") !== -1; }).length;
+  up.sandbox.OmegaCompression = {
+    analyzeFile: function (f) { return Promise.resolve({ name: f.name, kind: "image", size: f.size }); },
+    analysisLine: function (a) { return a.name + " (" + a.kind + ")"; },
+    compress: function (f) {
+      const blob = new Blob(["reduite"], { type: "image/webp" });
+      return Promise.resolve({ blob: blob, name: "photo.webp", type: "image",
+        mime: "image/webp", originalBytes: f.size, compressedBytes: 7,
+        savedPct: 99, compressed: true, reason: "ok",
+        analysis: { kind: "image", size: f.size }, gain: "gros → petit" });
+    }
+  };
+  const imgFile = new Blob(["x".repeat(5000)], { type: "image/jpeg" });
+  imgFile.name = "photo.jpg";
+  const resC = await up.api.uploadCompressed(imgFile, { kind: "creation" });
+  ok(resC.ok === true && resC.id === "fileABC", "uploadCompressed : échec");
+  ok(resC.gain === "gros → petit" && resC.compressedBytes === 7,
+    "uploadCompressed : gain / taille réduite absents");
+  ok(resC.originalBytes === 5000, "uploadCompressed : taille d'origine absente");
+  ok(up.api.listSaved().length === 3, "uploadCompressed : fichier non enregistré");
+  ok(up.api.listSaved()[0].compressed === true,
+    "uploadCompressed : l'enregistrement ne porte pas compressed:true");
+  /* Fichier déjà optimal : rien n'est envoyé (pas d'original sur Drive). */
+  up.sandbox.OmegaCompression.compress = function (f) {
+    return Promise.resolve({ blob: f, name: f.name, type: "image",
+      originalBytes: f.size, compressedBytes: f.size, savedPct: 0,
+      compressed: false, reason: "pas-plus-petit", analysis: { kind: "image" } });
+  };
+  const resP = await up.api.uploadCompressed(imgFile, { kind: "creation" });
+  ok(resP.ok === false && resP.reason === "pas-plus-petit",
+    "uploadCompressed déjà optimal : devrait refuser");
+  const uploadsAfter = driveCalls.filter(function (u) { return u.indexOf("upload/drive") !== -1; }).length;
+  ok(uploadsAfter === uploadsBefore + 1,
+    "uploadCompressed déjà optimal : un envoi a eu lieu quand même");
   const list = loadDrive(function (url, opts) {
     if (url.indexOf("/api/omega/drive/config") !== -1) {
       return jsonResponse({ enabled: true, clientId: "123-abc.apps.googleusercontent.com" });
@@ -296,6 +344,10 @@ function jsonResponse(obj, status) {
   ok(btn && btn.disabled === true, "panneau : bouton actif alors que Drive est désactivé");
   ok(container.innerHTML.indexOf("pas encore activé") !== -1,
     "panneau : message « pas encore activé » absent");
+  ok(container.innerHTML.indexOf("compressée") !== -1,
+    "panneau : la règle « version compressée seulement » n'est pas affichée");
+  ok(container.querySelector("input") !== null,
+    "panneau : sélecteur de fichier (envoi compressé) absent");
 
   console.log("test-omega-drive : " + n + "/" + n + " OK");
 })().catch(function (err) { console.error(err); process.exit(1); });

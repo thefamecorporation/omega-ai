@@ -322,7 +322,7 @@ ok(/\.zip$/.test(Zip.zipNameFor("omega-fichiers")), "zipNameFor : suffixe .zip")
   }
   if (omegaPath) {
     const src = fs.readFileSync(omegaPath, "utf8");
-    ok(src.includes("VERSION = \"1.2.0\""), "omega-drive : VERSION 1.2.0");
+    ok(/VERSION = "1\.[23]\.0"/.test(src), "omega-drive : VERSION 1.2.0 ou 1.3.0 (ZIP ajouté en 1.2.0, règle « original jamais envoyé » en 1.3.0)");
     await checkDrive(omegaPath, "omega-drive", "famesofware@gmail.com", "OMEGA AI");
   } else skip("omega-drive.js absent à côté — branchement OMEGA AI non vérifié");
   if (xchangePath) {
