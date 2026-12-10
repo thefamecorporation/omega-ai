@@ -1,5 +1,31 @@
 /* omega-access-gate.js — Acces OMEGA AI reserve aux comptes inscrits (Steve, 2026-12-07).
- * v1.10 (2026-12-09, correctif urgent Steve 22:07 « ma boîte ne s'affiche pas ») :
+ * v1.12 (2026-12-09, staging-correction, REBASE sur la v1.10 live) :
+ *   Base = v1.10 live (SHA 9253e6c6…) ; corrections de la passe staging
+ *   v1.11 (construite sur la v1.9) réappliquées dessus, SANS perdre le
+ *   correctif v1.10 (auto-ouverture). Double PIN obligatoire pour le
+ *   compte créateur (Steve 22:26) : la gate n'ouvre pas tant que
+ *   isElevated() n'est pas vrai (double PIN vérifié, ou empreinte
+ *   WebAuthn sur OMEGA AI seulement) ; statut créateur via
+ *   GET /api/account/me/card derrière session (badge 'diamant'),
+ *   jamais en dur. Lien d'aide OMEGA AI sans « / » final (règle
+ *   adresses sites). NOTE DE VERSION : la passe staging appelait ses
+ *   corrections « v1.10 » ; la v1.10 LIVE est le correctif diagnostic
+ *   ci-dessous — les deux lignées sont fusionnées ici.
+ * v1.11 (2026-12-09, staging-correction) — bouton assistant OMEGA AI (Steve 19:35/19:39) :
+ *   bouton statique SOUS la boîte (dans l'overlay, après la boîte, centré ;
+ *   jamais dans la boîte, jamais flottant bas-gauche) : « Besoin d'aide ?
+ *   OMEGA AI » (FR/EN), blanc ; au clic, panneau d'aide intégré sous le
+ *   bouton (refermable) : 5 sujets réels (connexion, création de compte,
+ *   mot de passe oublié, PIN oublié, double PIN) + lien réel vers OMEGA AI.
+ *   Overlay en colonne pour empiler boîte, bouton et panneau.
+ * v1.10 (2026-12-09, staging-correction) — corrections BETA + Steve 19:31/19:32 :
+ *   bouclier « Fame Software » rouge EN HAUT de la boîte (comme la référence
+ *   Bunkers), logo OMEGA AI conservé sous le bouclier ; icônes personne /
+ *   cadenas en blanc (couleur de l'appli) ; champ empreinte sombre dans la
+ *   modale (règle gate, plus de dépendance au CSS inline) ; accroche
+ *   « OMEGA AI is the 🔑 » en mode reconnexion (session expirée). Contour
+ *   blanc, fond noir total, options XchanGe et sécurité inchangés.
+ * v1.10 (2026-12-09, LIVE, correctif urgent Steve 22:07 « ma boîte ne s'affiche pas ») :
  *   ouverture AUTOMATIQUE de la boîte à l'arrivée quand l'utilisateur n'est pas
  *   connecté (lock() appelle requestLogin() si la boîte n'est pas injectée) ;
  *   le bouton « Se connecter » reste disponible en repli. Logo : onerror retire
@@ -176,6 +202,8 @@
     periodicServerCheck();
   }
   var idleAutoLogout = false; // deconnexion auto 1 h sans utilisation en cours
+  var creatorPinPending = false; // v1.12 : compte créateur en attente de son double PIN (Steve 22:26)
+  var webauthnLoginSeen = false; // v1.12 : empreinte vérifiée sur CETTE page (événement fame-webauthn:login)
   var conflictEmail = ""; // 2e connexion refusee : courriel en conflit
 
   /* ---- session unique : verrou meme navigateur (garde-fou seulement) ---- */
@@ -232,9 +260,26 @@
       showPassword: "Afficher le mot de passe",
       hidePassword: "Masquer le mot de passe",
       slogan: "Votre assistant IA au centre de l'écosystème",
+      keyHook: "OMEGA AI is the 🔑",
+      assistantHelp: "Besoin d'aide ? OMEGA AI",
+      helpTitle: "Aide OMEGA AI",
+      helpClose: "Fermer l'aide",
+      helpLoginTitle: "Se connecter",
+      helpLoginSteps: ["Saisissez votre courriel.", "Saisissez votre mot de passe (utilisez l'œil pour l'afficher).", "Cochez « Rester connecté » : votre session est prolongée par votre activité, sinon elle se ferme 1 h après la connexion.", "Cliquez sur « Se connecter »."],
+      helpCreateTitle: "Créer un compte",
+      helpCreateSteps: ["Cliquez sur « Créer un compte ».", "Saisissez votre courriel, un mot de passe (8 caractères minimum) et confirmez-le.", "Cliquez sur « Créer mon compte ».", "Connectez-vous avec ce courriel et ce mot de passe, puis définissez vos deux PIN (un seul compte pour les 7 applications)."],
+      helpForgotPasswordTitle: "Mot de passe oublié",
+      helpForgotPasswordSteps: ["Seul l'administrateur (Steve) peut réinitialiser un mot de passe.", "Contactez-le par votre canal habituel."],
+      helpForgotPinTitle: "PIN oublié",
+      helpForgotPinSteps: ["Seul l'administrateur (Steve) peut réinitialiser vos PIN.", "Contactez-le par votre canal habituel, puis redéfinissez vos PIN après connexion."],
+      helpPinTitle: "Double PIN",
+      helpPinSteps: ["Définissez votre PIN 1 puis votre PIN 2 : 4 chiffres chacun, différents l'un de l'autre.", "Saisissez chaque PIN deux fois pour confirmer.", "Pour les actions sensibles, vérifiez vos deux PIN (PIN 1 puis PIN 2).", "Après 5 échecs, le compte est verrouillé 5 minutes."],
+      helpOpenApp: "Ouvrir OMEGA AI",
       logout: "Se déconnecter",
       product: "OMEGA AI, un produit de Fame Software.",
-      singleAccount: "Un seul compte pour les 7 applications : ce compte ouvrira aussi Relay, MarketPulse, Business Ultimum, Bunkers OS, WB1 et XchanGe."
+      singleAccount: "Un seul compte pour les 7 applications : ce compte ouvrira aussi Relay, MarketPulse, Business Ultimum, Bunkers OS, WB1 et XchanGe.",
+      pinRequiredTitle: "Vérification des PIN requise",
+      pinRequired: "Compte créateur : vérifiez vos deux PIN ci-dessous (ou votre empreinte) pour ouvrir OMEGA AI."
     },
     en: {
       title: "Login required",
@@ -260,9 +305,26 @@
       showPassword: "Show password",
       hidePassword: "Hide password",
       slogan: "Your AI assistant at the centre of the ecosystem",
+      keyHook: "OMEGA AI is the 🔑",
+      assistantHelp: "Need help? OMEGA AI",
+      helpTitle: "OMEGA AI help",
+      helpClose: "Close help",
+      helpLoginTitle: "Sign in",
+      helpLoginSteps: ["Enter your email address.", "Enter your password (use the eye to show it).", "Check “Stay signed in”: your activity extends your session, otherwise it ends 1 hour after sign-in.", "Click the sign-in button."],
+      helpCreateTitle: "Create an account",
+      helpCreateSteps: ["Click “Create an account”.", "Enter your email address, a password (at least 8 characters) and confirm it.", "Click the create-account button.", "Sign in with that email address and password, then set your two PINs (one account for all 7 applications)."],
+      helpForgotPasswordTitle: "Forgot password",
+      helpForgotPasswordSteps: ["Only the administrator (Steve) can reset a password.", "Contact him through your usual channel."],
+      helpForgotPinTitle: "Forgot PIN",
+      helpForgotPinSteps: ["Only the administrator (Steve) can reset your PINs.", "Contact him through your usual channel, then set new PINs after signing in."],
+      helpPinTitle: "Double PIN",
+      helpPinSteps: ["Set your PIN 1 then your PIN 2: 4 digits each, different from each other.", "Enter each PIN twice to confirm.", "For sensitive actions, verify your two PINs (PIN 1 then PIN 2).", "After 5 failures, the account is locked for 5 minutes."],
+      helpOpenApp: "Open OMEGA AI",
       logout: "Sign out",
       product: "OMEGA AI, a Fame Software product.",
-      singleAccount: "One account for all 7 applications: this account also opens Relay, MarketPulse, Business Ultimum, Bunkers OS, WB1 and XchanGe."
+      singleAccount: "One account for all 7 applications: this account also opens Relay, MarketPulse, Business Ultimum, Bunkers OS, WB1 and XchanGe.",
+      pinRequiredTitle: "PIN verification required",
+      pinRequired: "Creator account: verify your two PINs below (or your fingerprint) to open OMEGA AI."
     }
   };
   function lang() { return (document.documentElement.lang || "fr").slice(0, 2) === "en" ? "en" : "fr"; }
@@ -299,13 +361,28 @@
     s.id = "omega-access-gate-style";
     s.textContent =
       /* Cadre : fond noir, bordure blanche lumineuse en biseau (clip-path), 340 px max. — contour Steve 2026-12-09 (ref. Bunkers OS Zeta), blanc logo OMEGA AI #FFFFFF. */
-      "#fame-login-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,1);z-index:9995;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;box-sizing:border-box;overflow-y:auto}" +
+      "#fame-login-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,1);z-index:9995;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px 16px;box-sizing:border-box;overflow-y:auto}" +
       "#fame-login-modal-overlay[hidden]{display:none!important}" +
+      /* Assistant OMEGA AI v1.11 : bouton statique SOUS la boîte (jamais dans
+         la boîte, jamais flottant) + panneau d'aide intégré refermable. */
+      "#fame-login-modal-overlay .omega-gate-assistant{width:100%;max-width:340px;box-sizing:border-box;margin-top:12px}" +
+      "#fame-login-modal-overlay .omega-gate-assistant-btn{display:block;width:100%;min-height:42px;background:transparent!important;color:#fff!important;border:1px solid #fff!important;border-radius:0!important;font-family:Georgia,'Times New Roman',Times,serif;font-size:.95rem;font-weight:700;cursor:pointer}" +
+      "#fame-login-modal-overlay .omega-gate-assistant-btn:hover{background:rgba(255,255,255,.08)!important}" +
+      "#fame-login-modal-overlay .omega-gate-help{margin-top:10px;background:#050505;color:#fff;border:1px solid #3d3d3d;padding:14px 16px;box-sizing:border-box;text-align:left;font-family:Georgia,'Times New Roman',Times,serif}" +
+      "#fame-login-modal-overlay .omega-gate-help[hidden]{display:none!important}" +
+      "#fame-login-modal-overlay .omega-gate-help-title{text-align:center;font-weight:700;font-size:1rem;letter-spacing:.08em;margin:0 0 6px}" +
+      "#fame-login-modal-overlay .omega-gate-help-topic{margin:10px 0 0}" +
+      "#fame-login-modal-overlay .omega-gate-help-topic h4{margin:0 0 4px;color:#fff;font-size:.9rem}" +
+      "#fame-login-modal-overlay .omega-gate-help-topic ol{margin:0;padding-left:18px;color:#d8d8d8;font-size:.85rem;line-height:1.5}" +
+      "#fame-login-modal-overlay .omega-gate-help-link{display:inline-block;margin-top:12px;color:#fff!important;font-size:.9rem}" +
+      "#fame-login-modal-overlay .omega-gate-help-close{display:block;width:100%;min-height:36px;margin-top:12px;background:transparent!important;color:#d8d8d8!important;border:1px solid #3d3d3d!important;border-radius:0!important;font-family:Georgia,'Times New Roman',Times,serif;font-size:.85rem;cursor:pointer}" +
       "#fame-login-modal-overlay .fame-login-frame{width:100%;max-width:340px;background:#FFFFFF;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);padding:1px;box-sizing:border-box;filter:drop-shadow(0 0 12px rgba(255,255,255,0.35)) drop-shadow(0 0 3px rgba(255,255,255,0.45))}" +
       "#fame-login-modal-overlay .fame-login-modal{background:#050505;color:#fff;border:0;border-radius:0;width:100%;max-width:none;padding:16px 18px;box-sizing:border-box;font-family:Georgia,'Times New Roman',Times,serif;clip-path:polygon(13px 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%,0 13px)}" +
       /* En-tete Zeta : bouclier + Fame Software, OMEGA AI, Connexion requise. */
-      /* En-tete v1.9 : logo OMEGA AI seul (Steve 19:13) — jamais le bouclier
-         Fame Software, jamais le logo XchanGe. */
+      /* En-tete v1.10 : bouclier « Fame Software » rouge EN HAUT (Steve 19:32,
+         comme la référence Bunkers) + logo OMEGA AI conservé dessous. */
+      "#fame-login-modal-overlay .omega-gate-brand{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 0}" +
+      "#fame-login-modal-overlay .omega-gate-brand-name{color:#e53238;font-weight:700;font-size:1.05rem;letter-spacing:.02em}" +
       "#fame-login-modal-overlay .omega-gate-logo{display:flex;align-items:center;justify-content:center;margin:2px 0 0}" +
       "#fame-login-modal-overlay .omega-gate-logo img{width:72px;height:72px;display:block}" +
       "#fame-login-modal-overlay .omega-gate-app{text-align:center;color:#fff;font-size:1.3rem;font-weight:700;letter-spacing:.16em;margin:10px 0 0}" +
@@ -324,12 +401,18 @@
       "#fame-login-modal-overlay #fame-pin .fame-pin-label{display:block;color:#c9c9c9;font-size:.85rem;margin:10px 0 4px}" +
       /* Champs sombres avec icones. */
       "#fame-login-modal-overlay #fame-pin .fame-pin-field{position:relative}" +
-      "#fame-login-modal-overlay #fame-pin .fame-pin-field>svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:#e53238;pointer-events:none}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-field>svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:#FFFFFF;pointer-events:none}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-input{background:#0d0d0d!important;color:#fff!important;border:1px solid #3d3d3d!important;border-radius:0!important;width:100%;min-height:42px;padding:9px 10px!important;box-sizing:border-box;font-size:15px;font-family:Georgia,'Times New Roman',Times,serif}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-field .fame-pin-input{padding-left:34px!important}" +
       "#fame-login-modal-overlay #fame-pin #fame-pin-password{padding-right:36px!important}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-input::placeholder{color:#777!important}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-input:focus{border-color:#e53238!important;outline:none}" +
+      /* Champ empreinte sombre (v1.10) : la section #fame-webauthn vit dans
+         #omega-login-host (jamais déplacée dans la modale par le gate) et
+         n'avait pas de règle gate — elle dépendait du CSS inline d'index.html.
+         Double portée : modale + hôte, pour que le champ soit sombre partout. */
+      "#fame-login-modal-overlay #fame-webauthn .fame-wa-input,#omega-login-host #fame-webauthn .fame-wa-input{background:#0d0d0d!important;color:#fff!important;border:1px solid #3d3d3d!important;border-radius:0!important;width:100%;min-height:42px;padding:9px 10px!important;box-sizing:border-box;font-size:15px;font-family:Georgia,'Times New Roman',Times,serif}" +
+      "#fame-login-modal-overlay #fame-webauthn .fame-wa-input:focus,#omega-login-host #fame-webauthn .fame-wa-input:focus{border-color:#e53238!important;outline:none}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent!important;border:0!important;padding:4px;color:#999;cursor:pointer}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-eye.on{color:#e53238}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-eye svg{width:18px;height:18px;display:block}" +
@@ -380,6 +463,7 @@
     overlay.hidden = true;
     overlay.innerHTML =
       '<div class="fame-login-frame"><div class="fame-login-modal" role="dialog" aria-modal="true" aria-labelledby="omega-gate-title">' +
+      '<div class="omega-gate-brand"><svg width="30" height="36" viewBox="0 0 34 40" aria-hidden="true" focusable="false"><path d="M17 1 32 7v11c0 10-6.5 17.5-15 21C8.5 35.5 2 28 2 18V7L17 1z" fill="none" stroke="#e53238" stroke-width="2"/><path d="M17 5.5 28 9.5V18c0 7.5-4.5 13-11 16.5C10.5 31 6 25.5 6 18V9.5L17 5.5z" fill="#e53238" opacity=".16"/><text x="17" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#e53238" font-family="Georgia,serif">F</text></svg><span class="omega-gate-brand-name">Fame Software</span></div>' +
       '<div class="omega-gate-logo"><img src="assets/omega-ai.png" alt="OMEGA AI" width="72" height="72" onerror="this.remove()"></div>' +
       '<div class="omega-gate-app">OMEGA AI</div>' +
       '<div class="omega-gate-slogan" id="omega-gate-slogan"></div>' +
@@ -392,7 +476,8 @@
       "</div>" +
       '<button type="button" class="omega-gate-logout" id="omega-gate-logout"></button>' +
       '<p class="omega-gate-secure">Encrypted Session &bull; Quantum TLS 1.4 &bull; Do not share your access credentials</p>' +
-      "</div></div>";
+      "</div></div>" +
+      '<div class="omega-gate-assistant"><button type="button" class="omega-gate-assistant-btn" id="omega-gate-assistant-btn" aria-expanded="false" aria-controls="omega-gate-help"></button><div class="omega-gate-help" id="omega-gate-help" hidden><div class="omega-gate-help-title" id="omega-gate-help-title"></div><div id="omega-gate-help-body"></div><a class="omega-gate-help-link" id="omega-gate-help-link" href="https://thefamecorporation.github.io/omega-ai"></a><button type="button" class="omega-gate-help-close" id="omega-gate-help-close"></button></div></div>';
 document.body.appendChild(overlay);
     overlay.querySelector("#omega-gate-retry").addEventListener("click", function () { verify(true); });
     overlay.querySelector("#omega-gate-close").addEventListener("click", function () {
@@ -400,6 +485,8 @@ document.body.appendChild(overlay);
       else hideOverlay();
     });
     overlay.querySelector("#omega-gate-logout").addEventListener("click", function () { var pin = pinApi(); if (pin && pin.logout) { try { pin.logout(); } catch (e) {} } });
+    overlay.querySelector("#omega-gate-assistant-btn").addEventListener("click", function () { toggleHelp(); });
+    overlay.querySelector("#omega-gate-help-close").addEventListener("click", function () { setHelpOpen(false); var b = $("omega-gate-assistant-btn"); if (b) b.focus(); });
     overlay.addEventListener("click", function (ev) { if (ev.target === overlay && locked) setStatus(t("closeBlocked"), true); });
     return overlay;
   }
@@ -408,6 +495,34 @@ document.body.appendChild(overlay);
     var el = $("omega-gate-status");
     if (el) { el.textContent = msg || ""; el.className = "fame-login-status" + (isError ? " error" : ""); }
   }
+  /* ---- Assistant OMEGA AI v1.11 : panneau d'aide intégré sous la boîte ---- */
+  var HELP_TOPICS = ["Login", "Create", "ForgotPassword", "ForgotPin", "Pin"];
+  function renderHelpTopics() {
+    var title = $("omega-gate-help-title"); if (title) title.textContent = t("helpTitle");
+    var link = $("omega-gate-help-link"); if (link) link.textContent = t("helpOpenApp");
+    var close = $("omega-gate-help-close"); if (close) close.textContent = t("helpClose");
+    var body = $("omega-gate-help-body"); if (!body) return;
+    /* Chaînes STR statiques (rédigées ici, aucune donnée utilisateur) : innerHTML sûr. */
+    var html = "";
+    HELP_TOPICS.forEach(function (k) {
+      var steps = t("help" + k + "Steps") || [];
+      html += '<div class="omega-gate-help-topic"><h4>' + t("help" + k + "Title") + "</h4><ol>";
+      steps.forEach(function (s) { html += "<li>" + s + "</li>"; });
+      html += "</ol></div>";
+    });
+    body.innerHTML = html;
+  }
+  function setHelpOpen(open) {
+    var panel = $("omega-gate-help");
+    var btn = $("omega-gate-assistant-btn");
+    if (panel) panel.hidden = !open;
+    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  function toggleHelp() {
+    var panel = $("omega-gate-help");
+    setHelpOpen(!panel || panel.hidden);
+  }
+
   function applyLabels(mode) {
     var o = buildOverlay();
     reconnectMode = (mode === "reconnect");
@@ -417,13 +532,18 @@ document.body.appendChild(overlay);
     } else if (mode === "already-connected") {
       o.querySelector("#omega-gate-title").textContent = t("alreadyConnectedTitle");
       o.querySelector("#omega-gate-retry").textContent = t("retry");
+    } else if (mode === "creator-pin") {
+      o.querySelector("#omega-gate-title").textContent = t("pinRequiredTitle");
+      o.querySelector("#omega-gate-retry").textContent = t("retry");
     } else {
       o.querySelector("#omega-gate-title").textContent = t("title");
       o.querySelector("#omega-gate-retry").textContent = t("retry");
     }
     o.querySelector("#omega-gate-close").textContent = t("close");
-    var sg = $("omega-gate-slogan"); if (sg) sg.textContent = t("slogan");
+    var sg = $("omega-gate-slogan"); if (sg) sg.textContent = reconnectMode ? t("keyHook") : t("slogan"); /* v1.10 — état « Session expirée » : l'accroche « OMEGA AI is the 🔑 » remplace le slogan (message d'expiration + « Se reconnecter » déjà là). */
     var lo = $("omega-gate-logout"); if (lo) lo.textContent = t("logout");
+    var ab = $("omega-gate-assistant-btn"); if (ab) ab.textContent = t("assistantHelp");
+    renderHelpTopics(); /* v1.11 — bouton + panneau d'aide sous la boîte. */
   }
 
   /* ---- boite compacte v1.6 : libelles, oeil, repli inscription, liens ---- */
@@ -595,8 +715,9 @@ document.body.appendChild(overlay);
   function openLogin() {
     ensureLoginBox(function (ok) {
       if (!ok) return;
-      buildOverlay(); applyLabels(); applyBoxLabels(); mountPinSection();
+      buildOverlay(); applyLabels(creatorPinPending ? "creator-pin" : undefined); applyBoxLabels(); mountPinSection();
       overlay.hidden = false;
+      if (creatorPinPending) setStatus(t("pinRequired"), true);
       var email = $("fame-pin-email") || $("fame-pin-email-new"); // v1.5 : connexion en haut -> focus sur le champ de connexion
       if (email) setTimeout(function () { try { email.focus(); } catch (e) {} }, 100);
     });
@@ -615,6 +736,7 @@ document.body.appendChild(overlay);
   }
 
   function lock(reason) {
+    creatorPinPending = false;
     /* Vie privée v1.0.0 (Steve, 2026-12-08) : au verrouillage, on révoque
        les copies locales de données personnelles d'autrui et on oublie
        l'utilisateur courant (journal d'audit conservé). */
@@ -654,6 +776,7 @@ document.body.appendChild(overlay);
   }
   function unlock() {
     locked = false;
+    creatorPinPending = false;
     document.body.classList.remove("omega-locked");
     hideLanding();
     setControlsDisabled(false);
@@ -686,6 +809,48 @@ document.body.appendChild(overlay);
     lock("already-connected");
   }
 
+  /* ---- Double PIN obligatoire pour le compte créateur (Steve 22:26, v1.12) ----
+     La gate n'ouvre l'appli pour le compte créateur que si le double PIN
+     est vérifié (FamePin.isElevated() : jeton step-up 15 min, POST
+     /api/pin/verify) ou si une empreinte vient d'être vérifiée sur CETTE
+     page (événement fame-webauthn:login — OMEGA AI seulement, seule
+     appli qui charge fame-webauthn.js ; un jeton d'empreinte ancien ne
+     suffit pas). Statut créateur : GET /api/account/me/card derrière la
+     session (badge 'diamant'), comme omega-creator.js — JAMAIS en dur,
+     jamais via /api/account/creator. La restauration par appareil de
+     confiance ou session mémorisée passe par le même verify() : si
+     me/card dit créateur et qu'aucun 2e facteur n'est présent, la boîte
+     reste ouverte sur le panneau de vérification des PIN (fame-pin,
+     déjà dans la boîte) ; l'événement fame-pin:verified relance verify().
+     Comptes non créateurs : inchangés. fame-pin.js NON modifié. */
+  function creatorSecondFactorOk() {
+    var pin = pinApi();
+    if (pin && pin.isElevated && pin.isElevated()) return true;
+    if (webauthnLoginSeen) return true;
+    return false;
+  }
+  function fetchCreatorCard() {
+    var pin = pinApi();
+    var headers = (pin && pin.authHeaders && pin.authHeaders()) || {};
+    return fetch(SERVER + "/api/account/me/card", { headers: headers })
+      .then(function (r) { return r.json().catch(function () { return null; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); });
+  }
+  function requireCreatorPin() {
+    creatorPinPending = true;
+    ensureLoginBox(function (ok) {
+      if (!ok) { lock("server-down"); return; }
+      locked = true;
+      releaseLock(); // onglet verrouillé : il libère la session unique pour un autre onglet
+      document.body.classList.add("omega-locked");
+      setControlsDisabled(true);
+      buildOverlay();
+      applyLabels("creator-pin");
+      mountPinSection();
+      setStatus(t("pinRequired"), true);
+      overlay.hidden = false;
+    });
+  }
+
   function verify(openIfLocked) {
     var pin = pinApi();
     if (!pin || !pin.isLoggedIn) return Promise.resolve("pending");
@@ -714,6 +879,24 @@ document.body.appendChild(overlay);
              « owner » / créateur ne donne AUCUN droit sur les données
              personnelles d'autrui : isOwn() compare l'adresse, jamais le rôle. */
           if (window.FamePrivacy && FamePrivacy.setCurrentUser) { try { FamePrivacy.setCurrentUser(email, res.data.role); } catch (e) {} }
+          /* Double PIN créateur (Steve 22:26, v1.12) : à l'OUVERTURE
+             seulement (locked === true). Une session déjà ouverte n'est
+             pas reverrouillée quand le jeton step-up de 15 min expire :
+             le PIN reste exigé pour les actions sensibles, comme avant. */
+          if (locked) {
+            return fetchCreatorCard().then(function (card) {
+              if (card.status === 401 || card.status === 404) {
+                if (td) { td.clearMirror(); td.noteLocked(); }
+                if (pin && pin.isLoggedIn && pin.isLoggedIn() && pin.logout) { try { pin.logout(); } catch (e) {} }
+                lock(hadSession() ? "session-expired" : "session-invalid"); return "session-invalid";
+              }
+              if (!card.ok || !card.data) { lock("server-down"); return "server-down"; }
+              if (card.data.badge === "diamant" && !creatorSecondFactorOk()) {
+                requireCreatorPin(); return "creator-pin";
+              }
+              unlock(); return "open";
+            }).catch(function () { lock("server-down"); return "server-down"; });
+          }
           unlock(); return "open";
         }
         if (res.status === 401 || res.status === 404) {
@@ -770,6 +953,10 @@ document.body.appendChild(overlay);
       } else if (tries > 40) { clearInterval(timer); lock("server-down"); }
     }, 500);
     document.addEventListener("fame-pin:login", function () { var pw = $("fame-pin-password"); if (pw) pw.type = "password"; var eye = $("fame-pin-password-eye"); if (eye) { eye.classList.remove("on"); eye.setAttribute("aria-pressed", "false"); eye.setAttribute("aria-label", t("showPassword")); } setTimeout(function () { verify(true); }, 300); });
+    /* v1.12 — double PIN créateur : PIN vérifiés (ou empreinte) pendant
+       l'attente -> on re-vérifie et on ouvre si le 2e facteur est là. */
+    document.addEventListener("fame-pin:verified", function () { if (!creatorPinPending) return; setTimeout(function () { verify(true); }, 300); });
+    document.addEventListener("fame-webauthn:login", function () { webauthnLoginSeen = true; if (!creatorPinPending) return; setTimeout(function () { verify(true); }, 300); });
     document.addEventListener("fame-pin:logout", function () {
       var td = trusted();
       if (td && td.handleLogoutEvent()) { setTimeout(function () { verify(true); }, 400); return; } // appareil de confiance : la déconnexion est annulée, on revérifie
