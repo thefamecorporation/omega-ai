@@ -1,4 +1,11 @@
 /* omega-access-gate.js — Acces OMEGA AI reserve aux comptes inscrits (Steve, 2026-12-07).
+ * v1.9 (2026-12-09, staging) — boîte nouvelle génération (Steve 19:04/19:10/19:13) :
+ *   contour blanc #FFFFFF (bordure lumineuse + lueur douce, coins en biseau
+ *   inchangés), logo OMEGA AI seul en en-tête (assets/omega-ai.png, 72×72 ;
+ *   bouclier « Fame Software » retiré), bouton « Se connecter » blanc à
+ *   lettrage noir (design OMEGA AI), courriel pré-rempli quand le compte est
+ *   connu (FamePin.getEmail()). Fond noir total, ordre des boutons, panneau
+ *   agent et sécurité inchangés ; connexion OBLIGATOIRE, sans « Passer ».
  * v1.8 (2026-12-09, staging) — alignement modèle XchanGe (spec §2/§3/§9) :
  *   slogan OMEGA AI dans la modale, ligne de statut ambre #ffb000,
  *   bouton « Se déconnecter » dans la modale, ligne produit et mention
@@ -286,14 +293,16 @@
     var s = document.createElement("style");
     s.id = "omega-access-gate-style";
     s.textContent =
-      /* Cadre : fond noir, bordure rouge en biseau (clip-path), 340 px max. */
+      /* Cadre : fond noir, bordure blanche lumineuse en biseau (clip-path), 340 px max. — contour Steve 2026-12-09 (ref. Bunkers OS Zeta), blanc logo OMEGA AI #FFFFFF. */
       "#fame-login-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,1);z-index:9995;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;box-sizing:border-box;overflow-y:auto}" +
       "#fame-login-modal-overlay[hidden]{display:none!important}" +
-      "#fame-login-modal-overlay .fame-login-frame{width:100%;max-width:340px;background:#e53238;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);padding:1px;box-sizing:border-box}" +
+      "#fame-login-modal-overlay .fame-login-frame{width:100%;max-width:340px;background:#FFFFFF;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);padding:1px;box-sizing:border-box;filter:drop-shadow(0 0 12px rgba(255,255,255,0.35)) drop-shadow(0 0 3px rgba(255,255,255,0.45))}" +
       "#fame-login-modal-overlay .fame-login-modal{background:#050505;color:#fff;border:0;border-radius:0;width:100%;max-width:none;padding:16px 18px;box-sizing:border-box;font-family:Georgia,'Times New Roman',Times,serif;clip-path:polygon(13px 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%,0 13px)}" +
       /* En-tete Zeta : bouclier + Fame Software, OMEGA AI, Connexion requise. */
-      "#fame-login-modal-overlay .omega-gate-brand{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 0}" +
-      "#fame-login-modal-overlay .omega-gate-brand-name{color:#e53238;font-weight:700;font-size:1.05rem;letter-spacing:.02em}" +
+      /* En-tete v1.9 : logo OMEGA AI seul (Steve 19:13) — jamais le bouclier
+         Fame Software, jamais le logo XchanGe. */
+      "#fame-login-modal-overlay .omega-gate-logo{display:flex;align-items:center;justify-content:center;margin:2px 0 0}" +
+      "#fame-login-modal-overlay .omega-gate-logo img{width:72px;height:72px;display:block}" +
       "#fame-login-modal-overlay .omega-gate-app{text-align:center;color:#fff;font-size:1.3rem;font-weight:700;letter-spacing:.16em;margin:10px 0 0}" +
       "#fame-login-modal-overlay .omega-gate-slogan{text-align:center;color:#e53238;font-weight:700;font-size:.85rem;margin:2px 0 8px}" +
       "#fame-login-modal-overlay .omega-gate-required{text-align:center;color:#e53238;font-size:.95rem;margin:2px 0 10px}" +
@@ -322,10 +331,10 @@
       /* Rester connecte. */
       "#fame-login-modal-overlay #fame-pin .fame-pin-stay{display:flex;align-items:center;gap:8px;margin:12px 0 0;color:#d8d8d8;font-size:.88rem;cursor:pointer}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-stay input{accent-color:#e53238;width:15px;height:15px;margin:0;cursor:pointer}" +
-      /* Boutons : Se connecter rouge, pleine largeur. */
+      /* Boutons : Se connecter blanc, lettrage noir (design OMEGA AI), pleine largeur. */
       "#fame-login-modal-overlay #fame-pin .fame-pin-actions{margin-top:12px}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-btn{background:#000!important;color:#fff!important;border:1px solid #3d3d3d!important;border-radius:0!important;min-height:42px;padding:10px 14px;font-size:15px;font-family:Georgia,'Times New Roman',Times,serif;cursor:pointer}" +
-      "#fame-login-modal-overlay #fame-pin .fame-pin-btn-primary{background:#e53238!important;border-color:#e53238!important;color:#fff!important;font-weight:700;width:100%}" +
+      "#fame-login-modal-overlay #fame-pin .fame-pin-btn-primary{background:#FFFFFF!important;border-color:#FFFFFF!important;color:#000000!important;font-weight:700;width:100%}" +
       "#fame-login-modal-overlay #fame-pin .fame-pin-btn-small{min-height:34px;padding:6px 10px;font-size:.85rem}" +
       /* Separateur + inscription repliee + note. */
       "#fame-login-modal-overlay .omega-gate-sep{border-top:1px solid #262626;margin:14px 0 0}" +
@@ -366,7 +375,7 @@
     overlay.hidden = true;
     overlay.innerHTML =
       '<div class="fame-login-frame"><div class="fame-login-modal" role="dialog" aria-modal="true" aria-labelledby="omega-gate-title">' +
-      '<div class="omega-gate-brand"><svg width="30" height="36" viewBox="0 0 34 40" aria-hidden="true" focusable="false"><path d="M17 1 32 7v11c0 10-6.5 17.5-15 21C8.5 35.5 2 28 2 18V7L17 1z" fill="none" stroke="#e53238" stroke-width="2"/><path d="M17 5.5 28 9.5V18c0 7.5-4.5 13-11 16.5C10.5 31 6 25.5 6 18V9.5L17 5.5z" fill="#e53238" opacity=".16"/><text x="17" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#e53238" font-family="Georgia,serif">F</text></svg><span class="omega-gate-brand-name">Fame Software</span></div>' +
+      '<div class="omega-gate-logo"><img src="assets/omega-ai.png" alt="OMEGA AI" width="72" height="72"></div>' +
       '<div class="omega-gate-app">OMEGA AI</div>' +
       '<div class="omega-gate-slogan" id="omega-gate-slogan"></div>' +
       '<div class="omega-gate-required" id="omega-gate-title"></div>' +
@@ -471,6 +480,18 @@ document.body.appendChild(overlay);
     if (rc) rc.addEventListener("click", function () { verify(true); });
   }
 
+  /* Courriel pré-rempli (modèle XchanGe, Steve 2026-12-09) : quand le courriel
+     du compte est connu (FamePin.getEmail(), session en cours), le champ
+     Courriel est pré-rempli à l'ouverture de la boîte. Jamais écrasé s'il
+     contient déjà une saisie ; aucun nouvel enregistrement persistant. */
+  function prefillEmail() {
+    var input = $("fame-pin-email");
+    if (!input || input.value) return;
+    var pin = pinApi();
+    var email = (pin && pin.getEmail && pin.getEmail()) || "";
+    if (email) input.value = email;
+  }
+
   function mountPinSection() {
     pinSection = $("fame-pin");
     if (!pinSection) return;
@@ -487,6 +508,7 @@ document.body.appendChild(overlay);
       pinSection.style.setProperty("display", "block", "important");
       pinSection.style.setProperty("position", "static", "important");
     }
+    prefillEmail();
   }
   function unmountPinSection() {
     if (pinSection && pinSection.style) { pinSection.style.removeProperty("display"); pinSection.style.removeProperty("position"); }
