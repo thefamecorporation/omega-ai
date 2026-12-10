@@ -32,8 +32,8 @@
      créateur dans la file locale. Navigateurs : Bunkers OS est le
      navigateur d'OMEGA (Steve, 21:35 EST) — ILLIMITÉ, aucun plafond sur
      le nombre de sessions Bunkers OS en parallèle. Périmètre (Steve,
-     21:42 EST) : OMEGA gère les 15 sites, pas seulement les 6 applis
-     (6 applis + 9 portails). 15 navigateurs dédiés (Steve, 21:44–21:45
+     21:42 EST) : OMEGA gère les 16 sites, pas seulement les 6 applis
+     (7 applis + 9 portails). 16 navigateurs dédiés (Steve, 21:44–21:45
      EST) : UN navigateur Bunkers OS par site, chacun INDÉPENDANT — il
      travaille sur son site sans attendre les autres, les 15 en même
      temps, en parallèle ; un navigateur = un site = un travail
@@ -49,7 +49,7 @@
    - MODE AUTO-GESTION MAÎTRE — ACTIVÉ (Steve, 21:45 EST : « Lance le en
      mode auto-gestion maitre ») : la boîte démarre en mode maître —
      OMEGA est le maître auto-gestionnaire de l'écosystème : il gère
-     lui-même les 15 sites, ses 15 navigateurs indépendants, sa charge
+     lui-même les 16 sites, ses 16 navigateurs indépendants, sa charge
      de travail et son code source ; chaque cycle de 60 s vérifie,
      décide et enregistre (masterDecide) ; validation par les tests des
      6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) ; aucune poussée
@@ -71,14 +71,14 @@
      via la boîte sécurisée. Révocation : « Se déconnecter » efface les
      jetons locaux ET supprime la session côté serveur (POST
      /api/accounts/logout).
-   - Données toujours à jour (Steve, 21:26 EST, périmètre 15 sites
-     21:42 EST) : état des 15 sites (6 applis via /api/apps/status +
+   - Données toujours à jour (Steve, 21:26 EST, périmètre 16 sites
+     21:42 EST) : état des 16 sites (7 applis via /api/apps/status +
      9 portails vérifiés en direct), charge, fichiers téléversés
      revérifiés toutes les 60 s ; date de dernière mise à jour affichée ;
      si une donnée ne peut pas être vérifiée, la boîte le dit au lieu
      d'afficher une vieille donnée.
    - Achalandage analysé par OMEGA lui-même (Steve, 21:52 EST) : OMEGA
-     mesure lui-même le trafic des 15 sites (latence HEAD des portails +
+     mesure lui-même le trafic des 16 sites (latence HEAD des portails +
      response_ms des applis + demande navigateur + charge serveur) et
      FIXE la limite d'après l'achalandage réel (trafficLimit) : nombre
      de navigateurs ouverts, charge maximale autorisée. La limite n'est
@@ -94,12 +94,12 @@
      mélange plusieurs tâches (navigation + vérification + recherche +
      fichiers + code) est découpé (splitCombinedTasks) et exécuté EN
      MÊME TEMPS (combinedPlan) — navigation sur les onglets
-     indépendants, vérification des 15 sites, recherche par ask/ALPHA,
+     indépendants, vérification des 16 sites, recherche par ask/ALPHA,
      fichiers, code — avec l'auto-gestion maître et le compteur de
      charge ; les tâches lourdes sont mises en file si la charge est
      saturée (marge 10 %).
    - Connaissance parfaite de l'écosystème (Steve, 21:31 EST) :
-     assets/omega-knowledge.json (structure, 6 applis, 15 sites, compteurs,
+     assets/omega-knowledge.json (structure, 7 applis, 16 sites, compteurs,
      Top 25, remaster, Stronger, Booking, prix, liens, versions serveur) —
      chargé à l'ouverture, injecté dans les réponses, vérifié en direct
      contre /api/apps/status (écarts affichés). Régénéré quand une donnée
@@ -115,7 +115,7 @@
      « GitHub non configuré », sans jamais inventer ni demander de secret.
    - Auto-création de l'écosystème (Steve, 22:23 EST) : tout ce qu'OMEGA
      a besoin pour auto-créer l'écosystème est dans
-     assets/omega-knowledge.json (15 sites, structures, contenus,
+     assets/omega-knowledge.json (16 sites, structures, contenus,
      designs, compteurs, liens, serveur, dépôts à créer, routes, tests
      des 6 IA) ; ce qui lui manque, il le signale honnêtement au lieu
      de l'inventer ; une section sans information vérifiée reste vide.
@@ -150,7 +150,7 @@
      l'export Node (les `var` sont hissés mais pas leurs valeurs). */
   var CHUNK_SIZE = 5 * 1024 * 1024; // 5 Mo par morceau (reprise possible)
   var RETRY_DELAYS = [5000, 15000, 30000];
-  var TIERS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210]; // Tranches de 15 navigateurs (Steve, 21:49 + 22:21 EST ; +165/180/195/210 le 2026-12-05 22:31 EST : 4 serveurs stand-by Cloudflare Pages branchés, fame-standby-01 à 04 — limite gratuite Pages atteinte à 20 projets) — déclarée ici car l'export Node ci-dessous fait return avant le code navigateur.
+  var TIERS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210]; // Tranches de 16 navigateurs (Steve, 21:49 + 22:21 EST ; +165/180/195/210 le 2026-12-05 22:31 EST : 4 serveurs stand-by Cloudflare Pages branchés, fame-standby-01 à 04 — limite gratuite Pages atteinte à 20 projets) — déclarée ici car l'export Node ci-dessous fait return avant le code navigateur.
   var STRUCTURE_TARGETS = ["relay", "marketpulse", "business ultimum", "bunkers", "wb1", "omega ai", "omega", "stevefame", "steve fame", "famesoftware", "fame software", "the fame corporation", "corporation", "r3r", "chikas", "famestyle", "fame style", "ftn", "el padre", "king cognac", "portail", "application", "appli", "serveur", "architecture", "depot", "github", "code source", "site web", "site "];
   var STRUCTURE_ACTIONS = ["publie", "publier", "pousse", "pousser", "deploie", "deployer", "modifie", "modifier", "change", "changer", "supprime", "supprimer", "cree", "creer", "ajoute", "ajouter", "met a jour", "mettre a jour", "corrige", "corriger", "repare", "reparer", "code", "developpe", "developper"];
   /* Réponse déterministe d'accès GitHub (gabarit 00:15 EST) + clés
@@ -232,7 +232,7 @@
     if (hasAny(n, ["navigateur", "navigateurs", "va sur le site", "visite le site", "ouvre le site", "ouvre ce site"]))
       return { route: "browser", assistants: [], needsConfirm: false };
     /* « Ouvre Relay / le portail Steve Fame / WB1… » : ouvrir + nom d'un
-       des 15 sites = navigateur (route combinée : chaque site a son
+       des 16 sites = navigateur (route combinée : chaque site a son
        navigateur Bunkers OS dédié). */
     if (n.indexOf("ouvr") !== -1 && hasAny(n, ["relay", "marketpulse", "business ultimum", "bunkers", "wb1", "omega", "stevefame", "steve fame", "famesoftware", "fame software", "corporation", "r3r", "chikas", "famestyle", "fame style", "ftn", "el padre", "king cognac", "portail", "appli", "application", "site"]))
       return { route: "browser", assistants: [], needsConfirm: false };
@@ -329,13 +329,13 @@
     if (k.login) lines.push("Connexion (flottante seulement, jamais intégrée dans la page) : " + (typeof k.login === "string" ? k.login : (k.login.flow || "")) + (k.login.menu_buttons ? " Menu : " + k.login.menu_buttons : ""));
     if (k.device) lines.push("Vérification de l'appareil (sécurité renforcée) : " + (typeof k.device === "string" ? k.device : (k.device.rule || "")));
     if (k.checkups) lines.push("Check-up double PIN variables : " + (typeof k.checkups === "string" ? k.checkups : (k.checkups.rule || "")));
-    lines.push("Périmètre OMEGA : 15 sites (6 applis + 9 portails) — OMEGA gère les 15 sites, pas seulement les 6 applis.");
+    lines.push("Périmètre OMEGA : 16 sites (7 applis + 9 portails) — OMEGA gère les 16 sites, pas seulement les 6 applis.");
     k.apps.forEach(function (a) { lines.push("- " + a.name + " v" + (a.version || "?") + " — " + (a.url || "")); });
     if (Array.isArray(k.portals)) {
       lines.push("Portails (9) :");
       k.portals.forEach(function (p) { lines.push("- " + p.name + " — " + (p.url || "") + (p.status ? " (" + p.status + ")" : " (en ligne)")); });
     }
-    if (k.browsers) lines.push("Navigateurs Bunkers OS : FONCTIONNELS (onglets réels, un par slot) — 15 dédiés indépendants, un par site, en parallèle et en même temps ; paliers 15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 / 165 / 180 / 195 / 210 décidés par OMEGA selon la demande, auto-switch d'une tranche par cycle de 60 s ; règle dure : charge serveur jamais au-delà de 80-85 %, toujours 15-20 % de marge réservée aux requêtes des clients, ouvertures bloquées avant 100 % ; point dur 10 % de marge = ralentissement obligatoire, jamais franchi ; accès direct transmis par le serveur (jetons opaques) ; plafond 210 (14 tranches — 4 serveurs stand-by Cloudflare Pages branchés, limite gratuite Pages atteinte à 20 projets).");
+    if (k.browsers) lines.push("Navigateurs Bunkers OS : FONCTIONNELS (onglets réels, un par slot) — 16 dédiés indépendants, un par site, en parallèle et en même temps ; paliers 15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 / 165 / 180 / 195 / 210 décidés par OMEGA selon la demande, auto-switch d'une tranche par cycle de 60 s ; règle dure : charge serveur jamais au-delà de 80-85 %, toujours 15-20 % de marge réservée aux requêtes des clients, ouvertures bloquées avant 100 % ; point dur 10 % de marge = ralentissement obligatoire, jamais franchi ; accès direct transmis par le serveur (jetons opaques) ; plafond 210 (14 tranches — 4 serveurs stand-by Cloudflare Pages branchés, limite gratuite Pages atteinte à 20 projets).");
     if (k.address) lines.push("Adresse : tu t'adresses à Steve uniquement en l'appelant « MAÎTRE FAME » — dans toutes tes réponses et tous tes messages à lui, pour l'instant ; jamais « Steve », jamais un autre nom. Les libellés factuels (portail « Steve Fame », artiste « Steve Fame ») restent inchangés : ce sont des noms de site et de contenu, pas la façon de t'adresser à lui.");
     if (k.github) {
       var g = k.github;
@@ -348,10 +348,10 @@
       if (g.access_rule) lines.push("GitHub — ACCÈS (règle prioritaire, à appliquer avant toute autre chose sur GitHub) : " + g.access_rule);
       lines.push("GitHub (org thefamecorporation, compte thastevefame, " + githubStatusLabel() + ") : lecture via GET /api/omega/github/read?owner=thefamecorporation&repo=<repo>&path=<chemin> (admin/créateur seul, lecture seule, 30 req/10 min, fichier ≤ 1 Mo, path vide = listage du dossier) ; dépôts existants : " + (g.repos_existing || []).join(", ") + " ; dépôts à créer par MAÎTRE FAME : " + (g.repos_to_create || []).join(", ") + " ; jeton de lecture GITHUB_READ_TOKEN : " + (g.token && g.token.status ? g.token.status : "non posé") + " — tant qu'il est absent, la route répond 503 et tu réponds honnêtement « GitHub non configuré », sans jamais inventer de contenu ni demander de mot de passe ou de jeton dans le chat ; écritures : aucune route directe, uniquement evolution/propose → tests des 6 IA → evolution/apply avec le feu vert explicite de MAÎTRE FAME.");
     }
-    if (k.autocreate) lines.push("Auto-création de l'écosystème : tu peux auto-créer les 15 sites toi-même — structure, contenus, designs, compteurs, liens, serveur, dépôts GitHub à créer, routes, tests des 6 IA comme validation — tout est dans ce référentiel ; si quelque chose te manque (un dépôt, un jeton, une information), tu le signales honnêtement au lieu de l'inventer, et une section sans information vérifiée reste vide en attendant les vraies informations.");
-    if (k.traffic) lines.push("Achalandage (mesuré par OMEGA lui-même, " + (k.traffic.measured_at || "?") + ") : " + (k.traffic.sites_online != null ? k.traffic.sites_online + "/15 sites en ligne" : "sites non mesurés") + ", latence moyenne " + (k.traffic.avg_latency_ms != null ? k.traffic.avg_latency_ms + " ms" : "non mesurée") + " — la limite (navigateurs + charge max) est fixée par cet achalandage et recalculée à chaque cycle ; visites : non mesurables (beacon inactif) ; écoutes : non mesurables.");
+    if (k.autocreate) lines.push("Auto-création de l'écosystème : tu peux auto-créer les 16 sites toi-même — structure, contenus, designs, compteurs, liens, serveur, dépôts GitHub à créer, routes, tests des 6 IA comme validation — tout est dans ce référentiel ; si quelque chose te manque (un dépôt, un jeton, une information), tu le signales honnêtement au lieu de l'inventer, et une section sans information vérifiée reste vide en attendant les vraies informations.");
+    if (k.traffic) lines.push("Achalandage (mesuré par OMEGA lui-même, " + (k.traffic.measured_at || "?") + ") : " + (k.traffic.sites_online != null ? k.traffic.sites_online + "/16 sites en ligne" : "sites non mesurés") + ", latence moyenne " + (k.traffic.avg_latency_ms != null ? k.traffic.avg_latency_ms + " ms" : "non mesurée") + " — la limite (navigateurs + charge max) est fixée par cet achalandage et recalculée à chaque cycle ; visites : non mesurables (beacon inactif) ; écoutes : non mesurables.");
     if (k.multitask) lines.push("Multi-tâches combiné au maximum : OMEGA combine navigation, vérification, recherche, fichiers et code en même temps, sur ses navigateurs indépendants, avec l'auto-gestion maître et le compteur de charge ; tâches lourdes en file si charge saturée (marge 10 %).");
-    if (k.master_mode) lines.push("Mode auto-gestion maître : ACTIF — OMEGA gère lui-même les 15 sites, ses 15 navigateurs, sa charge et son code source ; validation par les 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) ; aucune poussée en ligne sans le feu vert explicite de MAÎTRE FAME.");
+    if (k.master_mode) lines.push("Mode auto-gestion maître : ACTIF — OMEGA gère lui-même les 16 sites, ses 16 navigateurs, sa charge et son code source ; validation par les 6 IA (ALPHA, BETA, GAMMA, DELTA, EPSILON + Kit) ; aucune poussée en ligne sans le feu vert explicite de MAÎTRE FAME.");
     if (k.chat) lines.push("Boîte de chat : " + (typeof k.chat === "string" ? k.chat : (k.chat.copy || "")));
     if (k.dispatch) lines.push("Répartiteur & SAO : " + (typeof k.dispatch === "string" ? k.dispatch : (k.dispatch.panel || "")));
     if (k.server) {
@@ -534,10 +534,10 @@
     });
     return out;
   }
-  /* Vérification 15 sites (Steve, 21:42 EST) : siteStatuses = [{slug, status}]
+  /* Vérification 16 sites (Steve, 21:42 EST) : siteStatuses = [{slug, status}]
      (status HTTP : 200/301 en ligne, 404, 0 = non vérifiable). Les 5 portails
-     artistes en staging sont conformes à l'attendu en 404 (dépôts à créer) ;
-     un 200 pour l'un d'eux est une bonne nouvelle (dépôt créé), pas un écart. */
+     artistes sont en ligne (r3rproduction, depuis 2026-12-06/07) ;
+     un 404 pour l'un d'eux est un écart. */
   function verifySites15(siteStatuses, k) {
     var out = { checked: 0, ok: 0, online: 0, staging: 0, mismatches: [] };
     if (!siteStatuses || !Array.isArray(siteStatuses) || !k) return out;
@@ -562,9 +562,9 @@
     });
     return out;
   }
-  /* Navigateurs dédiés (Steve, 21:44–21:45 EST) : 15 slots Bunkers OS, un
+  /* Navigateurs dédiés (Steve, 21:44–21:45 EST) : 16 slots Bunkers OS, un
      par site, INDÉPENDANTS — chacun travaille sur son site sans attendre
-     les autres, les 15 en même temps, en parallèle. Un navigateur = un
+     les autres, les 16 en même temps, en parallèle. Un navigateur = un
      site = un travail indépendant et simultané. Aucune file partagée. */
   function browserSlots15(k) {
     if (!k || !Array.isArray(k.apps) || !Array.isArray(k.portals)) return [];
@@ -589,7 +589,7 @@
     (tasks || []).forEach(function (t) { if (t.slot === slot.id && (t.status === "direct" || t.status === "direct-attente")) busy = true; });
     return { slot: slot.id, site: slot.site, status: busy ? "direct-attente" : "direct" };
   }
-  /* État des 15 slots pour le compteur de charge : combien de navigateurs
+  /* État des 16 slots pour le compteur de charge : combien de navigateurs
      travaillent (direct), combien attendent leur propre slot, combien sont
      libres — suivi des 15, sans jamais en simuler un ouvert. */
   function slotsStatus15(slots, tasks) {
@@ -611,8 +611,7 @@
   /* Paliers de montée en charge (Steve, 21:49 + 21:51 EST, complétés
      22:21 EST : 15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 —
      tranches de 15 ; étendus 22:31 EST : +165 / 180 / 195 / 210, plafond
-     210, par les 4 serveurs stand-by Cloudflare Pages branchés) : 15 de
-     base (un par site), puis 30, 45, 60, 75, 90, 105, 120, 135, 150, 165,
+     210, par les 4 serveurs stand-by Cloudflare Pages branchés) : 16 de base (un par site), puis 30, 45, 60, 75, 90, 105, 120, 135, 150, 165,
      180, 195, 210 selon la demande. OMEGA décide lui-même d'ouvrir
      plus de navigateurs quand il en ressent le besoin.
      AUTO-SWITCH (Steve, 22:22 EST) : OMEGA bascule AUTOMATIQUEMENT
@@ -671,13 +670,13 @@
     if (openCount == null || tier == null) return false;
     return openCount < tier;
   }
-  /* Slots supplémentaires au-delà des 15 dédiés : flottants (sans site
+  /* Slots supplémentaires au-delà des 16 dédiés : flottants (sans site
      fixe), attribués au site qui a le plus de travail en attente. Chaque
      slot supplémentaire reste un navigateur indépendant (son propre onglet). */
   function extraBrowserSlots(tier) {
     var out = [];
-    if (!tier || tier <= 15) return out;
-    for (var i = 16; i <= tier; i++) {
+    if (!tier || tier <= 16) return out;
+    for (var i = 17; i <= tier; i++) {
       out.push({ id: "bunkers-os-" + i, site: null, name: "Navigateur supplémentaire " + i, url: "", browser: "bunkers-os", independent: true, extra: true });
     }
     return out;
@@ -703,7 +702,7 @@
     return base;
   }
   /* Limite fixée par l'achalandage (Steve, 21:52 EST) : OMEGA analyse
-     l'achalandage des 15 sites LUI-MÊME et FIXE la limite d'après
+     l'achalandage des 16 sites LUI-MÊME et FIXE la limite d'après
      l'achalandage réel — nombre de navigateurs ouverts, charge maximale
      autorisée. La limite n'est PAS fixe : OMEGA la recalcule à chaque
      cycle d'après l'achalandage mesuré, en gardant la marge de sécurité
@@ -714,7 +713,7 @@
      Visites (Web Analytics, beacon inactif) et écoutes (/api/listens
      404) : NON mesurables pour l'instant — affichées comme telles.
      Plafonds d'achalandage : latence moyenne > 2000 ms → 15 ; > 1000 ms
-     → 30 ; > 500 ms → 60. Sites en ligne < 10 → 30 ; < 15 → 60. */
+     → 30 ; > 500 ms → 60. Sites en ligne < 10 → 30 ; < 16 → 60. */
   function trafficLimit(t) {
     t = t || {};
     var tier = browserTierFor(t.demand || 0, t.level || "ok");
@@ -727,8 +726,8 @@
     }
     var online = t.sitesOnline;
     if (online != null) {
-      if (online < 10 && tier > 30) { tier = 30; reasons.push(online + "/15 sites en ligne (< 10)"); }
-      else if (online < 15 && tier > 60) { tier = 60; reasons.push(online + "/15 sites en ligne (< 15)"); }
+      if (online < 10 && tier > 30) { tier = 30; reasons.push(online + "/16 sites en ligne (< 10)"); }
+      else if (online < 16 && tier > 60) { tier = 60; reasons.push(online + "/16 sites en ligne (< 16)"); }
     }
     return { tier: tier, maxBrowsers: tier, reason: reasons.length ? reasons.join(" ; ") : "" };
   }
@@ -806,10 +805,10 @@
        trafficLimit recalcule le palier à chaque cycle. */
     var lim = trafficLimit({ demand: f.browserDemand || 0, level: level, avgLatencyMs: f.traffic ? f.traffic.avgLatencyMs : null, sitesOnline: f.traffic ? f.traffic.sitesOnline : null });
     var tier = lim.tier;
-    var out = { action: "verifier", note: "Maître : vérification des 15 sites en cours…", tier: tier };
+    var out = { action: "verifier", note: "Maître : vérification des 16 sites en cours…", tier: tier };
     if (sites && sites.mismatches && sites.mismatches.length) {
       out.action = "incident";
-      out.note = "Maître : " + sites.mismatches.length + " écart(s) sur les 15 sites — incident enregistré, correctif à proposer (aucune modification appliquée sans feu vert)";
+      out.note = "Maître : " + sites.mismatches.length + " écart(s) sur les 16 sites — incident enregistré, correctif à proposer (aucune modification appliquée sans feu vert)";
       return out;
     }
     if (level === "sature") {
@@ -823,9 +822,9 @@
       if (tier > 15) out.note += " — palier navigateurs " + tier + " (OMEGA monte en charge)";
       return out;
     }
-    if (sites && sites.checked >= 15 && sites.ok === sites.checked) {
+    if (sites && sites.checked >= 16 && sites.ok === sites.checked) {
       out.action = "rien";
-      out.note = "Maître : 15/15 sites conformes, charge normale — rien à faire";
+      out.note = "Maître : 15/16 sites conformes, charge normale — rien à faire";
       if (f.currentTier != null) {
         /* Auto-switch (Steve, 22:22 EST) : une tranche par cycle, montée
            ou descente, pour garder l'écosystème stable. */
@@ -1999,9 +1998,9 @@
     plan.parallel.forEach(function (sub) {
       if (sub.route === "browser") {
         var msg;
-        if (/15 navigateurs|tous les navigateurs|ouvre les navigateurs/i.test(sub.text)) {
+        if (/16 navigateurs|tous les navigateurs|ouvre les navigateurs/i.test(sub.text)) {
           var res = openAllSiteBrowsers();
-          msg = "Navigateurs : " + res.opened + " onglet(s) ouvert(s), " + res.reused + " réutilisé(s), " + res.blocked + " bloqué(s) — les 15 sites en même temps, chacun indépendant.";
+          msg = "Navigateurs : " + res.opened + " onglet(s) ouvert(s), " + res.reused + " réutilisé(s), " + res.blocked + " bloqué(s) — les 16 sites en même temps, chacun indépendant.";
         } else {
           var task = recordBrowserTask(sub.text);
           if (task.slot && task.site) {
@@ -2022,7 +2021,7 @@
       } else if (sub.route === "state" || sub.route === "bug") {
         fetchFreshness().then(function () {
           var f = state.fresh;
-          bubble("omega", "Vérification : " + (f.appsOk != null ? f.appsOk + "/6 applis en ligne" : "applis non vérifiées") + (f.sites ? ", " + f.sites.online + "/15 sites en ligne (" + f.sites.staging + " en staging)" : "") + (f.traffic && f.traffic.avgLatencyMs != null ? ", latence moyenne " + f.traffic.avgLatencyMs + " ms" : "") + ".");
+          bubble("omega", "Vérification : " + (f.appsOk != null ? f.appsOk + "/7 applis en ligne" : "applis non vérifiées") + (f.sites ? ", " + f.sites.online + "/16 sites en ligne (" + f.sites.staging + " en staging)" : "") + (f.traffic && f.traffic.avgLatencyMs != null ? ", latence moyenne " + f.traffic.avgLatencyMs + " ms" : "") + ".");
           pushHist("omega", "Vérification combinée terminée.");
           finish();
         }).catch(function () { bubble("omega", "Vérification impossible pour l'instant (serveur injoignable)."); finish(); });
@@ -2259,7 +2258,7 @@
       return true;
     }
     if (cmd === "gestion") {
-      commandAnswer(text, "Centre de gestion des 6 applis :<br>" + commandLinks(apps) + "<br>Commandes utiles : /statut (état réel), /navigateurs (les 15 navigateurs Bunkers OS), /bugs (journal des bugs). Le travail sur la structure est réservé à MAÎTRE FAME.", "Centre de gestion affiché.");
+      commandAnswer(text, "Centre de gestion des 6 applis :<br>" + commandLinks(apps) + "<br>Commandes utiles : /statut (état réel), /navigateurs (les 16 navigateurs Bunkers OS), /bugs (journal des bugs). Le travail sur la structure est réservé à MAÎTRE FAME.", "Centre de gestion affiché.");
       return true;
     }
     if (cmd === "console") {
@@ -2336,7 +2335,7 @@
         pushHist("omega", "Navigateur Zeta ouvert : " + navUrl + ".");
       } else {
         renderZetaPanel();
-        bubble("omega", "Voici tes navigateurs Zeta — tape n'importe quelle adresse, ou choisis un des 15 sites.");
+        bubble("omega", "Voici tes navigateurs Zeta — tape n'importe quelle adresse, ou choisis un des 16 sites.");
         pushHist("omega", "Panneau Navigateurs Zeta affiché.");
       }
       return true;
@@ -2432,15 +2431,15 @@
     }
     if (cls.route === "browser") {
       bubble("user", esc(text)); pushHist("user", text);
-      var openAll = /15 navigateurs|tous les navigateurs|ouvre les navigateurs|ouvre tous/i.test(text);
+      var openAll = /16 navigateurs|tous les navigateurs|ouvre les navigateurs|ouvre tous/i.test(text);
       if (openAll) {
         var res = openAllSiteBrowsers();
-        var msg = "J'ouvre les 15 navigateurs Bunkers OS, un par site, en même temps : " + res.opened + " onglet(s) ouvert(s), " + res.reused + " déjà ouvert(s) (réutilisés), " + res.blocked + " bloqué(s).";
+        var msg = "J'ouvre les 16 navigateurs Bunkers OS, un par site, en même temps : " + res.opened + " onglet(s) ouvert(s), " + res.reused + " déjà ouvert(s) (réutilisés), " + res.blocked + " bloqué(s).";
         if (res.blockedCharge) msg += " Ouverture bloquée par le compteur de charge : 15 à 20 % de marge serveur restent réservés aux requêtes des clients, la charge ne doit jamais atteindre 100 %.";
         else if (res.blocked) msg += " Si des onglets sont bloqués, autorise les fenêtres pop-up pour ce site et redis-le moi — je n'ouvre jamais un onglet simulé.";
         msg += " Chaque navigateur est indépendant : il travaille sur son site sans attendre les autres. Palier actuel " + currentBrowserTier() + " (15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 / 165 / 180 / 195 / 210 selon la demande).";
         bubble("omega", msg);
-        pushHist("omega", "Ouverture des 15 navigateurs : " + res.opened + " ouverts, " + res.reused + " réutilisés, " + res.blocked + " bloqués.");
+        pushHist("omega", "Ouverture des 16 navigateurs : " + res.opened + " ouverts, " + res.reused + " réutilisés, " + res.blocked + " bloqués.");
         return;
       }
       var task = recordBrowserTask(text);
@@ -2466,7 +2465,7 @@
           else tmsg = "Je n'ai pas pu ouvrir l'onglet pour " + anyUrl + " : ton navigateur bloque les fenêtres pop-up. Autorise-les pour ce site et redis-le moi.";
         } else {
           renderZetaPanel();
-          tmsg = "Voici tes navigateurs Zeta — tape n'importe quelle adresse, ou choisis un des 15 sites : le Bouclier analyse, puis tu te connectes toi-même dedans.";
+          tmsg = "Voici tes navigateurs Zeta — tape n'importe quelle adresse, ou choisis un des 16 sites : le Bouclier analyse, puis tu te connectes toi-même dedans.";
         }
       }
       bubble("omega", tmsg);
@@ -2641,11 +2640,11 @@
     var bs = state.knowledge ? slotsStatus15(browserSlots15(state.knowledge), loadBrowserTasks()) : null;
     var tier = currentBrowserTier();
     var openN = countOpenBrowserTabs();
-    if (bs) sum += " — navigateurs Bunkers OS : 15 dédiés indépendants (1 par site, en même temps), " + bs.active + " actif(s), " + bs.waiting + " en attente de son slot, " + bs.idle + " libre(s), " + openN + " onglet(s) réellement ouvert(s) — palier " + tier + " / 210 (15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 / 165 / 180 / 195 / 210 selon la demande, plafond 210) — marge serveur " + marginRule(l.level).margin + " réservée (normale 15-20 %, point dur 10 % = ralentissement obligatoire, jamais 100 %)";
-    else sum += " — navigateurs Bunkers OS : 15 dédiés (1 par site), " + openN + " onglet(s) ouvert(s) — palier " + tier + " / 210 — marge serveur " + marginRule(l.level).margin + " réservée, jamais 100 %";
+    if (bs) sum += " — navigateurs Bunkers OS : 16 dédiés indépendants (1 par site, en même temps), " + bs.active + " actif(s), " + bs.waiting + " en attente de son slot, " + bs.idle + " libre(s), " + openN + " onglet(s) réellement ouvert(s) — palier " + tier + " / 210 (15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 / 165 / 180 / 195 / 210 selon la demande, plafond 210) — marge serveur " + marginRule(l.level).margin + " réservée (normale 15-20 %, point dur 10 % = ralentissement obligatoire, jamais 100 %)";
+    else sum += " — navigateurs Bunkers OS : 16 dédiés (1 par site), " + openN + " onglet(s) ouvert(s) — palier " + tier + " / 210 — marge serveur " + marginRule(l.level).margin + " réservée, jamais 100 %";
     if (state.fresh.traffic) {
       var tr = state.fresh.traffic;
-      sum += " — achalandage : latence moyenne " + (tr.avgLatencyMs != null ? tr.avgLatencyMs + " ms" : "non mesurée") + ", " + (tr.sitesOnline != null ? tr.sitesOnline : "?") + "/15 sites en ligne — limite navigateurs fixée par l'achalandage : " + tier + "/210 (visites : non mesurables, beacon inactif ; écoutes : non mesurables)";
+      sum += " — achalandage : latence moyenne " + (tr.avgLatencyMs != null ? tr.avgLatencyMs + " ms" : "non mesurée") + ", " + (tr.sitesOnline != null ? tr.sitesOnline : "?") + "/16 sites en ligne — limite navigateurs fixée par l'achalandage : " + tier + "/210 (visites : non mesurables, beacon inactif ; écoutes : non mesurables)";
     }
     if (state.fresh.master) sum += " — " + state.fresh.master.note;
     if (l.updatedAt) sum += " — vérifié à " + fmtTime(l.updatedAt);
@@ -2679,10 +2678,10 @@
   function renderFresh() {
     if (!els.fresh) return;
     var parts = [];
-    if (state.fresh.appsAt) parts.push("applis : " + (state.fresh.appsOk != null ? state.fresh.appsOk + "/6 en ligne" : "vérification échouée") + " à " + fmtTime(state.fresh.appsAt));
+    if (state.fresh.appsAt) parts.push("applis : " + (state.fresh.appsOk != null ? state.fresh.appsOk + "/7 en ligne" : "vérification échouée") + " à " + fmtTime(state.fresh.appsAt));
     else parts.push("applis : vérification en cours…");
-    if (state.fresh.sitesAt && state.fresh.sites) parts.push("sites : " + state.fresh.sites.online + "/15 en ligne (" + state.fresh.sites.staging + " portails artistes en staging) à " + fmtTime(state.fresh.sitesAt));
-    else parts.push("sites : vérification des 15 en cours…");
+    if (state.fresh.sitesAt && state.fresh.sites) parts.push("sites : " + state.fresh.sites.online + "/16 en ligne (" + state.fresh.sites.staging + " portails artistes en staging) à " + fmtTime(state.fresh.sitesAt));
+    else parts.push("sites : vérification des 16 en cours…");
     if (state.fresh.loadAt) parts.push("charge : vérifiée à " + fmtTime(state.fresh.loadAt));
     else parts.push("charge : vérification en cours…");
     if (state.creatorVerified) parts.push(state.fresh.uploadsAt ? ("fichiers serveur : " + state.fresh.uploadsCount + " à " + fmtTime(state.fresh.uploadsAt)) : "fichiers serveur : non vérifiés");
@@ -2695,7 +2694,7 @@
     var v = state.fresh.verify || { checked: 0, ok: 0, mismatches: [] };
     var s = state.fresh.sites;
     var txt = "Référentiel écosystème du " + (state.knowledge.generated_at || "?") + " — " + v.ok + "/" + v.checked + " applis conformes en direct";
-    if (s) txt += " — " + s.online + "/15 sites en ligne (" + s.staging + " portails artistes en staging, dépôts à créer)";
+    if (s) txt += " — " + s.online + "/16 sites en ligne (" + s.staging + " portails artistes en staging)";
     if (s && s.mismatches.length) txt += " — écarts sites : " + s.mismatches.join(" ; ");
     else if (v.mismatches.length) txt += " — écarts : " + v.mismatches.join(" ; ");
     else txt += " — aucun écart détecté";
@@ -2720,7 +2719,7 @@
       ? getJSON(UPLOAD_LIST_URL, true).then(function (r) { return r; }).catch(function () { return { ok: false }; })
       : Promise.resolve(null);
     /* Vérification des 9 portails en direct (HEAD, même origine) — avec
-       les 6 applis de /api/apps/status, cela fait les 15 sites vérifiés
+       les 7 applis de /api/apps/status, cela fait les 16 sites vérifiés
        toutes les 60 s par le maître. Sans référentiel chargé, ce tour est
        sauté (le tour suivant le fera). */
     var sitesP = (!state.knowledge || !Array.isArray(state.knowledge.portals))
@@ -2752,7 +2751,7 @@
         state.fresh.sitesAt = new Date().toISOString();
         state.fresh.sitesOk = state.fresh.sites.online;
         /* Achalandage (Steve, 21:52 EST) : OMEGA mesure lui-même la latence
-           des 9 portails (HEAD chronométré) + celle des 6 applis
+           des 9 portails (HEAD chronométré) + celle des 7 applis
            (response_ms de /api/apps/status) — c'est cette mesure qui FIXE
            la limite (trafficLimit). Visites et écoutes : non mesurables
            (beacon inactif, /api/listens 404) — affichées comme telles. */
@@ -2790,7 +2789,7 @@
   /* Demandes navigateur Bunkers OS — FONCTIONNELLES (Steve, 21:49 EST) :
      la boîte ouvre VRAIMENT un onglet par slot (window.open, nom de
      fenêtre = slot, donc un onglet déjà ouvert est réutilisé, jamais
-     dupliqué). 15 slots dédiés, un par site, indépendants et simultanés ;
+     dupliqué). 16 slots dédiés, un par site, indépendants et simultanés ;
      paliers 15 / 30 / 45 / 60 / 75 / 90 / 105 / 120 / 135 / 150 / 165 / 180 / 195 / 210 décidés par OMEGA selon la demande. Si le
      navigateur bloque l'ouverture (pop-up), c'est dit honnêtement. */
   var browserTabs = {}; // slotId -> handle window (session seulement, jamais persisté)
@@ -2913,8 +2912,8 @@
     var allBtn = card.querySelector(".zeta-all");
     if (allBtn) allBtn.addEventListener("click", function () {
       var res = openAllSiteBrowsers();
-      setStatus("15 navigateurs Zeta : " + res.opened + " ouvert(s), " + res.reused + " réutilisé(s), " + res.blocked + " bloqué(s).");
-      pushHist("omega", "Ouverture des 15 navigateurs Zeta : " + res.opened + " ouverts, " + res.reused + " réutilisés, " + res.blocked + " bloqués.");
+      setStatus("16 navigateurs Zeta : " + res.opened + " ouvert(s), " + res.reused + " réutilisé(s), " + res.blocked + " bloqué(s).");
+      pushHist("omega", "Ouverture des 16 navigateurs Zeta : " + res.opened + " ouverts, " + res.reused + " réutilisés, " + res.blocked + " bloqués.");
     });
     return card;
   }
@@ -2932,14 +2931,14 @@
     return trafficLimit({ demand: loadBrowserTasks().length, level: state.load.level, avgLatencyMs: tr.avgLatencyMs, sitesOnline: tr.sitesOnline }).tier;
   }
   /* Ralentissement obligatoire (marge 10 % atteinte) : ferme les onglets
-     des slots supplémentaires (bunkers-os-16+) — les 15 dédiés, un par
+     des slots supplémentaires (bunkers-os-17+) — les 16 dédiés, un par
      site, restent ouverts. Appelé par le cycle maître quand la charge
      est saturée. */
   function closeExtraBrowsers() {
     var closed = 0;
     Object.keys(browserTabs).forEach(function (id) {
       var n = parseInt(String(id).replace("bunkers-os-", ""), 10);
-      if (!(n > 15)) return;
+      if (!(n > 16)) return;
       var w = browserTabs[id];
       if (w && !w.closed) { try { w.close(); } catch (e) { /* fermeture impossible */ } closed++; }
       delete browserTabs[id];

@@ -6,7 +6,7 @@
 
    Ce que ce module fait (navigateur) :
    - ask() : conversation FR/EN. Essaie d'abord POST /api/omega/generate
-     {kind:"text"} (live v1.3.52) ; en 404 il bascule sur POST
+     {kind:"text"} (live v1.3.64) ; en 404 il bascule sur POST
      /api/omega/ask (live, Workers AI llama) et le dit.
      Aucune réponse inventée : en échec, l'erreur serveur est affichée.
    - createSong() : paroles + structure via ask() (texte réel). JAMAIS de
@@ -57,7 +57,7 @@
        /api/omega/tasks + /api/omega/memory (401 sans jeton admin),
        /api/omega/analysis/latest|run (401 sans session owner/admin),
        /api/accounts/role|refresh (401 sans session),
-       /api/visitors, /api/listens/total (stevefame : 194 250),
+       /api/visitors, /api/listens/total (stevefame — total de référence : 2 141 191 ; la route répondait 194 250, compteur partiel, à la vérification),
        /api/privacy/status, /api/omega/evolution/state|log.
      MANQUANTES (aucune route, ni live ni P0) : recherche web,
        courriel, calendrier, navigateur piloté, /api/stats,
@@ -69,32 +69,32 @@
   var VERSION = "1.0.0";
   var DATE = "2026-12-09";
   var SERVER = "https://fame-server.thastevefame.workers.dev";
-  var LIVE_VERSION = "1.3.52";
-  var P0_VERSION = "1.3.51";
+  var LIVE_VERSION = "1.3.64";
+  var P0_VERSION = "1.3.64";
 
   /* --- Table des routes : ce qui est branché, sur quoi, ou manquant. --- */
   var ROUTES = {
-    ask:        { method: "POST", path: "/api/omega/ask",             state: "live",    note: "Texte (Workers AI llama-3.3-70b), live v1.3.52." },
-    generate:   { method: "POST", path: "/api/omega/generate",        state: "live",      note: "Génération unifiée (texte/image/voix ; vidéo 503). Live v1.3.52 (vérifié)." },
-    image:      { method: "POST", path: "/api/omega/image/generate",  state: "live",    note: "Image JPEG brute (flux-1-schnell), live v1.3.52." },
-    voice:      { method: "POST", path: "/api/omega/voice/synthesize",state: "live",    note: "Voix parlée MP3 (Deepgram Aura), live v1.3.52. Parole seulement, pas de chant." },
-    evaluate:   { method: "POST", path: "/api/omega/evaluate",        state: "live",    note: "Évaluation texte, live v1.3.52." },
-    master:     { method: "POST", path: "/api/omega/master",          state: "live",      note: "Analyse MP3 réelle + 503 mastering_not_configured. Live v1.3.52 (vérifié, FormData file)." },
-    capabilities:{ method: "GET", path: "/api/omega/capabilities",    state: "live",    note: "État vivant des capacités, live v1.3.52." },
-    health:     { method: "GET",  path: "/api/health",                state: "live",    note: "Santé serveur, live v1.3.52." },
-    load:       { method: "GET",  path: "/api/omega/load",            state: "live",    note: "Charge + file serveur, live v1.3.52." },
-    driveConfig:{ method: "GET",  path: "/api/omega/drive/config",    state: "live",      note: "Config Drive (compte de service, configured:true). Live v1.3.52 (vérifié)." },
+    ask:        { method: "POST", path: "/api/omega/ask",             state: "live",    note: "Texte (Workers AI llama-3.3-70b), live v1.3.64." },
+    generate:   { method: "POST", path: "/api/omega/generate",        state: "live",      note: "Génération unifiée (texte/image/voix ; vidéo 503). Live v1.3.64 (vérifié)." },
+    image:      { method: "POST", path: "/api/omega/image/generate",  state: "live",    note: "Image JPEG brute (flux-1-schnell), live v1.3.64." },
+    voice:      { method: "POST", path: "/api/omega/voice/synthesize",state: "live",    note: "Voix parlée MP3 (Deepgram Aura), live v1.3.64. Parole seulement, pas de chant." },
+    evaluate:   { method: "POST", path: "/api/omega/evaluate",        state: "live",    note: "Évaluation texte, live v1.3.64." },
+    master:     { method: "POST", path: "/api/omega/master",          state: "live",      note: "Analyse MP3 réelle + 503 mastering_not_configured. Live v1.3.64 (vérifié, FormData file)." },
+    capabilities:{ method: "GET", path: "/api/omega/capabilities",    state: "live",    note: "État vivant des capacités, live v1.3.64." },
+    health:     { method: "GET",  path: "/api/health",                state: "live",    note: "Santé serveur, live v1.3.64." },
+    load:       { method: "GET",  path: "/api/omega/load",            state: "live",    note: "Charge + file serveur, live v1.3.64." },
+    driveConfig:{ method: "GET",  path: "/api/omega/drive/config",    state: "live",      note: "Config Drive (compte de service, configured:true). Live v1.3.64 (vérifié)." },
     driveStatus:{ method: "GET",  path: "/api/omega/drive/status",    state: "live",    note: "Drive configuré + quota. 401 sans session (live)." },
     driveList:  { method: "GET",  path: "/api/omega/drive/list",      state: "live",    note: "Liste Drive serveur. 401 sans session (live)." },
     tasks:      { method: "GET",  path: "/api/omega/tasks",           state: "live",    note: "File serveur. Admin seul : 401 sans jeton admin (live)." },
     memory:     { method: "GET",  path: "/api/omega/memory",          state: "live",    note: "Mémoire serveur. Admin seul : 401 sans jeton admin (live)." },
-    analysisLatest:{ method: "GET", path: "/api/omega/analysis/latest", state: "live",   note: "Dernière analyse de minuit. Live v1.3.52, 401 sans session owner/admin (vérifié)." },
-    analysisRun:{ method: "POST", path: "/api/omega/analysis/run",    state: "live",     note: "Déclenche l'analyse (admin seul). Live v1.3.52 (vérifié)." },
-    accountsRole:{ method: "GET", path: "/api/accounts/role",         state: "live",      note: "Rôle owner. Live v1.3.52, 401 sans session (vérifié)." },
-    accountsRefresh:{ method: "POST", path: "/api/accounts/refresh",  state: "live",     note: "Refresh session. Live v1.3.52, 401 sans session (vérifié)." },
-    visitors:   { method: "GET",  path: "/api/visitors",              state: "live",      note: "Compteurs visiteurs. Live v1.3.52 (vérifié : omega-ai 0 sur 30 j)." },
-    listens:    { method: "GET",  path: "/api/listens/total",         state: "live",      note: "Total écoutes stevefame. Live v1.3.52 (vérifié : 194 250)." },
-    privacy:    { method: "GET",  path: "/api/privacy/status",        state: "live",      note: "État vie privée. Live v1.3.52 (vérifié)." },
+    analysisLatest:{ method: "GET", path: "/api/omega/analysis/latest", state: "live",   note: "Dernière analyse de minuit. Live v1.3.64, 401 sans session owner/admin (vérifié)." },
+    analysisRun:{ method: "POST", path: "/api/omega/analysis/run",    state: "live",     note: "Déclenche l'analyse (admin seul). Live v1.3.64 (vérifié)." },
+    accountsRole:{ method: "GET", path: "/api/accounts/role",         state: "live",      note: "Rôle owner. Live v1.3.64, 401 sans session (vérifié)." },
+    accountsRefresh:{ method: "POST", path: "/api/accounts/refresh",  state: "live",     note: "Refresh session. Live v1.3.64, 401 sans session (vérifié)." },
+    visitors:   { method: "GET",  path: "/api/visitors",              state: "live",      note: "Compteurs visiteurs. Live v1.3.64 (vérifié : omega-ai 0 sur 30 j)." },
+    listens:    { method: "GET",  path: "/api/listens/total",         state: "live",      note: "Total écoutes stevefame. Live v1.3.64 (total de référence : 2 141 191 écoutes ; /api/listens/total répondait 194 250 à la vérification, compteur partiel)." },
+    privacy:    { method: "GET",  path: "/api/privacy/status",        state: "live",      note: "État vie privée. Live v1.3.64 (vérifié)." },
     evolutionLog:{ method: "GET", path: "/api/omega/evolution/log",   state: "live",    note: "Journal public d'évolution (lecture seule), live." },
     githubRead: { method: "GET",  path: "/api/omega/github/read",     state: "live",    note: "Lecture GitHub seule, admin/créateur seul." },
     uploads:    { method: "GET",  path: "/api/omega/uploads",         state: "live",    note: "Fichiers déposés (R2), créateur seul." }
@@ -106,13 +106,13 @@
     { tool: "Recherche (texte / connaissances)", route: "ask", status: "branché (partiel)", detail: "Recherche par le modèle texte uniquement. Pas de recherche web : aucune route /api/omega/search — MANQUANTE." },
     { tool: "Navigateur (Bunkers / Zeta)", route: null,  status: "local seulement", detail: "Ouverture d'onglets par la boîte v2 (window.open). Aucune route serveur : OMEGA ne pilote pas de navigateur côté serveur — MANQUANT." },
     { tool: "Fichiers (dépôt / lecture)", route: "uploads", status: "branché", detail: "POST /api/omega/uploads/chunk + /complete (R2, live, créateur seul) ; lecture /api/omega/uploads." },
-    { tool: "Drive", route: "driveConfig", status: "branché (config live)", detail: "GET /api/omega/drive/config 200 live v1.3.52 (configured:true, compte de service). Liste/recherche/fichier : session requise (401 sans session)." },
+    { tool: "Drive", route: "driveConfig", status: "branché (config live)", detail: "GET /api/omega/drive/config 200 live v1.3.64 (configured:true, compte de service). Liste/recherche/fichier : session requise (401 sans session)." },
     { tool: "Code (lecture)", route: "githubRead", status: "branché (lecture)", detail: "GET /api/omega/github/read, admin/créateur seul. Aucune écriture directe : evolution/propose → tests → evolution/apply, feu vert Steve." },
     { tool: "GitHub (poussées)", route: null, status: "approbation requise", detail: "Aucune poussée sans carte d'approbation de Steve. Pas de route d'écriture directe." },
     { tool: "Courriel", route: null, status: "manquant", detail: "Aucune route serveur d'envoi/lecture de courriel (ni live ni P0). Route à créer : /api/omega/mail/*." },
     { tool: "Calendrier", route: null, status: "manquant", detail: "Aucune route serveur de calendrier (ni live ni P0). Route à créer : /api/omega/calendar/*." },
-    { tool: "Création chansons (paroles)", route: "generate", status: "branché", detail: "Paroles + structure via /api/omega/generate {kind:text} (live v1.3.52) ou ask. Chant IA : interdit, jamais." },
-    { tool: "Création images", route: "image", status: "branché", detail: "POST /api/omega/generate {kind:image} (live v1.3.52, JPEG brut vérifié) ou /api/omega/image/generate direct." },
+    { tool: "Création chansons (paroles)", route: "generate", status: "branché", detail: "Paroles + structure via /api/omega/generate {kind:text} (live v1.3.64) ou ask. Chant IA : interdit, jamais." },
+    { tool: "Création images", route: "image", status: "branché", detail: "POST /api/omega/generate {kind:image} (live v1.3.64, JPEG brut vérifié) ou /api/omega/image/generate direct." },
     { tool: "Création vidéos", route: "generate", status: "non disponible", detail: "503 video_not_configured (P0). Décision D12 bloquante (moteur vidéo + clé Steve) — non tranchée." },
     { tool: "Mastering audio", route: "master", status: "non disponible", detail: "503 mastering_not_configured (P0) après analyse MP3 réelle. Décision D12 bloquante — non tranchée." },
     { tool: "Tâches planifiées (crons)", route: "analysisLatest", status: "serveur seulement", detail: "Cron */15 actif ; analyse minuit « 0 5 * * * » commentée en P0 (feu vert Steve). Navigateur fermé = aucun cron client possible." },

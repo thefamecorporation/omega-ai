@@ -1,4 +1,4 @@
-/* OMEGA AI — fiche client (v1.3.57, staging).
+/* OMEGA AI — fiche client (v1.3.64, en ligne).
  *
  * Fiche client du compte CONNECTÉ (section dédiée « Fiche client »),
  * affichée dans #sec-chat-simple, juste sous le panneau

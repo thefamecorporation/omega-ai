@@ -24,15 +24,13 @@
  *     supplémentaires). Les menus de navigation (panneau latéral, barre de
  *     navigation) sont conservés : ce sont des menus, pas la section.
  *  5. Il réécrit les anciennes adresses vers les adresses à jour (Steve Fame
- *     -> r3rproduction.github.io/stevefame/, XchanGe ->
- *     thefamecorporation.github.io/xchange/).
+ *     -> r3rproduction.github.io/stevefame, XchanGe ->
+ *     thefamecorporation.github.io/xchange).
  *
  * Adresses à jour (7 déc. 2026) : Steve Fame est en ligne sur
- * r3rproduction.github.io/stevefame/ (200). XchanGe est liée vers sa nouvelle
- * adresse thefamecorporation.github.io/xchange/ — qui répond encore 404 tant
- * que GitHub Pages n'est pas activé sur thefamecorporation/xchange (à faire
- * par navigateur) ; l'ancienne adresse r3rproduction.github.io/xchange/
- * reste en ligne jusque-là.
+ * r3rproduction.github.io/stevefame (200). XchanGe est liée vers sa nouvelle
+ * adresse thefamecorporation.github.io/xchange — en ligne ; l'ancienne adresse r3rproduction.github.io/xchange
+ * reste en ligne avec un contenu périmé.
  * Aucune donnée inventée : noms et adresses repris du registre SITES16
  * (même registre que fame-panels.js v1.3.1).
  */
@@ -40,22 +38,22 @@
   "use strict";
 
   var SITES16 = [
-    { name: "Fame Software", url: "https://thefamecorporation.github.io/famesoftware/" },
-    { name: "The Fame Corporation", url: "https://thefamecorporation.github.io/thefamecorporation/" },
-    { name: "R3R Production", url: "https://thefamecorporation.github.io/r3rproduction/" },
-    { name: "Steve Fame", url: "https://r3rproduction.github.io/stevefame/" },
-    { name: "Fame Style", url: "https://r3rproduction.github.io/famestyle/" },
-    { name: "Chikas", url: "https://r3rproduction.github.io/chikas/" },
-    { name: "El-Padré de la Cornus", url: "https://r3rproduction.github.io/elpadredelacornus/" },
-    { name: "King Cognac Bear", url: "https://r3rproduction.github.io/kingcognacbear/" },
-    { name: "F.T.N.", url: "https://r3rproduction.github.io/ftn/" },
-    { name: "Relay", url: "https://thefamecorporation.github.io/relay/" },
-    { name: "OMEGA AI", url: "https://thefamecorporation.github.io/omega-ai/" },
-    { name: "MarketPulse", url: "https://thefamecorporation.github.io/marketpulse/" },
-    { name: "Business Ultimum", url: "https://thefamecorporation.github.io/business-ultimum/" },
-    { name: "Bunkers OS Zeta", url: "https://thefamecorporation.github.io/bunkers-os-zeta/" },
-    { name: "WB1", url: "https://thefamecorporation.github.io/wb1/" },
-    { name: "XchanGe", url: "https://thefamecorporation.github.io/xchange/" }
+    { name: "Fame Software", url: "https://thefamecorporation.github.io/famesoftware" },
+    { name: "The Fame Corporation", url: "https://thefamecorporation.github.io/thefamecorporation" },
+    { name: "R3R Production", url: "https://thefamecorporation.github.io/r3rproduction" },
+    { name: "Steve Fame", url: "https://r3rproduction.github.io/stevefame" },
+    { name: "Fame Style", url: "https://r3rproduction.github.io/famestyle" },
+    { name: "Chikas", url: "https://r3rproduction.github.io/chikas" },
+    { name: "El-Padré de la Cornus", url: "https://r3rproduction.github.io/elpadredelacornus" },
+    { name: "King Cognac Bear", url: "https://r3rproduction.github.io/kingcognacbear" },
+    { name: "F.T.N.", url: "https://r3rproduction.github.io/ftn" },
+    { name: "Relay", url: "https://thefamecorporation.github.io/relay" },
+    { name: "OMEGA AI", url: "https://thefamecorporation.github.io/omega-ai" },
+    { name: "MarketPulse", url: "https://thefamecorporation.github.io/marketpulse" },
+    { name: "Business Ultimum", url: "https://thefamecorporation.github.io/business-ultimum" },
+    { name: "Bunkers OS Zeta", url: "https://thefamecorporation.github.io/bunkers-os-zeta" },
+    { name: "WB1", url: "https://thefamecorporation.github.io/wb1" },
+    { name: "XchanGe", url: "https://thefamecorporation.github.io/xchange" }
   ];
 
   /* Anciennes adresses -> adresses à jour (avec et sans barre oblique finale). */

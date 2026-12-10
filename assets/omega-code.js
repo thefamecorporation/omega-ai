@@ -1,4 +1,4 @@
-/* OMEGA AI — code identifiant central (v1.3.57, staging).
+/* OMEGA AI — code identifiant central (v1.3.64, en ligne).
  *
  * Chaque compte possède un code à 10 chiffres (1000000000-9999999999),
  * unique et persistant, attribué par le serveur fame-server

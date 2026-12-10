@@ -15,7 +15,7 @@
      Quand l'heure arrive, la tâche est REMISE au flux 3 (opérer) — jamais
      exécutée par le scéduler lui-même, jamais bloquante.
    - FLUX 2 AUTO-ANALYSER : à chaque cycle de 60 s (décalé de 20 s par
-     rapport au cycle maître), analyse l'état frais (15 sites, charge,
+     rapport au cycle maître), analyse l'état frais (16 sites, charge,
      évals, file) et produit des constats horodatés (localStorage
      omega.sao.analysis.v1, 100 max). Lecture seule, jamais bloqué par
      les deux autres flux — il continue même en charge saturée.
@@ -244,9 +244,9 @@ function saoAnalyze(snapshot, prev) {
   var level = load.level || "unknown";
   var lat = snapshot.latencyMs;
   if (sites && sites.mismatches && sites.mismatches.length) {
-    out.push({ severity: "incident", type: "site-down", text: sites.mismatches.length + " écart(s) sur les 15 sites : " + sites.mismatches.join(" ; "), action: "incident enregistré, correctif à proposer en staging (aucune modification en ligne sans feu vert)" });
-  } else if (sites && sites.checked >= 15 && sites.ok === sites.checked) {
-    out.push({ severity: "info", type: "sites-ok", text: "15/15 sites conformes.", action: "rien" });
+    out.push({ severity: "incident", type: "site-down", text: sites.mismatches.length + " écart(s) sur les 16 sites : " + sites.mismatches.join(" ; "), action: "incident enregistré, correctif à proposer en staging (aucune modification en ligne sans feu vert)" });
+  } else if (sites && sites.checked >= 16 && sites.ok === sites.checked) {
+    out.push({ severity: "info", type: "sites-ok", text: "15/16 sites conformes.", action: "rien" });
   }
   if (lat != null) {
     /* Seuils §9.2 de la restructuration (correctif ronde 5 IA,
@@ -330,7 +330,7 @@ function saoPlanOperate(ops, level, hooks) {
 
 /* ------------------------------------------------------------------ */
 /* AUTO-CALIBRATION GLOBALE (Steve, 2026-12-06 — phase 3)             */
-/* Boucle mesure → ajuste → mesure à l'échelle des 15 sites ENSEMBLE  */
+/* Boucle mesure → ajuste → mesure à l'échelle des 16 sites ENSEMBLE  */
 /* (pas site par site) : le SAO porte cette calibration avec le       */
 /* répartiteur ; chaque site applique sa part. Mêmes règles §9.2 que  */
 /* dispatchCalibrateGlobal (répartiteur) : latence > 3000 ms → poids  */
@@ -397,7 +397,7 @@ function saoCalibrateGlobal(input) {
   return { at: at, globalLevel: globalLevel, globalLoadPct: globalLoadPct, worstLatencyMs: worstLatencyMs,
     decisions: decisions, routeWeights: routeWeights, searchWeights: searchWeights,
     recommended: recommended,
-    note: "Calibration globale SAO (15 sites ensemble) — mesure → ajuste → mesure ; seuils §9.2 ; point dur 10 % jamais franchi ; ajustements bornés." };
+    note: "Calibration globale SAO (16 sites ensemble) — mesure → ajuste → mesure ; seuils §9.2 ; point dur 10 % jamais franchi ; ajustements bornés." };
 }
 
 /* ------------------------------------------------------------------ */
@@ -642,7 +642,7 @@ var OmegaSAO = {
   },
 
   /* Auto-calibration globale (phase 3) : mesure la charge et la vitesse
-     à l'échelle des 15 sites ensemble et ajuste la répartition ENTRE
+     à l'échelle des 16 sites ensemble et ajuste la répartition ENTRE
      les sites. `charges`/`latencies` = mesures réelles fournies par la
      boîte ; les mesures absentes restent null (jamais inventées). */
   calibrate: function (charges, latencies) {

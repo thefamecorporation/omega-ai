@@ -1,5 +1,5 @@
 "use strict";
-/* OMEGA AI — Visites des 15 sites (compteur Web Analytics, staging).
+/* OMEGA AI — Visites des 16 sites (compteur Web Analytics, staging).
  * Données RÉELLES SEULEMENT, lues sur GET /api/analytics/visits (serveur
  * fame-server, v1.3.39 à venir). Tant que l'endpoint n'existe pas ou ne
  * renvoie rien, la section affiche « Données indisponibles » — JAMAIS de
@@ -67,7 +67,7 @@
     if (majEl) majEl.textContent = fmtDate(checkedAt);
   }
 
-  /* Cartes des 15 sites. Les noms et chemins viennent de la liste locale
+  /* Cartes des 16 sites. Les noms et chemins viennent de la liste locale
    * (configuration, pas des données) ; seuls visites/pages vues viennent
    * du serveur. Sans données : « — » et badge « Indisponible », aucun
    * chiffre inventé. */

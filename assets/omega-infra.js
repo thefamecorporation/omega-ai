@@ -1,5 +1,5 @@
 "use strict";
-/* OMEGA AI — Analyse infra temps réel des 16 sites (v1.3.62, staging).
+/* OMEGA AI — Analyse infra temps réel des 16 sites (v1.3.64, en ligne).
  * Données RÉELLES SEULEMENT, lues sur GET /api/omega/infra/status (serveur
  * fame-server, v1.3.62). Tant que l'endpoint n'existe pas ou ne renvoie
  * rien, la section affiche « Données indisponibles » — JAMAIS de chiffres

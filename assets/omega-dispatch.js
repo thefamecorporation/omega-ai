@@ -152,7 +152,7 @@
 
    AUTO-CALIBRATION ÉCOSYSTÈME (Steve, 2026-12-06 — phase 3) :
    dispatchCalibrateGlobal() mesure charge et vitesse à l'échelle des
-   15 sites ensemble et ajuste la répartition ENTRE les sites
+   16 sites ensemble et ajuste la répartition ENTRE les sites
    (déplacement de charge, rééquilibrage des parts de recherche,
    tailles de lots et intervalles) — boucle mesure → ajuste → mesure,
    seuils §9.2, jamais de bascule qui franchit le point dur 10 %,
@@ -1350,7 +1350,7 @@ function dispatchMergeSearchResults(searchId, query, partResults) {
 
 /* ------------------------------------------------------------------ */
 /* AUTO-CALIBRATION ÉCOSYSTÈME (Steve, 2026-12-06 — phase 3)         */
-/* Boucle continue mesure → ajuste → mesure, à l'échelle des 15 sites */
+/* Boucle continue mesure → ajuste → mesure, à l'échelle des 16 sites */
 /* ENSEMBLE (pas site par site) : le répartiteur et le SAO portent    */
 /* cette calibration globale ; chaque site applique sa part.          */
 /*   Entrée : { sites: [{id, running, maxConcurrent, latencyMs}], at }*/
@@ -1434,7 +1434,7 @@ function dispatchCalibrateGlobal(input) {
   var out = { at: at, globalLevel: globalLevel, globalLoadPct: globalLoadPct, worstLatencyMs: worstLatencyMs,
     decisions: decisions, routeWeights: routeWeights, searchWeights: searchWeights,
     recommended: recommended,
-    note: "Calibration globale (15 sites ensemble) — mesure → ajuste → mesure ; seuils §9.2 ; point dur 10 % jamais franchi ; ajustements bornés." };
+    note: "Calibration globale (16 sites ensemble) — mesure → ajuste → mesure ; seuils §9.2 ; point dur 10 % jamais franchi ; ajustements bornés." };
   DISPATCH_CALIBRATION = out;
   return out;
 }
@@ -1654,7 +1654,7 @@ var OmegaDispatch = {
   },
 
   /* Auto-calibration globale (phase 3) : mesure la charge et la vitesse
-     à l'échelle des 15 sites ensemble et ajuste la répartition ENTRE
+     à l'échelle des 16 sites ensemble et ajuste la répartition ENTRE
      les sites. Les décisions sont ensuite appliquées par routeTask
      (poids) et par search() (poids des parts). */
   calibrate: function (latencies) {

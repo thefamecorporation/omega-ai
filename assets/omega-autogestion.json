@@ -71,13 +71,13 @@
      "Analyser seule une URL (risque, contenu)",
      "Vérifier seule ses connecteurs et les capacités serveur",
      "Récupérer seule les cours et les garder en cache local",
-     "Ouvrir seule les 15 onglets navigateurs côté boîte OMEGA (onglets réels, paliers 15 à 150, auto-switch)",
+     "Ouvrir seule les 16 onglets navigateurs côté boîte OMEGA (onglets réels, paliers 15 à 150, auto-switch)",
      "Poser seule une question à OMEGA"
     ],
     "missing": [
      "Être pilotée par le serveur — pont POST /api/omega/browser/tasks + /slots INEXISTANT (phase 2)",
      "Rendre compte à OMEGA (browsers.open = 0 dans /api/omega/load, phase 2)",
-     "Gérer seule ses sessions côté serveur (fermeture inactifs, slots flottants 16 à 150)",
+     "Gérer seule ses sessions côté serveur (fermeture inactifs, slots flottants 17 à 150)",
      "S'auto-corriger / se mettre à jour"
     ],
     "name": "Bunkers OS Zeta",
@@ -109,7 +109,7 @@
    },
    {
     "done_by_itself": [
-     "Cycle maître toutes les 60 s : vérifier les 15 sites + charge + fichiers, décider, enregistrer",
+     "Cycle maître toutes les 60 s : vérifier les 16 sites + charge + fichiers, décider, enregistrer",
      "Mesurer elle-même l'achalandage et fixer elle-même la limite (trafficLimit, recalculé chaque cycle)",
      "Auto-switch entre les tranches de 15 (une tranche par cycle)",
      "Se protéger : marge 15-20 % normale, point dur 10 % = ralentissement obligatoire",
@@ -154,7 +154,7 @@
   "portals": [
    {
     "done_by_itself": [
-     "Versions + prix des 6 applis (data-live 13/13)",
+     "Versions + prix des 7 applis (data-live 13/13)",
      "Badge OMEGA en direct (omega-live.js : /api/health + /api/omega/capabilities, secours backup, timeout 8 s)",
      "Vérification HEAD des liens sortants"
     ],
@@ -323,7 +323,7 @@
     ]
    },
    "sources": {
-    "apps_status": "GET /api/apps/status (6 applis, cache 60 s)",
+    "apps_status": "GET /api/apps/status (7 applis, cache 60 s)",
     "evolution": "GET /api/omega/evolution/log",
     "health": "GET /api/health (version, bindings D1/KV/R2/AI/PayPal)",
     "load": "GET /api/omega/load (tâches, évals, file, navigateurs)",
@@ -349,8 +349,8 @@
     "margin_normal": "charge <= 80-85 % (marge 15-20 % réservée aux clients)",
     "repeated_failure": "même vérification en échec 3 cycles de suite (3 min) → carte d'incident pour Steve",
     "site_down": "appli 200 → non-200, ou portail 200 → autre que 200/404-attendu → décision maître « incident »",
-    "sites_online_lt_10": "sites en ligne < 10/15 → palier 30",
-    "sites_online_lt_15": "sites en ligne < 15/15 → palier 60",
+    "sites_online_lt_10": "sites en ligne < 10/16 → palier 30",
+    "sites_online_lt_16": "sites en ligne < 16/16 → palier 60",
     "tick_missed": "MarketPulse : aucun tick à la borne :00/:15/:30/:45 UTC → signalé, OMEGA ne place pas d'ordre à la place"
    }
   },
