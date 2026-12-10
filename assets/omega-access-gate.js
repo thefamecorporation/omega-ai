@@ -287,7 +287,7 @@
     s.id = "omega-access-gate-style";
     s.textContent =
       /* Cadre : fond noir, bordure rouge en biseau (clip-path), 340 px max. */
-      "#fame-login-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9995;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;box-sizing:border-box;overflow-y:auto}" +
+      "#fame-login-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,1);z-index:9995;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;box-sizing:border-box;overflow-y:auto}" +
       "#fame-login-modal-overlay[hidden]{display:none!important}" +
       "#fame-login-modal-overlay .fame-login-frame{width:100%;max-width:340px;background:#e53238;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);padding:1px;box-sizing:border-box}" +
       "#fame-login-modal-overlay .fame-login-modal{background:#050505;color:#fff;border:0;border-radius:0;width:100%;max-width:none;padding:16px 18px;box-sizing:border-box;font-family:Georgia,'Times New Roman',Times,serif;clip-path:polygon(13px 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%,0 13px)}" +
