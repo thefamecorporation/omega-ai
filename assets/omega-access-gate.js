@@ -1,4 +1,9 @@
 /* omega-access-gate.js — Acces OMEGA AI reserve aux comptes inscrits (Steve, 2026-12-07).
+ * v1.10 (2026-12-09, correctif urgent Steve 22:07 « ma boîte ne s'affiche pas ») :
+ *   ouverture AUTOMATIQUE de la boîte à l'arrivée quand l'utilisateur n'est pas
+ *   connecté (lock() appelle requestLogin() si la boîte n'est pas injectée) ;
+ *   le bouton « Se connecter » reste disponible en repli. Logo : onerror retire
+ *   l'img si assets/omega-ai.png est absent (404 en ligne) — pas d'icône brisée.
  * v1.9 (2026-12-09, staging) — boîte nouvelle génération (Steve 19:04/19:10/19:13) :
  *   contour blanc #FFFFFF (bordure lumineuse + lueur douce, coins en biseau
  *   inchangés), logo OMEGA AI seul en en-tête (assets/omega-ai.png, 72×72 ;
@@ -375,7 +380,7 @@
     overlay.hidden = true;
     overlay.innerHTML =
       '<div class="fame-login-frame"><div class="fame-login-modal" role="dialog" aria-modal="true" aria-labelledby="omega-gate-title">' +
-      '<div class="omega-gate-logo"><img src="assets/omega-ai.png" alt="OMEGA AI" width="72" height="72"></div>' +
+      '<div class="omega-gate-logo"><img src="assets/omega-ai.png" alt="OMEGA AI" width="72" height="72" onerror="this.remove()"></div>' +
       '<div class="omega-gate-app">OMEGA AI</div>' +
       '<div class="omega-gate-slogan" id="omega-gate-slogan"></div>' +
       '<div class="omega-gate-required" id="omega-gate-title"></div>' +
@@ -614,8 +619,11 @@ document.body.appendChild(overlay);
        les copies locales de données personnelles d'autrui et on oublie
        l'utilisateur courant (journal d'audit conservé). */
     if (window.FamePrivacy && FamePrivacy.onLock) { try { FamePrivacy.onLock(); } catch (e) {} }
-    /* Accueil sans connexion : tant que l'utilisateur n'a pas clique
-       « Se connecter », pas de boite — on montre l'accueil neutre. */
+    /* v1.10 (Steve 2026-12-09 22:07, « ma boîte de connexion ne s'affiche pas ») :
+       la connexion est OBLIGATOIRE : la boîte doit être visible dès l'arrivée,
+       pas seulement après un clic sur « Se connecter ». On ouvre donc la boîte
+       automatiquement (même chemin que le clic : requestLogin). Les champs
+       restent injectés par JS (aucun champ d'identifiant dans le HTML servi). */
     if (!loginBoxInjected) {
       var landingStatus = null;
       if (reason === "session-expired") landingStatus = "sessionExpired";
@@ -624,6 +632,7 @@ document.body.appendChild(overlay);
       else if (reason === "session-invalid") landingStatus = "sessionInvalid";
       else if (reason === "server-down") landingStatus = "serverDown";
       showLanding((reason === "session-expired" || reason === "auto-logout" || reason === "already-connected") ? "reconnect" : "connect", landingStatus);
+      requestLogin(); // v1.10 : ouverture automatique de la boîte à l'arrivée
       return;
     }
     locked = true;
