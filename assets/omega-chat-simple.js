@@ -106,6 +106,7 @@
      change (voir le rapport de mise en ligne).
    - GitHub (Steve, 22:26 EST) : lecture via GET /api/omega/github/read
    - Connecteur GitHub (Steve, 7 déc. 2026 02:35 EST) : boîte flottante auto-ouverte quand non branché (/github) — jeton PAT gardé dans le navigateur, envoyé au serveur en X-GitHub-Token.
+   - Connecteurs (Steve, 7 déc. 2026 02:55 EST) : panneau /connecteurs + boîtes NDAX et PayPal (même modèle que GitHub) ; Drive, Gmail, FMD, Analytics affichés « À brancher » (aucune route serveur).
      (admin/créateur seul, lecture seule via le jeton GITHUB_READ_TOKEN —
      à poser par MAÎTRE FAME, jamais en chat) ; 10 dépôts existants, 5
      dépôts artistes à créer ; écritures uniquement par
@@ -168,6 +169,7 @@
   }
   var SERVER = (window.Fame && Fame.SERVER) || "https://fame-server.thastevefame.workers.dev";
   var ASK_URL = "/api/omega/ask";
+  var COMMAND_URL = "/api/omega/command"; // v1.3.64 : commande créateur ultra-simplifiée (session créateur seulement).
   var IMG_URL = "/api/omega/image/generate";
   var EVAL_URL = "/api/omega/evaluate";
   var CAPS_URL = "/api/omega/capabilities";
@@ -1512,6 +1514,81 @@
     }).catch(function () { return { ok: false, status: 0, error: "Serveur Cloudflare injoignable." }; });
   }
 
+  /* Commande créateur ultra-simplifiée (v1.3.64, Steve 21:37) : une phrase
+     (« cherche X », « connecte-toi à Y ») -> POST /api/omega/command
+     (session jointe par postJSON) ; le serveur vérifie le compte créateur
+     et exécute via les navigateurs (recherche, navigation, connexion).
+     Le message de l'utilisateur n'est affiché qu'une fois la commande
+     résolue : sur 401/403, repli vers le flux normal (sendToOmega avec
+     contournement), sans double affichage. Un « oui » / « non » nu après
+     une demande de confirmation envoie {order_id, confirm}. */
+  var creatorCommandBypass = false;
+  var pendingCreatorOrderId = null;
+  function tryCreatorCommand(text) {
+    var OC = window.OmegaCommand;
+    if (!OC) return;
+    var trimmed = (text || "").trim();
+    state.sending = true;
+    if (els.send) els.send.disabled = true;
+    var done = function () { state.sending = false; if (els.send) els.send.disabled = false; };
+    // Confirmation d'un ordre en attente (« oui » / « non » nu).
+    if (pendingCreatorOrderId && (OC.isYes(trimmed) || OC.isNo(trimmed))) {
+      var orderId = pendingCreatorOrderId;
+      var confirm = OC.isYes(trimmed);
+      pendingCreatorOrderId = null;
+      var thinkingC = bubble("omega", "<i>OMEGA exécute…</i>");
+      postJSON(COMMAND_URL, { order_id: orderId, confirm: confirm }).then(function (res) {
+        thinkingC.remove();
+        if (res.ok && res.data && res.data.order) {
+          bubble("user", esc(text)); pushHist("user", text);
+          var ans = res.data.order.answer || "";
+          if (ans) { bubble("omega", esc(ans)); pushHist("omega", ans); }
+          if (res.data.order.status === "pending_confirmation") pendingCreatorOrderId = res.data.order.id;
+        } else {
+          bubble("user", esc(text)); pushHist("user", text);
+          bubble("omega", "Je n'ai pas pu confirmer. Réessaie."); pushHist("omega", "Confirmation impossible.");
+        }
+        done();
+      }).catch(function () {
+        thinkingC.remove();
+        bubble("user", esc(text)); pushHist("user", text);
+        bubble("omega", "Serveur injoignable pour la confirmation.");
+        done();
+      });
+      return;
+    }
+    if (!OC.isCommandText(trimmed)) { done(); return; }
+    var thinking = bubble("omega", "<i>OMEGA ouvre ses navigateurs…</i>");
+    postJSON(COMMAND_URL, { text: trimmed }).then(function (res) {
+      thinking.remove();
+      if (res.ok && res.data && res.data.order) {
+        bubble("user", esc(text)); pushHist("user", text);
+        var order = res.data.order;
+        if (order.status === "pending_confirmation") pendingCreatorOrderId = order.id;
+        var answer = order.answer || "";
+        if (answer) { bubble("omega", esc(answer)); pushHist("omega", answer); }
+        else { bubble("omega", "Commande reçue, sans réponse pour l'instant."); pushHist("omega", "Commande sans réponse."); }
+        done();
+      } else if (res.status === 401 || res.status === 403) {
+        // Non-créateur ou session absente : repli vers le flux normal.
+        pendingCreatorOrderId = null;
+        done();
+        creatorCommandBypass = true;
+        try { sendToOmega(trimmed); } finally { creatorCommandBypass = false; }
+      } else {
+        bubble("user", esc(text)); pushHist("user", text);
+        bubble("omega", esc((res.data && (res.data.message || res.data.error)) || "La commande n'a pas pu aboutir."));
+        pushHist("omega", "Commande en échec.");
+        done();
+      }
+    }).catch(function () {
+      thinking.remove();
+      bubble("user", esc(text)); pushHist("user", text);
+      bubble("omega", "Serveur injoignable pour la commande.");
+      done();
+    });
+  }
+
   /* Lecture GitHub (Steve, 22:26 EST) : lit un fichier ou liste un
      dossier via GET /api/omega/github/read (admin/créateur seul, session
      créateur jointe par getJSON). Réponses honnêtes, jamais inventées :
@@ -1687,6 +1764,169 @@
     });
   }
 
+  /* Connecteurs — assemblage de l'écosystème (Steve, 7 déc. 2026 02:55 EST) :
+     un seul panneau /connecteurs liste tous les connecteurs avec leur état
+     réel (sondé en direct quand une route serveur existe), et chaque
+     connecteur branchable a sa boîte flottante (même modèle que GitHub :
+     boîte noire, lettrage serif blanc, 340 px). GitHub est fait ; NDAX et
+     PayPal sont assemblés ici ; Drive, Gmail, FMD et Analytics n'ont aucune
+     route serveur (constat du rapport OMEGA-comme-Kit) : ils s'affichent
+     « À brancher » avec l'action exacte, jamais comme branchés. */
+  var NDAX_STATUS_URL = "/api/ndax/status";
+  var NDAX_BALANCE_URL = "/api/ndax/balance";
+  var DRIVE_OMEGA_FOLDER_URL = "https://drive.google.com/drive/folders/1h8y5kR9W_u7NFrYW39Mv6XBDeGVfdNCO";
+  var MARKETPULSE_URL = "https://thefamecorporation.github.io/marketpulse";
+  var WB1_URL = "https://thefamecorporation.github.io/wb1";
+  var BU_URL = "https://thefamecorporation.github.io/business-ultimum";
+
+  function renderConnectorsPanel() {
+    var card = document.createElement("div");
+    card.className = "bubble omega connectors-panel";
+    card.innerHTML = "<span class=\"who\">OMEGA</span><div class=\"body\">" +
+      "<b>Connecteurs — écosystème Fame</b><br>" +
+      "<span style=\"color:#d8d8d8\">État réel, sondé à l'instant. Ouvre un connecteur pour le brancher ou voir son détail.</span>" +
+      "<div class=\"connectors-list\" style=\"margin-top:10px;font-size:.95rem;line-height:1.7\">Vérification des connecteurs…</div>" +
+      "</div>";
+    els.log.appendChild(card);
+    els.log.scrollTop = els.log.scrollHeight;
+    var list = card.querySelector(".connectors-list");
+    var gh = probeGithub();
+    var nx = getJSON(NDAX_STATUS_URL, true).catch(function () { return { ok: false, status: 0, data: null }; });
+    var pp = getJSON(HEALTH_URL).catch(function () { return { ok: false, status: 0, data: null }; });
+    Promise.all([gh, nx, pp]).then(function (rs) {
+      var ghOk = rs[0] === true;
+      var nxRes = rs[1] || {};
+      var nxData = (nxRes && nxRes.data) || {};
+      var nxLabel;
+      if (!nxRes.ok && nxRes.status === 401) nxLabel = "session créateur requise";
+      else if (!nxRes.ok && nxRes.status === 503) nxLabel = "clés absentes";
+      else if (!nxRes.ok) nxLabel = "erreur " + (nxRes.status || "?");
+      else nxLabel = "clés " + (nxData.source || "?") + (nxData.auto_enabled ? " · auto actif" : " · auto off") + (nxData.kill_armed ? " · kill switch armé" : "");
+      var ppRes = rs[2] || {};
+      var ppData = (ppRes && ppRes.data) || {};
+      var ppOk = !!(ppRes.ok && ppData.paypal_configured);
+      var ppLabel = ppOk ? "configuré (mode live)" : "non configuré";
+      var rows = [
+        ["GitHub", ghOk ? "Branchée" : "Non branché", "github", "Ouvrir"],
+        ["NDAX (MarketPulse)", nxLabel, "ndax", "Ouvrir"],
+        ["PayPal (WB1 / Business Ultimum)", ppLabel, "paypal", "Ouvrir"],
+        ["Drive — dossier OMEGA AI", "Lien (Drive branché)", "drive", "Ouvrir le dossier"],
+        ["Gmail (support)", "À brancher — aucune route serveur", "", ""],
+        ["Free Music Distribution", "À brancher — identifiants absents", "", ""],
+        ["Analytics Cloudflare", "À brancher — jeton beacon absent", "", ""]
+      ];
+      list.innerHTML = rows.map(function (r) {
+        var btn = r[3] ? "<button type=\"button\" data-conn=\"" + esc(r[2]) + "\" style=\"min-height:38px;padding:6px 12px;border:1px solid #fff;border-radius:10px;background:#fff;color:#000;font-family:Georgia,serif;cursor:pointer\">" + esc(r[3]) + "</button>" : "";
+        return "<div style=\"display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #333\"><span><b>" + esc(r[0]) + "</b> — " + esc(r[1]) + "</span>" + btn + "</div>";
+      }).join("");
+      Array.prototype.forEach.call(list.querySelectorAll("button[data-conn]"), function (b) {
+        b.addEventListener("click", function () {
+          var c = b.getAttribute("data-conn");
+          if (c === "github") openGithubBox();
+          else if (c === "ndax") openNdaxBox();
+          else if (c === "paypal") openPaypalBox();
+          else if (c === "drive") window.open(DRIVE_OMEGA_FOLDER_URL, "_blank", "noopener");
+        });
+      });
+    });
+  }
+
+  /* Boîte NDAX : clés, auto, kill switch, profil et solde — le solde est lu
+     en direct ici (même route que MarketPulse) : si la lecture échoue, le
+     message d'erreur exact s'affiche, c'est le diagnostic du « solde
+     illisible ». Lecture seule, aucune écriture, aucun ordre. */
+  function ndaxBoxEl() { return document.getElementById("omegaNdaxBox"); }
+  function refreshNdaxBox() {
+    var st = document.getElementById("omegaNdaxStatus");
+    var bal = document.getElementById("omegaNdaxBalance");
+    if (st) st.textContent = "Vérification…";
+    if (bal) bal.textContent = "Lecture du solde…";
+    getJSON(NDAX_STATUS_URL, true).then(function (res) {
+      if (!st) return;
+      if (res.ok && res.data) {
+        var d = res.data;
+        st.textContent = "Clés : " + (d.source || "?") + " · Auto : " + (d.auto_enabled ? "actif" : "off") + " · Kill switch : " + (d.kill_armed ? "armé" : "désarmé") + " · Profil : " + (d.risk_profile || "?") + " (" + (d.risk_mode || "?") + ")" + (d.test_done ? " · test 5 $ fait" : " · test 5 $ non fait");
+      } else if (res.status === 401) { st.textContent = "Session créateur requise — reconnecte-toi (/connexion)."; }
+      else if (res.status === 503) { st.textContent = "Aucune clé NDAX configurée."; }
+      else { st.textContent = "Statut NDAX illisible (HTTP " + (res.status || 0) + ")."; }
+    }).catch(function () { if (st) st.textContent = "Serveur injoignable."; });
+    getJSON(NDAX_BALANCE_URL, true).then(function (res) {
+      if (!bal) return;
+      if (res.ok && res.data) {
+        var d = res.data;
+        var lines = [];
+        var pos = Array.isArray(d.positions) ? d.positions : [];
+        pos.forEach(function (pp) {
+          var sym = pp.ProductSymbol || pp.productSymbol || pp.currency || pp.Product || "?";
+          var amt = (pp.Amount != null ? pp.Amount : (pp.amount != null ? pp.amount : (pp.available != null ? pp.available : null)));
+          var hold = (pp.Hold != null ? pp.Hold : (pp.hold || 0));
+          lines.push(sym + " : " + (amt != null ? amt : "?") + (hold ? " (dont " + hold + " bloqué)" : ""));
+        });
+        if (!lines.length) lines.push(JSON.stringify(d).slice(0, 500));
+        bal.textContent = "Solde lu" + (d.cached ? " (cache < 30 s)" : "") + " :\n" + lines.join("\n");
+      } else {
+        bal.textContent = "Solde illisible : " + ((res.data && (res.data.message || res.data.error)) || ("HTTP " + (res.status || 0)));
+      }
+    }).catch(function () { if (bal) bal.textContent = "Serveur injoignable."; });
+  }
+  function openNdaxBox() {
+    if (ndaxBoxEl()) { ndaxBoxEl().style.display = "flex"; refreshNdaxBox(); return; }
+    var veil = document.createElement("div");
+    veil.id = "omegaNdaxBox";
+    veil.setAttribute("style", "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.72);box-sizing:border-box;");
+    veil.innerHTML =
+      '<div style="background:#000;color:#fff;font-family:Georgia,serif;max-width:340px;width:100%;border:1px solid #fff;border-radius:16px;padding:20px;box-sizing:border-box;">' +
+      '<div style="font-size:1.35rem;margin-bottom:6px;">Connecteur NDAX</div>' +
+      '<div id="omegaNdaxStatus" style="font-size:0.92rem;opacity:0.9;margin-bottom:10px;">Vérification…</div>' +
+      '<div id="omegaNdaxBalance" style="white-space:pre-wrap;word-break:break-word;font-size:0.88rem;line-height:1.45;opacity:0.9;max-height:160px;overflow:auto;margin-bottom:12px;">Lecture du solde…</div>' +
+      '<button id="omegaNdaxRefresh" type="button" style="width:100%;background:#fff;color:#000;border:0;border-radius:16px;padding:11px 14px;font-family:Georgia,serif;font-size:1rem;cursor:pointer;margin-bottom:8px;">Actualiser</button>' +
+      '<button id="omegaNdaxOpen" type="button" style="width:100%;background:transparent;color:#fff;border:1px solid #fff;border-radius:16px;padding:10px 14px;font-family:Georgia,serif;font-size:0.95rem;cursor:pointer;margin-bottom:8px;">Ouvrir MarketPulse</button>' +
+      '<button id="omegaNdaxClose" type="button" style="width:100%;background:transparent;color:#fff;border:1px solid #fff;border-radius:16px;padding:10px 14px;font-family:Georgia,serif;font-size:0.95rem;cursor:pointer;">Fermer</button>' +
+      '</div>';
+    document.body.appendChild(veil);
+    document.getElementById("omegaNdaxRefresh").addEventListener("click", function () { refreshNdaxBox(); });
+    document.getElementById("omegaNdaxOpen").addEventListener("click", function () { window.open(MARKETPULSE_URL, "_blank", "noopener"); });
+    document.getElementById("omegaNdaxClose").addEventListener("click", function () { veil.style.display = "none"; });
+    veil.addEventListener("click", function (e) { if (e.target === veil) veil.style.display = "none"; });
+    refreshNdaxBox();
+  }
+
+  /* Boîte PayPal : état de la configuration serveur (lecture seule). Les
+     paiements passent par WB1 et Business Ultimum, jamais par cette boîte. */
+  function paypalBoxEl() { return document.getElementById("omegaPaypalBox"); }
+  function refreshPaypalBox() {
+    var st = document.getElementById("omegaPaypalStatus");
+    if (st) st.textContent = "Vérification…";
+    getJSON(HEALTH_URL).then(function (res) {
+      if (!st) return;
+      var d = res.data || {};
+      if (res.ok && d.paypal_configured) st.textContent = "Configuré — mode live. Paiements via WB1 et Business Ultimum.";
+      else if (res.ok) st.textContent = "Non configuré sur le serveur.";
+      else st.textContent = "Santé serveur illisible (HTTP " + (res.status || 0) + ").";
+    }).catch(function () { if (st) st.textContent = "Serveur injoignable."; });
+  }
+  function openPaypalBox() {
+    if (paypalBoxEl()) { paypalBoxEl().style.display = "flex"; refreshPaypalBox(); return; }
+    var veil = document.createElement("div");
+    veil.id = "omegaPaypalBox";
+    veil.setAttribute("style", "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.72);box-sizing:border-box;");
+    veil.innerHTML =
+      '<div style="background:#000;color:#fff;font-family:Georgia,serif;max-width:340px;width:100%;border:1px solid #fff;border-radius:16px;padding:20px;box-sizing:border-box;">' +
+      '<div style="font-size:1.35rem;margin-bottom:6px;">Connecteur PayPal</div>' +
+      '<div id="omegaPaypalStatus" style="font-size:0.92rem;opacity:0.9;margin-bottom:12px;">Vérification…</div>' +
+      '<div style="font-size:0.88rem;line-height:1.45;opacity:0.85;margin-bottom:12px;">Aucun paiement ne passe par cette boîte. Dépôts WB1 et montants Business Ultimum : voir les applis.</div>' +
+      '<button id="omegaPaypalWb1" type="button" style="width:100%;background:#fff;color:#000;border:0;border-radius:16px;padding:11px 14px;font-family:Georgia,serif;font-size:1rem;cursor:pointer;margin-bottom:8px;">Ouvrir WB1</button>' +
+      '<button id="omegaPaypalBu" type="button" style="width:100%;background:transparent;color:#fff;border:1px solid #fff;border-radius:16px;padding:10px 14px;font-family:Georgia,serif;font-size:0.95rem;cursor:pointer;margin-bottom:8px;">Ouvrir Business Ultimum</button>' +
+      '<button id="omegaPaypalClose" type="button" style="width:100%;background:transparent;color:#fff;border:1px solid #fff;border-radius:16px;padding:10px 14px;font-family:Georgia,serif;font-size:0.95rem;cursor:pointer;">Fermer</button>' +
+      '</div>';
+    document.body.appendChild(veil);
+    document.getElementById("omegaPaypalWb1").addEventListener("click", function () { window.open(WB1_URL, "_blank", "noopener"); });
+    document.getElementById("omegaPaypalBu").addEventListener("click", function () { window.open(BU_URL, "_blank", "noopener"); });
+    document.getElementById("omegaPaypalClose").addEventListener("click", function () { veil.style.display = "none"; });
+    veil.addEventListener("click", function (e) { if (e.target === veil) veil.style.display = "none"; });
+    refreshPaypalBox();
+  }
+
   /* ------------------- routage automatique -------------------------- */
   function backgroundFacts(route, text) {
     if (route === "markets") {
@@ -1846,6 +2086,9 @@
     ["/google [sujet]", "Créer avec Google (MusicFX & Flow) : OMEGA prépare les prompts."],
     ["/navigateurs [adresse]", "Ouvre tes navigateurs Zeta : n'importe quel site, ou un des 15."],
     ["/github", "Connecteur GitHub : boîte de connexion (lecture des dépôts thefamecorporation)."],
+    ["/connecteurs", "Tous les connecteurs de l'écosystème, avec leur état réel."],
+    ["/ndax", "Connecteur NDAX (MarketPulse) : clés, auto, kill switch, solde."],
+    ["/paypal", "Connecteur PayPal (WB1 / Business Ultimum) : état de la configuration."],
     ["/publier [texte]", "Publie (créateur seul, confirmation)."],
     ["/fichiers", "Tous les fichiers téléversés via cette boîte."],
     ["/compte", "Ton compte créateur (connexion sécurisée)."],
@@ -2060,6 +2303,30 @@
       pushHist("omega", "Boîte GitHub affichée.");
       return true;
     }
+    if (cmd === "connecteurs") {
+      bubble("user", esc(text)); pushHist("user", text);
+      if (!state.creatorVerified) { bubble("omega", "Les connecteurs sont pour le créateur — connecte-toi d'abord (/connexion)."); pushHist("omega", "Connecteurs : connexion créateur requise."); return true; }
+      renderConnectorsPanel();
+      bubble("omega", "Voici tous les connecteurs — état réel, sondé à l'instant.");
+      pushHist("omega", "Panneau Connecteurs affiché.");
+      return true;
+    }
+    if (cmd === "ndax") {
+      bubble("user", esc(text)); pushHist("user", text);
+      if (!state.creatorVerified) { bubble("omega", "Le connecteur NDAX est pour le créateur — connecte-toi d'abord (/connexion)."); pushHist("omega", "NDAX : connexion créateur requise."); return true; }
+      openNdaxBox();
+      bubble("omega", "Voici le connecteur NDAX — clés, auto, kill switch et solde en direct.");
+      pushHist("omega", "Boîte NDAX affichée.");
+      return true;
+    }
+    if (cmd === "paypal") {
+      bubble("user", esc(text)); pushHist("user", text);
+      if (!state.creatorVerified) { bubble("omega", "Le connecteur PayPal est pour le créateur — connecte-toi d'abord (/connexion)."); pushHist("omega", "PayPal : connexion créateur requise."); return true; }
+      openPaypalBox();
+      bubble("omega", "Voici le connecteur PayPal — état de la configuration serveur.");
+      pushHist("omega", "Boîte PayPal affichée.");
+      return true;
+    }
     if (cmd === "navigateurs") {
       bubble("user", esc(text)); pushHist("user", text);
       var navUrl = args ? extractSiteUrl(args) : "";
@@ -2109,6 +2376,17 @@
       bubble("user", esc(text)); pushHist("user", text);
       var visitorsAnswer = OmegaVisitors.answer(text, (document.documentElement.lang || "fr").slice(0, 2) === "en" ? "en" : "fr");
       bubble("omega", esc(visitorsAnswer)); pushHist("omega", visitorsAnswer);
+      return;
+    }
+    /* Commande créateur ultra-simplifiée (v1.3.64, Steve 21:37) : une phrase
+       (« cherche X », « connecte-toi à Y ») -> POST /api/omega/command.
+       Les gardes anti-secret ci-dessus s'appliquent d'abord ; les routes
+       existantes (navigateurs Bunkers, image, voix, marchés) ne sont pas
+       détournées — voir window.OmegaCommand.isCommandText. */
+    if (!creatorCommandBypass && window.OmegaCommand && window.OmegaCommand.isCommandText &&
+        (window.OmegaCommand.isCommandText(text) ||
+         (pendingCreatorOrderId && (window.OmegaCommand.isYes(text) || window.OmegaCommand.isNo(text))))) {
+      tryCreatorCommand(text);
       return;
     }
     var cls = classifySimpleTask(text);
