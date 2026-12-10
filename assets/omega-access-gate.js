@@ -361,6 +361,7 @@
     s.id = "omega-access-gate-style";
     s.textContent =
       /* Cadre : fond noir, bordure blanche lumineuse en biseau (clip-path), 340 px max. — contour Steve 2026-12-09 (ref. Bunkers OS Zeta), blanc logo OMEGA AI #FFFFFF. */
+      "#fame-pin-modal-overlay{z-index:9996!important}" +
       "#fame-login-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,1);z-index:9995;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px 16px;box-sizing:border-box;overflow-y:auto}" +
       "#fame-login-modal-overlay[hidden]{display:none!important}" +
       /* Assistant OMEGA AI v1.11 : bouton statique SOUS la boîte (jamais dans
