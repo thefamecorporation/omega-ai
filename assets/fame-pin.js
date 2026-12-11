@@ -320,6 +320,22 @@
 
   /* ---------- état ---------- */
   var cfg = { app: "", portal: false };
+  /* device_id stable par appareil (localStorage), même correctif que
+     MarketPulse : le serveur distingue les sessions par application
+     et par appareil, une 2e connexion n'invalide plus la 1re. */
+  function getDeviceId() {
+    try {
+      var k = "fame-device-id", v = null;
+      try { v = localStorage.getItem(k); } catch (e) {}
+      if (!v) {
+        v = "dev-" + Date.now().toString(36) + "-" +
+            Math.random().toString(36).slice(2, 10);
+        try { localStorage.setItem(k, v); } catch (e) {}
+      }
+      return v || "";
+    } catch (e) { return ""; }
+  }
+
   var els = {};
   var enabled = null; // null = en cours de vérification, true/false ensuite
   var pinSet = false;
@@ -616,7 +632,7 @@
     if (!password) { setStatus(t("loginFail"), true); if (els.password) els.password.focus(); return; }
     setBusy(true);
     setStatus("");
-    apiJSON("/api/accounts/login", { method: "POST", body: { email: email, password: password } })
+    apiJSON("/api/accounts/login", { method: "POST", body: { email: email, password: password, app: cfg.app || "omega-ai", device_id: getDeviceId() } })
       .then(function (res) {
         password = wipe(password);
         if (els.password) els.password.value = "";
