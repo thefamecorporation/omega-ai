@@ -1,4 +1,4 @@
-/*! ecosystem-pulse.js v1.0.0 — pulsation écosystème Fame Software (2026-12-09).
+/*! ecosystem-pulse.js v1.0.1 — pulsation écosystème Fame Software (2026-12-09).
  *
  * Enregistre le site auprès du serveur (POST /api/ecosystem/heartbeat) et
  * exécute les tâches distribuées qu'il peut réellement faire côté client
@@ -6,11 +6,17 @@
  *
  * Règles :
  * - Jamais bloquant : chargé avec `defer`, travail différé, erreurs avalées
- *   silencieusement (console.debug seulement). Aucun secret ici : la
- *   pulsation utilise la session de connexion du visiteur, si elle existe
- *   (localStorage `fame-pin-login-token`, posée par fame-pin.js). Sans
- *   session, le serveur répond 401 et le script reste muet : l'enregistrement
- *   n'a lieu que lors d'une visite connectée.
+ *   silencieusement (console.debug seulement). Aucun secret ici.
+ * - v1.0.1 : la pulsation est ANONYME depuis le serveur v1.3.54 — le
+ *   registre restait à 0/16 car la pulsation exigeait une session
+ *   connectée. Le serveur n'accepte que : site (liste fixe de 16),
+ *   santé, version, charge, capacités. Aucune donnée personnelle, aucun
+ *   identifiant visiteur, aucun tracking : c'est un heartbeat de site,
+ *   pas une mesure d'audience. Si une session existe, elle est jointe
+ *   (pulsation authentifiée : alerte version_drift possible).
+ * - Les TÂCHES restent authentifiées (claim/done/fail exigent une
+ *   session) : un faux « done » anonyme serait un faux travail. Sans
+ *   session, le poll de tâches reste muet.
  * - Ne réclame QUE les types de tâches exécutables dans le navigateur :
  *   health_check, sync_check, cache_refresh. Les autres types restent en
  *   attente pour le serveur ou un autre agent — jamais de faux « done ».
@@ -19,7 +25,7 @@
  *
  * Usage dans chaque index.html, juste avant </body> :
  *   <script src="assets/ecosystem-pulse.js" data-site="relay" defer></script>
- * Attributs optionnels : data-version="1.3.52".
+ * Attributs optionnels : data-version="1.3.54".
  */
 (function () {
   'use strict';
@@ -139,8 +145,11 @@
   var taskRunning = false;
 
   function heartbeat() {
+    // v1.0.1 : pulsation anonyme (serveur v1.3.54) — la session, si elle
+    // existe, est jointe mais n'est plus exigée. Sans session, le serveur
+    // enregistre quand même le site (santé « offline » déclarée ignorée,
+    // pas d'alerte version_drift, écriture limitée à 1/min/site).
     var token = readSession();
-    if (!token) { debug('pas de session connectée — pulsation ignorée'); return Promise.resolve(null); }
     return apiFetch('/api/ecosystem/heartbeat', 'POST', {
       site: SITE,
       health: 'ok',
@@ -242,7 +251,7 @@
 
   window.FameEcoPulse = {
     site: SITE,
-    version: '1.0.0',
+    version: '1.0.1',
     heartbeat: heartbeat,
     pollTasks: pollTasks,
     intervalMs: function () { return intervalMs; }
