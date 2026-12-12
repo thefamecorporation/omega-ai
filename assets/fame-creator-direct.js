@@ -1,4 +1,10 @@
-/* fame-creator-direct.js — v1.3.86 STAGING (17e element, ordre Steve 2026-12-12)
+/* fame-creator-direct.js — v1.3.87 STAGING (Createur 8 applications, ordre Steve 2026-12-12)
+   Meme asset sur Relay, MarketPulse, Business Ultimum, OMEGA AI, Zeta,
+   WB1, XchanGe et portail Fame Software (Protocol Bunker v4). Meme
+   origine thefamecorporation.github.io : cle A07, marqueurs et session
+   compte unique partages entre les 8. Activation une fois sur OMEGA AI,
+   ensuite entree directe partout, aucun geste. Ailleurs : connexion
+   normale password + double PIN.
    Acces direct appareil createur : Protocol Bunker v4 = 17e element
    de l'ecosysteme (16 sites + Bunker v4). Master creator supreme,
    gratuit, appareil reconnu, sans password / double PIN / identifiant
@@ -19,12 +25,31 @@
   function readSession() {
     try { return localStorage.getItem(SESSION_KEY) || localStorage.getItem(LEGACY_SESSION_KEY); } catch (e) { return null; }
   }
-  function writeSession(token) {
+  var APPS8 = ['relay', 'marketpulse', 'business-ultimum', 'omega-ai', 'bunkers-os-zeta', 'wb1', 'xchange', 'famesoftware'];
+  function writeSession(token, data) {
     try {
       localStorage.setItem(SESSION_KEY, token);
       localStorage.setItem(LEGACY_SESSION_KEY, token);
       localStorage.setItem(MARK, '1');
+      /* Porte fame-pin des 8 applis : expiration + courriel obligatoires,
+         sinon isLoggedIn() deconnecte une session maitre valide. */
+      var exp = data && data.expires_at ? new Date(data.expires_at).getTime() : Date.now() + 30 * 24 * 3600 * 1000;
+      localStorage.setItem('fame-pin-login-expires', String(exp));
+      if (data && data.email) localStorage.setItem('fame-pin-login-email', data.email);
     } catch (e) {}
+  }
+  function sessionAlive() {
+    var token = readSession();
+    if (!token) return false;
+    try {
+      var exp = Number(localStorage.getItem('fame-pin-login-expires') || 0);
+      if (exp && Date.now() >= exp) {
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(LEGACY_SESSION_KEY);
+        return false;
+      }
+    } catch (e) {}
+    return true;
   }
 
   function b64urlToBuf(s) {
@@ -95,6 +120,7 @@
   /* Enrolement unique : a appeler depuis une session createur deja
      connectee (premiere fois seulement, sur le cellulaire de Steve). */
   window.FameCreatorDirect = {
+    apps: APPS8,
     enroll: function (loginToken) {
       if (!window.PublicKeyCredential) return Promise.reject(new Error('WebAuthn non disponible sur cet appareil.'));
       return post('/api/creator/device/register/begin', {}, { 'x-login-session': loginToken }).then(function (r) {
@@ -172,7 +198,7 @@
             });
           }).then(function (r2) {
             if (!r2 || r2.status !== 200 || !r2.data.token) return null;
-            writeSession(r2.data.token);
+            writeSession(r2.data.token, r2.data);
             document.dispatchEvent(new CustomEvent('fame-creator-direct', { detail: r2.data }));
             try {
               if (!sessionStorage.getItem('fame-creator-direct-reloaded')) {
@@ -273,7 +299,7 @@
           });
         }).then(function (r2) {
           if (!r2 || r2.status !== 200 || !r2.data.token) return null;
-          writeSession(r2.data.token);
+          writeSession(r2.data.token, r2.data);
           document.dispatchEvent(new CustomEvent('fame-creator-direct', { detail: r2.data }));
           try {
             if (!sessionStorage.getItem('fame-creator-direct-reloaded')) {
@@ -292,7 +318,6 @@
   document.addEventListener('DOMContentLoaded', function () {
     var enrolled = false, session = null;
     try { enrolled = localStorage.getItem(KEY_MARK) === '1'; } catch (e) {}
-    session = readSession();
-    if (enrolled && !session) window.FameCreatorDirect.loginKey();
+    if (enrolled && !sessionAlive()) window.FameCreatorDirect.loginKey();
   });
 })();
