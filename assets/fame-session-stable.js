@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var API = 'https://fame-server.thastevefame.workers.dev';
-  var SESSION_KEY = 'fame-login-session';
+  var SESSION_KEY = 'fame-pin-login-token'; var EXP_KEY = 'fame-pin-login-expires';
   var uploadsActifs = 0;
   var gateDiffere = [];
 
@@ -16,7 +16,7 @@
     var t = token(); if (!t) return Promise.resolve(null);
     return fetch(API + '/api/session/keepalive', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Login-Session': t }, body: '{}'
-    }).then(function (r) { return r.json().catch(function () { return null; }); })
+    }).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (d) { if (d && d.expires_at) { try { localStorage.setItem(EXP_KEY, String(new Date(d.expires_at).getTime())); } catch (e) {} } return d; })
       .catch(function () { return null; }); // reseau coupe : on reessaiera, rien n'est annule
   }
 

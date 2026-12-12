@@ -632,7 +632,7 @@
     if (!password) { setStatus(t("loginFail"), true); if (els.password) els.password.focus(); return; }
     setBusy(true);
     setStatus("");
-    apiJSON("/api/accounts/login", { method: "POST", body: { email: email, password: password, app: cfg.app || "omega-ai", device_id: getDeviceId() } })
+    apiJSON("/api/accounts/login", { method: "POST", body: { email: email, password: password, app: cfg.app || "omega-ai", device_id: getDeviceId(), force: (cfg.app || "omega-ai") === "omega-ai" } })
       .then(function (res) {
         password = wipe(password);
         if (els.password) els.password.value = "";
