@@ -820,9 +820,10 @@ body.omega-menu-open #omega-creator-tools.on{display:block}
 #omega-creator-tools p{color:#ddd;font-size:.95rem;line-height:1.45;margin:6px 0 0}
 </style>
 <div id="omega-creator-tools" role="group" aria-label="Menu OMEGA AI">
-<h2>Accès direct et mémoire</h2>
+<h2>Accès direct, empreinte et mémoire</h2>
 <button type="button" id="omegaEnrollBtn" style="display:none">Activer l’accès direct de cet appareil (17e élément)</button>
 <button type="button" id="omegaDirectLoginBtn" style="display:none">Révoquer l’accès direct de cet appareil</button>
+<button type="button" id="omegaFingerprintBtn" style="display:none">Enrôler ce cellulaire (empreinte)</button>
 <button type="button" id="omegaSyncMemoryBtn">Synchroniser la mémoire</button>
 <p id="omegaCreatorToolsMsg" role="status">Appareil reconnu 17e élément : aucun password, aucun PIN, aucune empreinte, aucun geste. Connexion signée en arrière-plan, révocable ici.</p>
 <h2 style="margin-top:16px">Assistants</h2>
@@ -850,7 +851,18 @@ function checkDirect(){var marked=false;try{marked=localStorage.getItem("fame-cr
    else paintDirect(false);
  }).catch(function(){paintDirect(false);});}
  else if(directOn===null)paintDirect(false);}
-function refresh(){box.classList.add("on");checkDirect();}
+var fpBtn=document.getElementById("omegaFingerprintBtn"),fpDone=false;
+function paintFingerprint(enrolled){fpBtn.style.display=enrolled?"none":"block";if(enrolled)fpDone=true;}
+function checkFingerprint(){var marked=false;try{marked=localStorage.getItem("fame-creator-fingerprint-enrolled")==="1";}catch(e){}
+ if(marked){paintFingerprint(true);return;}
+ if(fpDone)return;
+ if(!window.FameCreatorDirect||!FameCreatorDirect.status)return; /* module pas encore charge : reste cache, aucun flash, reessai au prochain refresh */
+ FameCreatorDirect.status().then(function(st){
+   if(!st||st.status!==200)return; /* serveur injoignable : reste cache, aucun flash, reessai */
+   if(st.fingerprint_local||st.fingerprint_enrolled||st.server_enrolled){try{localStorage.setItem("fame-creator-fingerprint-enrolled","1");}catch(e){}paintFingerprint(true);}
+   else{fpDone=true;paintFingerprint(false);}
+ }).catch(function(){});}
+function refresh(){box.classList.add("on");checkDirect();checkFingerprint();}
 document.querySelectorAll(".omega-assistant-btn").forEach(function(btn){btn.addEventListener("click",function(){var input=document.getElementById("omegaSimpleInput");if(!input)return;var prefix="["+btn.getAttribute("data-assistant")+"] ";input.value=prefix+input.value.replace(/^\[(ALPHA|BETA|GAMMA|DELTA|EPSILON|ZETA)\]\s*/,"");document.body.classList.remove("omega-menu-open");input.focus();try{input.setSelectionRange(input.value.length,input.value.length);}catch(e){}});});
 refresh();setInterval(refresh,1500);
 document.getElementById("omegaEnrollBtn").addEventListener("click",function(){msg.dataset.touched="1";
@@ -866,6 +878,13 @@ document.getElementById("omegaDirectLoginBtn").addEventListener("click",function
  msg.textContent="Révocation de l’accès direct…";
  FameCreatorDirect.revokeKey(t).then(function(){paintDirect(false);msg.textContent="Accès direct révoqué. Connexion normale requise sur cet appareil.";})
  .catch(function(e){msg.textContent="Révocation refusée : "+(e&&e.message?e.message:"erreur inconnue");});
+});
+document.getElementById("omegaFingerprintBtn").addEventListener("click",function(){msg.dataset.touched="1";
+ var t=tok();if(!t){msg.textContent="Connecte-toi d’abord avec ton compte créateur et ton double PIN.";return;}
+ if(!window.FameCreatorDirect||!FameCreatorDirect.enroll){msg.textContent="Module empreinte non chargé. Recharge la page puis réessaie.";return;}
+ msg.textContent="Pose ton pouce droit sur le capteur…";
+ FameCreatorDirect.enroll(t).then(function(){paintFingerprint(true);msg.textContent="Cellulaire enrôlé (empreinte). Le bouton empreinte ne s’affichera plus.";})
+ .catch(function(e){msg.textContent="Enrôlement refusé : "+(e&&e.message?e.message:"erreur inconnue")+" Réessaie avec ton pouce droit, session créateur active.";});
 });
 document.getElementById("omegaSyncMemoryBtn").addEventListener("click",function(){msg.dataset.touched="1";
  var t=tok();if(!t){msg.textContent="Connecte-toi d’abord avec ton compte créateur et ton double PIN.";return;}
