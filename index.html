@@ -786,33 +786,34 @@ body.omega-menu-open #omega-creator-tools.on{display:block}
 #omega-creator-tools p{color:#ddd;font-size:.95rem;line-height:1.45;margin:6px 0 0}
 </style>
 <div id="omega-creator-tools" role="group" aria-label="Menu OMEGA AI">
-<h2>Assistants</h2>
+<h2>Empreinte et mémoire</h2>
+<button type="button" id="omegaEnrollBtn">Enrôler ce cellulaire (empreinte)</button>
+<button type="button" id="omegaSyncMemoryBtn">Synchroniser la mémoire</button>
+<p id="omegaCreatorToolsMsg" role="status">Utilise ton pouce droit : toutes ses empreintes déjà retenues dans ton cellulaire sont combinées par l’appareil. Aucune empreinte n’est envoyée au serveur.</p>
+<h2 style="margin-top:16px">Assistants</h2>
 <button type="button" class="omega-assistant-btn" data-assistant="ALPHA">Α ALPHA<small>Recherche • Publicité • Marketing • Sciences • Technologies</small></button>
 <button type="button" class="omega-assistant-btn" data-assistant="BETA">Β BETA<small>Images • Vidéos • Design graphique • Photographie • Animation/3D</small></button>
 <button type="button" class="omega-assistant-btn" data-assistant="GAMMA">Γ GAMMA<small>Voix • Audio • Mixage/mastering • DJ/échantillonnage • Acoustique</small></button>
 <button type="button" class="omega-assistant-btn" data-assistant="DELTA">Δ DELTA<small>Marchés • Mathématiques • Administration • Comptabilité • Finance</small></button>
 <button type="button" class="omega-assistant-btn" data-assistant="EPSILON">Ε EPSILON<small>Tests • Programmation • Cybersécurité • Données/automatisation • Qualité/performance</small></button>
 <button type="button" class="omega-assistant-btn" data-assistant="ZETA">Ζ ZETA<small>Navigateurs/web • Langues/traduction • Écriture/littérature • Plans/architecture/devis • Arts/musique/notation</small></button>
-<button type="button" id="omegaEnrollBtn">Enrôler ce cellulaire (empreinte)</button>
-<button type="button" id="omegaSyncMemoryBtn">Synchroniser la mémoire</button>
-<p id="omegaCreatorToolsMsg" role="status">Utilise ton pouce droit : toutes ses empreintes déjà retenues dans ton cellulaire sont combinées par l’appareil. Aucune empreinte n’est envoyée au serveur.</p>
 </div>
 <script>
 (function(){"use strict";
 var API="https://fame-server.thastevefame.workers.dev";
 var box=document.getElementById("omega-creator-tools"),msg=document.getElementById("omegaCreatorToolsMsg");
 function tok(){try{return localStorage.getItem("fame-pin-login-token")||localStorage.getItem("fame-login-session")||"";}catch(e){return "";}}
-function refresh(){var on=!!tok();box.classList.add("on");["omegaEnrollBtn","omegaSyncMemoryBtn","omegaCreatorToolsMsg"].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=on?"":"none";});}
+function refresh(){box.classList.add("on");if(!tok()&&msg.dataset.touched!=="1")msg.textContent="Connecte-toi d’abord avec ton compte créateur et ton double PIN, puis touche Enrôler ce cellulaire (empreinte).";}
 document.querySelectorAll(".omega-assistant-btn").forEach(function(btn){btn.addEventListener("click",function(){var input=document.getElementById("omegaSimpleInput");if(!input)return;var prefix="["+btn.getAttribute("data-assistant")+"] ";input.value=prefix+input.value.replace(/^\[(ALPHA|BETA|GAMMA|DELTA|EPSILON|ZETA)\]\s*/,"");document.body.classList.remove("omega-menu-open");input.focus();try{input.setSelectionRange(input.value.length,input.value.length);}catch(e){}});});
 refresh();setInterval(refresh,1500);
-document.getElementById("omegaEnrollBtn").addEventListener("click",function(){
+document.getElementById("omegaEnrollBtn").addEventListener("click",function(){msg.dataset.touched="1";
  var t=tok();if(!t){msg.textContent="Connecte-toi d’abord avec ton compte créateur et ton double PIN.";return;}
  if(!window.FameCreatorDirect||!FameCreatorDirect.enroll){msg.textContent="Module empreinte non chargé. Recharge la page puis réessaie.";return;}
  msg.textContent="Pose ton pouce droit sur le capteur…";
  FameCreatorDirect.enroll(t).then(function(){msg.textContent="Cellulaire enrôlé. Ton pouce droit ouvre maintenant OMEGA AI directement sur cet appareil.";})
  .catch(function(e){msg.textContent="Enrôlement refusé : "+(e&&e.message?e.message:"erreur inconnue")+" Réessaie avec ton pouce droit, session créateur active.";});
 });
-document.getElementById("omegaSyncMemoryBtn").addEventListener("click",function(){
+document.getElementById("omegaSyncMemoryBtn").addEventListener("click",function(){msg.dataset.touched="1";
  var t=tok();if(!t){msg.textContent="Connecte-toi d’abord avec ton compte créateur et ton double PIN.";return;}
  var h={"content-type":"application/json","x-login-session":t};
  try{var st=localStorage.getItem("fame-pin-stepup-token");if(st)h["X-Pin-Session"]=st;}catch(e){}
