@@ -751,4 +751,48 @@ refresh();
 <script defer src="assets/fame-session-stable.js"></script>
 <!-- PORTAILS-BAS 2026-12-11 : Nos portails toujours colles en bas, juste avant le badge Bunker v4 (ordre Steve) -->
 <script>(function(){"use strict";function place(){try{var badge=document.querySelector("[data-bunker-badge]");if(!badge||!badge.parentNode)return;["#nos-portails-applications","#nos-portails","#portails",".portals-bar",".portal-links",".omega-eco-nav"].forEach(function(sel){document.querySelectorAll(sel).forEach(function(el){if(el.nextElementSibling!==badge)badge.parentNode.insertBefore(el,badge);});});}catch(e){}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",place);else place();var n=0,t=setInterval(function(){place();if(++n>=30)clearInterval(t);},500);})();</script>
+
+<!-- OMEGA-EMPREINTE 2026-12-12 : enrolement cellulaire + sync memoire, menu session connectee -->
+<style>
+#omega-creator-tools{display:none;position:fixed;top:64px;right:12px;z-index:80;width:min(340px,calc(100vw - 24px));background:#111;border:1px solid #555;border-radius:14px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.7)}
+body.omega-menu-open #omega-creator-tools.on{display:block}
+#omega-creator-tools button{display:block;width:100%;min-height:56px;margin:0 0 10px;background:#222;color:#fff;border:1px solid #666;border-radius:12px;font-size:1.05rem;font-weight:700;cursor:pointer;padding:14px}
+#omega-creator-tools button:active{background:#333}
+#omega-creator-tools p{color:#ddd;font-size:.95rem;line-height:1.45;margin:6px 0 0}
+</style>
+<div id="omega-creator-tools" role="group" aria-label="Outils createur">
+<button type="button" id="omegaEnrollBtn">Enrôler ce cellulaire (empreinte)</button>
+<button type="button" id="omegaSyncMemoryBtn">Synchroniser la mémoire</button>
+<p id="omegaCreatorToolsMsg" role="status">Utilise ton pouce droit : toutes ses empreintes déjà retenues dans ton cellulaire sont combinées par l’appareil. Aucune empreinte n’est envoyée au serveur.</p>
+</div>
+<script>
+(function(){"use strict";
+var API="https://fame-server.thastevefame.workers.dev";
+var box=document.getElementById("omega-creator-tools"),msg=document.getElementById("omegaCreatorToolsMsg");
+function tok(){try{return localStorage.getItem("fame-pin-login-token")||localStorage.getItem("fame-login-session")||"";}catch(e){return "";}}
+function refresh(){box.classList.toggle("on",!!tok());}
+refresh();setInterval(refresh,1500);
+document.getElementById("omegaEnrollBtn").addEventListener("click",function(){
+ var t=tok();if(!t){msg.textContent="Connecte-toi d’abord avec ton compte créateur et ton double PIN.";return;}
+ if(!window.FameCreatorDirect||!FameCreatorDirect.enroll){msg.textContent="Module empreinte non chargé. Recharge la page puis réessaie.";return;}
+ msg.textContent="Pose ton pouce droit sur le capteur…";
+ FameCreatorDirect.enroll(t).then(function(){msg.textContent="Cellulaire enrôlé. Ton pouce droit ouvre maintenant OMEGA AI directement sur cet appareil.";})
+ .catch(function(e){msg.textContent="Enrôlement refusé : "+(e&&e.message?e.message:"erreur inconnue")+" Réessaie avec ton pouce droit, session créateur active.";});
+});
+document.getElementById("omegaSyncMemoryBtn").addEventListener("click",function(){
+ var t=tok();if(!t){msg.textContent="Connecte-toi d’abord avec ton compte créateur et ton double PIN.";return;}
+ var h={"content-type":"application/json","x-login-session":t};
+ try{var st=localStorage.getItem("fame-pin-stepup-token");if(st)h["X-Pin-Session"]=st;}catch(e){}
+ msg.textContent="Synchronisation de la mémoire en cours…";
+ fetch(API+"/api/omega/memories/sync-drive",{method:"POST",headers:h,body:"{}"})
+ .then(function(r){return r.json().then(function(d){return{status:r.status,data:d};});})
+ .then(function(r){
+   if(r.status===200){msg.textContent="Mémoire synchronisée : "+(r.data.ingested||0)+" souvenir(s) ingéré(s), "+(r.data.drive_files_seen||0)+" fichier(s) Drive vu(s).";return;}
+   if(r.data&&r.data.error==="step_up_required"){msg.textContent="Double PIN requis : reconnecte-toi avec tes deux PIN, puis touche de nouveau Synchroniser la mémoire.";return;}
+   msg.textContent="Synchronisation refusée : "+((r.data&&(r.data.message||r.data.error))||("HTTP "+r.status));
+ })
+ .catch(function(){msg.textContent="Synchronisation impossible : serveur injoignable. Réessaie dans un moment.";});
+});
+})();
+</script>
 </body></html>
