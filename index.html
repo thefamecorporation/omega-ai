@@ -754,13 +754,23 @@ refresh();
 
 <!-- OMEGA-EMPREINTE 2026-12-12 : enrolement cellulaire + sync memoire, menu session connectee -->
 <style>
-#omega-creator-tools{display:none;position:fixed;top:64px;right:12px;z-index:80;width:min(340px,calc(100vw - 24px));background:#111;border:1px solid #555;border-radius:14px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.7)}
+#omega-creator-tools{display:none;position:fixed;top:64px;right:12px;z-index:80;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 80px);overflow-y:auto;background:#111;border:1px solid #555;border-radius:14px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.7)}
+#omega-creator-tools h2{color:#fff;font-size:1.1rem;margin:2px 0 10px}
+#omega-creator-tools .omega-assistant-btn{text-align:left;line-height:1.3}
+#omega-creator-tools .omega-assistant-btn small{display:block;font-weight:400;color:#bbb;font-size:.85rem;margin-top:3px}
 body.omega-menu-open #omega-creator-tools.on{display:block}
 #omega-creator-tools button{display:block;width:100%;min-height:56px;margin:0 0 10px;background:#222;color:#fff;border:1px solid #666;border-radius:12px;font-size:1.05rem;font-weight:700;cursor:pointer;padding:14px}
 #omega-creator-tools button:active{background:#333}
 #omega-creator-tools p{color:#ddd;font-size:.95rem;line-height:1.45;margin:6px 0 0}
 </style>
-<div id="omega-creator-tools" role="group" aria-label="Outils createur">
+<div id="omega-creator-tools" role="group" aria-label="Menu OMEGA AI">
+<h2>Assistants</h2>
+<button type="button" class="omega-assistant-btn" data-assistant="ALPHA">Α ALPHA<small>Recherche • Publicité • Marketing • Sciences • Technologies</small></button>
+<button type="button" class="omega-assistant-btn" data-assistant="BETA">Β BETA<small>Images • Vidéos • Design graphique • Photographie • Animation/3D</small></button>
+<button type="button" class="omega-assistant-btn" data-assistant="GAMMA">Γ GAMMA<small>Voix • Audio • Mixage/mastering • DJ/échantillonnage • Acoustique</small></button>
+<button type="button" class="omega-assistant-btn" data-assistant="DELTA">Δ DELTA<small>Marchés • Mathématiques • Administration • Comptabilité • Finance</small></button>
+<button type="button" class="omega-assistant-btn" data-assistant="EPSILON">Ε EPSILON<small>Tests • Programmation • Cybersécurité • Données/automatisation • Qualité/performance</small></button>
+<button type="button" class="omega-assistant-btn" data-assistant="ZETA">Ζ ZETA<small>Navigateurs/web • Langues/traduction • Écriture/littérature • Plans/architecture/devis • Arts/musique/notation</small></button>
 <button type="button" id="omegaEnrollBtn">Enrôler ce cellulaire (empreinte)</button>
 <button type="button" id="omegaSyncMemoryBtn">Synchroniser la mémoire</button>
 <p id="omegaCreatorToolsMsg" role="status">Utilise ton pouce droit : toutes ses empreintes déjà retenues dans ton cellulaire sont combinées par l’appareil. Aucune empreinte n’est envoyée au serveur.</p>
@@ -770,7 +780,8 @@ body.omega-menu-open #omega-creator-tools.on{display:block}
 var API="https://fame-server.thastevefame.workers.dev";
 var box=document.getElementById("omega-creator-tools"),msg=document.getElementById("omegaCreatorToolsMsg");
 function tok(){try{return localStorage.getItem("fame-pin-login-token")||localStorage.getItem("fame-login-session")||"";}catch(e){return "";}}
-function refresh(){box.classList.toggle("on",!!tok());}
+function refresh(){var on=!!tok();box.classList.add("on");["omegaEnrollBtn","omegaSyncMemoryBtn","omegaCreatorToolsMsg"].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=on?"":"none";});}
+document.querySelectorAll(".omega-assistant-btn").forEach(function(btn){btn.addEventListener("click",function(){var input=document.getElementById("omegaSimpleInput");if(!input)return;var prefix="["+btn.getAttribute("data-assistant")+"] ";input.value=prefix+input.value.replace(/^\[(ALPHA|BETA|GAMMA|DELTA|EPSILON|ZETA)\]\s*/,"");document.body.classList.remove("omega-menu-open");input.focus();try{input.setSelectionRange(input.value.length,input.value.length);}catch(e){}});});
 refresh();setInterval(refresh,1500);
 document.getElementById("omegaEnrollBtn").addEventListener("click",function(){
  var t=tok();if(!t){msg.textContent="Connecte-toi d’abord avec ton compte créateur et ton double PIN.";return;}
