@@ -13,6 +13,7 @@
   'use strict';
   var API = 'https://fame-server.thastevefame.workers.dev';
   var MARK = 'fame-creator-device-enrolled';
+  var FP_MARK = 'fame-creator-fingerprint-enrolled'; // empreinte WebAuthn seulement, distinct de la cle d'acces direct
   var SESSION_KEY = 'fame-pin-login-token'; // cle reelle fame-pin/gate
   var LEGACY_SESSION_KEY = 'fame-login-session';
   function readSession() {
@@ -125,7 +126,7 @@
         }, { 'x-login-session': loginToken });
       }).then(function (r) {
         if (r.status !== 201) throw new Error(r.data.message || 'Enrolement refuse.');
-        try { localStorage.setItem(MARK, '1'); } catch (e) {}
+        try { localStorage.setItem(MARK, '1'); localStorage.setItem(FP_MARK, '1'); } catch (e) {}
         return r.data;
       });
     },
@@ -215,14 +216,20 @@
       }).catch(function () { return marked; });
     },
 
+    /* Empreinte deja enrolee sur cet appareil ? (marqueur local)
+       Sert a cacher le bouton empreinte une fois enclenche (Steve). */
+    hasFingerprint: function () {
+      try { return localStorage.getItem(FP_MARK) === '1'; } catch (e) { return false; }
+    },
+
     /* Etat honnete : enrole ici ? enrole cote serveur ? (aucun id expose) */
     status: function () {
-      var local = false;
-      try { local = localStorage.getItem(MARK) === '1'; } catch (e) {}
+      var local = false, fpLocal = false;
+      try { local = localStorage.getItem(MARK) === '1'; fpLocal = localStorage.getItem(FP_MARK) === '1'; } catch (e) {}
       return window.FameCreatorDirect.hasKey().then(function (keyLocal) {
         return fetch(API + '/api/creator/device/status').then(function (r) {
-          return r.json().then(function (d) { return { status: r.status, local_enrolled: local, key_local: keyLocal, server_enrolled: !!(d && d.enrolled), key_enrolled: !!(d && d.key_enrolled), element: d && d.element }; });
-        }).catch(function () { return { status: 0, local_enrolled: local, key_local: keyLocal, server_enrolled: false, key_enrolled: false, element: null }; });
+          return r.json().then(function (d) { return { status: r.status, local_enrolled: local, fingerprint_local: fpLocal, key_local: keyLocal, server_enrolled: !!(d && d.enrolled), fingerprint_enrolled: !!(d && (d.fingerprint_enrolled || d.enrolled)), key_enrolled: !!(d && d.key_enrolled), element: d && d.element }; });
+        }).catch(function () { return { status: 0, local_enrolled: local, fingerprint_local: fpLocal, key_local: keyLocal, server_enrolled: false, fingerprint_enrolled: false, key_enrolled: false, element: null }; });
       });
     },
 
