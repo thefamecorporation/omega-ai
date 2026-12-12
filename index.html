@@ -821,8 +821,8 @@ body.omega-menu-open #omega-creator-tools.on{display:block}
 </style>
 <div id="omega-creator-tools" role="group" aria-label="Menu OMEGA AI">
 <h2>Accès direct et mémoire</h2>
-<button type="button" id="omegaEnrollBtn">Activer l’accès direct de cet appareil (17e élément)</button>
-<button type="button" id="omegaDirectLoginBtn">Révoquer l’accès direct de cet appareil</button>
+<button type="button" id="omegaEnrollBtn" style="display:none">Activer l’accès direct de cet appareil (17e élément)</button>
+<button type="button" id="omegaDirectLoginBtn" style="display:none">Révoquer l’accès direct de cet appareil</button>
 <button type="button" id="omegaSyncMemoryBtn">Synchroniser la mémoire</button>
 <p id="omegaCreatorToolsMsg" role="status">Appareil reconnu 17e élément : aucun password, aucun PIN, aucune empreinte, aucun geste. Connexion signée en arrière-plan, révocable ici.</p>
 <h2 style="margin-top:16px">Assistants</h2>
@@ -838,21 +838,33 @@ body.omega-menu-open #omega-creator-tools.on{display:block}
 var API="https://fame-server.thastevefame.workers.dev";
 var box=document.getElementById("omega-creator-tools"),msg=document.getElementById("omegaCreatorToolsMsg");
 function tok(){try{return localStorage.getItem("fame-pin-login-token")||localStorage.getItem("fame-login-session")||"";}catch(e){return "";}}
-function refresh(){box.classList.add("on");if(!tok()&&msg.dataset.touched!=="1")msg.textContent="Connecte-toi une dernière fois créateur + double PIN, puis touche Activer l’accès direct de cet appareil.";}
+var enrollBtn=document.getElementById("omegaEnrollBtn"),revokeBtn=document.getElementById("omegaDirectLoginBtn"),directOn=null;
+function paintDirect(on){directOn=on;enrollBtn.style.display=on?"none":"block";revokeBtn.style.display=on?"block":"none";
+ if(on&&msg.dataset.touched!=="1")msg.textContent="Accès direct activé : cet appareil reconnu 17e élément entre sans password, sans PIN, sans empreinte, sans geste.";
+ if(!on&&!tok()&&msg.dataset.touched!=="1")msg.textContent="Connecte-toi une dernière fois créateur + double PIN, puis touche Activer l’accès direct de cet appareil.";}
+function checkDirect(){var marked=false;try{marked=localStorage.getItem("fame-creator-device-key")==="1";}catch(e){}
+ if(marked){paintDirect(true);return;}
+ if(window.FameCreatorDirect&&FameCreatorDirect.hasKey){FameCreatorDirect.hasKey().then(function(has){
+   if(has){paintDirect(true);return;}
+   if(FameCreatorDirect.status){FameCreatorDirect.status().then(function(st){paintDirect(!!(st&&st.key_local)) /* serveur seul ne suffit pas : sans cle locale, Activer reste visible */;}).catch(function(){paintDirect(false);});}
+   else paintDirect(false);
+ }).catch(function(){paintDirect(false);});}
+ else if(directOn===null)paintDirect(false);}
+function refresh(){box.classList.add("on");checkDirect();}
 document.querySelectorAll(".omega-assistant-btn").forEach(function(btn){btn.addEventListener("click",function(){var input=document.getElementById("omegaSimpleInput");if(!input)return;var prefix="["+btn.getAttribute("data-assistant")+"] ";input.value=prefix+input.value.replace(/^\[(ALPHA|BETA|GAMMA|DELTA|EPSILON|ZETA)\]\s*/,"");document.body.classList.remove("omega-menu-open");input.focus();try{input.setSelectionRange(input.value.length,input.value.length);}catch(e){}});});
 refresh();setInterval(refresh,1500);
 document.getElementById("omegaEnrollBtn").addEventListener("click",function(){msg.dataset.touched="1";
  var t=tok();if(!t){msg.textContent="Connecte-toi d’abord avec ton compte créateur et ton double PIN.";return;}
  if(!window.FameCreatorDirect||!FameCreatorDirect.enroll){msg.textContent="Module empreinte non chargé. Recharge la page puis réessaie.";return;}
  msg.textContent="Activation de la clé de cet appareil…";
- FameCreatorDirect.enrollKey(t).then(function(){msg.textContent="Accès direct activé : cet appareil reconnu 17e élément entre sans password, sans PIN, sans empreinte, sans geste.";})
+ FameCreatorDirect.enrollKey(t).then(function(){paintDirect(true);msg.textContent="Accès direct activé : cet appareil reconnu 17e élément entre sans password, sans PIN, sans empreinte, sans geste.";})
  .catch(function(e){msg.textContent="Activation refusée : "+(e&&e.message?e.message:"erreur inconnue")+" Réessaie session créateur active.";});
 });
 document.getElementById("omegaDirectLoginBtn").addEventListener("click",function(){msg.dataset.touched="1";
  var t=tok();if(!t){msg.textContent="Connecte-toi créateur pour révoquer l’accès direct.";return;}
  if(!window.FameCreatorDirect||!FameCreatorDirect.revokeKey){msg.textContent="Module accès direct non chargé. Recharge la page.";return;}
  msg.textContent="Révocation de l’accès direct…";
- FameCreatorDirect.revokeKey(t).then(function(){msg.textContent="Accès direct révoqué. Connexion normale requise sur cet appareil.";})
+ FameCreatorDirect.revokeKey(t).then(function(){paintDirect(false);msg.textContent="Accès direct révoqué. Connexion normale requise sur cet appareil.";})
  .catch(function(e){msg.textContent="Révocation refusée : "+(e&&e.message?e.message:"erreur inconnue");});
 });
 document.getElementById("omegaSyncMemoryBtn").addEventListener("click",function(){msg.dataset.touched="1";
