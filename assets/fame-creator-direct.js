@@ -204,13 +204,26 @@
       });
     },
 
+    /* Cle d'appareil presente ici ? (IndexedDB + marqueur local)
+       Sert a cacher le bouton Activer une fois enclenche (Steve). */
+    hasKey: function () {
+      var marked = false;
+      try { marked = localStorage.getItem(KEY_MARK) === '1'; } catch (e) {}
+      if (!window.indexedDB) return Promise.resolve(marked);
+      return idbGet().then(function (record) {
+        return !!(record && record.keyId && record.privateKey);
+      }).catch(function () { return marked; });
+    },
+
     /* Etat honnete : enrole ici ? enrole cote serveur ? (aucun id expose) */
     status: function () {
       var local = false;
       try { local = localStorage.getItem(MARK) === '1'; } catch (e) {}
-      return fetch(API + '/api/creator/device/status').then(function (r) {
-        return r.json().then(function (d) { return { status: r.status, local_enrolled: local, server_enrolled: !!(d && d.enrolled), element: d && d.element }; });
-      }).catch(function () { return { status: 0, local_enrolled: local, server_enrolled: false, element: null }; });
+      return window.FameCreatorDirect.hasKey().then(function (keyLocal) {
+        return fetch(API + '/api/creator/device/status').then(function (r) {
+          return r.json().then(function (d) { return { status: r.status, local_enrolled: local, key_local: keyLocal, server_enrolled: !!(d && d.enrolled), key_enrolled: !!(d && d.key_enrolled), element: d && d.element }; });
+        }).catch(function () { return { status: 0, local_enrolled: local, key_local: keyLocal, server_enrolled: false, key_enrolled: false, element: null }; });
+      });
     },
 
     /* Deconnexion demandee par Steve : session effacee, enrolement
