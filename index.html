@@ -323,7 +323,7 @@ html,body{background:#000!important;color:#fff}
 #omega-top-zone .omega-wordmark{font-size:clamp(1.35rem,3vw,1.9rem)!important;line-height:1!important;letter-spacing:.04em!important;margin:0!important;white-space:nowrap}
 .omega-top-actions{display:flex!important;align-items:center!important;gap:8px!important;margin-left:auto!important;flex:0 0 auto}
 #omega-work-btn{display:none!important}
-body.omega-menu-open #omega-work-btn{display:block!important;position:absolute!important;top:calc(100% + 6px);right:64px;z-index:60;background:#222!important;color:#fff!important;border:1px solid #555!important;border-radius:10px!important;padding:10px 16px!important;font-size:.95rem!important;font-weight:700;cursor:pointer}
+body.omega-menu-open #omega-work-btn{display:block!important;position:static!important;background:#222!important;color:#fff!important;border:1px solid #555!important;border-radius:10px!important;padding:10px 16px!important;font-size:.95rem!important;font-weight:700;cursor:pointer;white-space:nowrap}
 #omega-menu-btn{background:transparent!important;color:#fff!important;border:1px solid #444!important;border-radius:10px!important;padding:8px 14px!important;font-size:1.35rem!important;line-height:1!important;cursor:pointer;min-width:48px;min-height:44px}
 #omega-apps-row{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:clamp(6px,1.2vw,16px)!important;margin:0 0 16px!important}
 #omega-apps-row .omega-app-btn{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;background:#333!important;color:#fff!important;border:1px solid #4a4a4a!important;border-radius:12px!important;padding:13px 6px!important;min-height:50px;box-sizing:border-box;text-decoration:none;font-weight:600;font-size:clamp(.78rem,1.25vw,1.05rem)!important;line-height:1.15;text-align:center}
@@ -339,6 +339,14 @@ body.omega-menu-open #omega-work-btn{display:block!important;position:absolute!i
 #omegaSimpleSend{grid-column:2;align-self:stretch;background:#3a3a3a!important;color:#fff!important;border:1px solid #555!important;border-radius:12px!important;padding:0 22px!important;min-height:50px;font-size:1rem!important;font-weight:700;cursor:pointer;white-space:nowrap}
 #omegaSimpleRecordBtn,#omegaSimpleHistoryBtn,#omegaSimpleDirBtn,#omegaSimpleAttachBtn,#omegaSimpleShareBtn{display:none!important}
 body.omega-menu-open #omegaSimpleRecordBtn,body.omega-menu-open #omegaSimpleHistoryBtn,body.omega-menu-open #omegaSimpleDirBtn,body.omega-menu-open #omegaSimpleAttachBtn,body.omega-menu-open #omegaSimpleShareBtn{display:block!important;background:#222!important;color:#fff!important;border:1px solid #454545!important;border-radius:10px!important;padding:10px 14px!important;cursor:pointer}
+/* Steve 2026-12-12 : Envoyer a droite du champ, Enregistrer a son ancienne place. */
+body.omega-menu-open #omegaSimpleInput{grid-column:1;grid-row:1}
+body.omega-menu-open #omegaSimpleSend{grid-column:2;grid-row:1}
+body.omega-menu-open #omegaSimpleHistoryBtn{grid-column:1;grid-row:2}
+body.omega-menu-open #omegaSimpleRecordBtn{grid-column:2;grid-row:2}
+body.omega-menu-open #omegaSimpleDirBtn{grid-column:1;grid-row:3}
+body.omega-menu-open #omegaSimpleAttachBtn{grid-column:2;grid-row:3}
+body.omega-menu-open #omegaSimpleShareBtn{grid-column:1;grid-row:4}
 .omega-final-foot{margin-top:12px!important;font-size:.72rem!important;letter-spacing:.12em!important;color:#8f8f8f!important;text-transform:uppercase;text-align:center}
 #ic-omega-foot{display:none!important}
 /* Boite de connexion : bornee a l'ecran, defilable, logo casse remplace par Omega.
