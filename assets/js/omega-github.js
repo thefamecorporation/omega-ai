@@ -32,7 +32,9 @@
       depots: "Dépôts",
       chargement: "Chargement…",
       erreur: "GitHub n'a pas répondu. Réessaie plus tard.",
-      lecturePublique: "Lecture publique (sans connexion au compte)"
+      lecturePublique: "Lecture publique (sans connexion au compte)",
+      sessionCreateur: "Connecte-toi d'abord à ton compte créateur OMEGA, puis clique Connecter GitHub.",
+      redirection: "Redirection vers GitHub… entre ton identifiant et ton mot de passe sur github.com seulement. OMEGA ne les voit ni ne les garde jamais."
     },
     en: {
       titre: "GitHub",
@@ -45,7 +47,9 @@
       depots: "Repositories",
       chargement: "Loading…",
       erreur: "GitHub did not respond. Try again later.",
-      lecturePublique: "Public read (no account connection)"
+      lecturePublique: "Public read (no account connection)",
+      sessionCreateur: "Sign in to your OMEGA creator account first, then click Connect GitHub.",
+      redirection: "Redirecting to GitHub… enter your username and password on github.com only. OMEGA never sees or stores them."
     }
   };
 
@@ -80,10 +84,13 @@
        {connected:bool,...} ou {github:{connected:bool,mode:...}} */
     function normaliserStatut(data) {
       var g = (data && data.github) || data || {};
+      var o = (data && data.oauth) || {};
+      var connected = o.connected === true || g.connected === true;
       return {
-        connected: g.connected === true,
-        mode: g.mode || (g.connected ? "connected" : "not_connected"),
-        login: g.login || g.account || null,
+        connected: connected,
+        configured: o.configured === true,
+        mode: connected ? "connected" : (o.configured === false ? "not_configured" : (g.mode || "not_connected")),
+        login: o.login || g.login || g.account || null,
         orgs: g.owners || g.orgs || ORGS.slice()
       };
     }
@@ -94,6 +101,21 @@
     }
 
     function connectUrl() { return server + "/api/omega/github/connect"; }
+
+    /* OAuth direct : session créateur -> authorize_url -> github.com.
+       L'identifiant et le mot de passe GitHub sont entrés sur github.com
+       seulement ; aucun champ mot de passe ici, rien n'est stocké. */
+    function connect() {
+      if (!getToken()) { var e0 = new Error("creator_session_required"); e0.code = "creator_session_required"; return Promise.reject(e0); }
+      return getJson(connectUrl(), { headers: headers() }).then(function (data) {
+        var url = data && data.authorize_url;
+        var u;
+        try { u = new URL(url); } catch (e) { throw new Error("authorize_url invalide"); }
+        if (u.protocol !== "https:" || u.hostname !== "github.com" ||
+            u.pathname !== "/login/oauth/authorize") throw new Error("authorize_url refusée");
+        return url;
+      });
+    }
 
     function disconnect() {
       return getJson(server + "/api/omega/github/disconnect", {
@@ -140,6 +162,8 @@
     return {
       status: status,
       connectUrl: connectUrl,
+      connect: connect,
+      hasSession: function () { return !!getToken(); },
       disconnect: disconnect,
       listRepos: listRepos,
       listIssues: listIssues,
@@ -174,11 +198,23 @@
     el.appendChild(liste);
 
     function boutonConnecter() {
-      var a = document.createElement("a");
-      a.className = "btn small";
-      a.href = client.connectUrl();
-      a.textContent = t.connecter;
-      return a;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn small";
+      b.textContent = t.connecter;
+      b.addEventListener("click", function () {
+        if (!client.hasSession()) { etat.textContent = t.sessionCreateur; return; }
+        b.disabled = true;
+        etat.textContent = t.redirection;
+        client.connect().then(function (url) {
+          (options.navigate || function (u) { window.location.assign(u); })(url);
+        }).catch(function (e) {
+          b.disabled = false;
+          etat.textContent = (e && e.status === 503) ? t.nonConfigure :
+            (e && e.code === "creator_session_required") ? t.sessionCreateur : t.erreur;
+        });
+      });
+      return b;
     }
 
     function boutonDeconnecter() {
