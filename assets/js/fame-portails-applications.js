@@ -51,7 +51,7 @@
     { name: "OMEGA AI", url: "https://thefamecorporation.github.io/omega-ai" },
     { name: "MarketPulse", url: "https://thefamecorporation.github.io/marketpulse" },
     { name: "Business Ultimum", url: "https://thefamecorporation.github.io/business-ultimum" },
-    { name: "Bunkers OS Zeta", url: "https://thefamecorporation.github.io/bunkers-os-zeta" },
+    { name: "Zeta", url: "https://thefamecorporation.github.io/zeta" },
     { name: "WB1", url: "https://thefamecorporation.github.io/wb1" },
     { name: "XchanGe", url: "https://thefamecorporation.github.io/xchange" }
   ];
