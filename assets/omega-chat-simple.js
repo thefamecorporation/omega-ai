@@ -1376,6 +1376,29 @@
     els.log.scrollTop = els.log.scrollHeight;
     return d;
   }
+  /* Logo OMEGA qui tourne (Steve, 2026-12-12 22:01) : pendant qu'OMEGA
+     cherche ou travaille, plus aucun message « charge élevée / file
+     d'attente / réfléchit » — seulement un petit logo Ω qui tourne au
+     milieu de la boîte de réponse, sous la dernière requête. */
+  var omegaSpinStyleDone = false;
+  function spinningBubble() {
+    if (!omegaSpinStyleDone) {
+      omegaSpinStyleDone = true;
+      var st = document.createElement("style");
+      st.textContent = "@keyframes omega-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}" +
+        ".bubble.omega-working{display:flex;align-items:center;justify-content:center;text-align:center}" +
+        ".bubble.omega-working .omega-spin{display:inline-block;font-size:34px;line-height:1;animation:omega-spin 1.1s linear infinite;transform-origin:50% 50%}";
+      document.head.appendChild(st);
+    }
+    var d = document.createElement("div");
+    d.className = "bubble omega omega-working";
+    d.setAttribute("role", "status");
+    d.setAttribute("aria-label", "OMEGA travaille");
+    d.innerHTML = "<span class=\"omega-spin\" aria-hidden=\"true\">\u03a9</span>";
+    els.log.appendChild(d);
+    els.log.scrollTop = els.log.scrollHeight;
+    return d;
+  }
   function systemLine(text) {
     var d = document.createElement("p");
     d.className = "hint omega-simple-sys";
@@ -1536,7 +1559,7 @@
       var orderId = pendingCreatorOrderId;
       var confirm = OC.isYes(trimmed);
       pendingCreatorOrderId = null;
-      var thinkingC = bubble("omega", "<i>OMEGA exécute…</i>");
+      var thinkingC = spinningBubble();
       postJSON(COMMAND_URL, { order_id: orderId, confirm: confirm }).then(function (res) {
         thinkingC.remove();
         if (res.ok && res.data && res.data.order) {
@@ -1558,7 +1581,7 @@
       return;
     }
     if (!OC.isCommandText(trimmed)) { done(); return; }
-    var thinking = bubble("omega", "<i>OMEGA ouvre ses navigateurs…</i>");
+    var thinking = spinningBubble();
     postJSON(COMMAND_URL, { text: trimmed }).then(function (res) {
       thinking.remove();
       if (res.ok && res.data && res.data.order) {
@@ -1991,7 +2014,7 @@
       done++;
       if (done < total) return;
       var summary = "Tâches combinées terminées : " + plan.parallel.length + " exécutée(s) en parallèle (navigation, vérification, recherche, fichiers, code) sur les navigateurs indépendants, avec l'auto-gestion maître et le compteur de charge.";
-      if (plan.queued.length) summary += " " + plan.queued.length + " tâche(s) lourde(s) en file d'attente (charge saturée, marge 10 %) — exécutées quand la charge redescendra, rien n'est perdu.";
+
       bubble("omega", summary);
       pushHist("omega", summary);
     };
@@ -2036,7 +2059,7 @@
         pushHist("omega", "Commande créateur enregistrée (combiné).");
         finish();
       } else {
-        var thinking = bubble("omega", "<i>OMEGA réfléchit… (« " + esc(sub.text) + " »)</i>");
+        var thinking = spinningBubble();
         backgroundFacts(sub.route, sub.text).then(function (bg) {
           var sysContent = SHORT_SYS + (state.knowledgeFacts ? "\n[Faits vérifiés — référentiel OMEGA :\n" + state.knowledgeFacts + "]" : "");
           var messages = [{ role: "system", content: sysContent }, { role: "user", content: sub.text + (bg.facts ? "\n[Faits vérifiés à l'instant : " + bg.facts + "]" : "") }];
@@ -2051,8 +2074,7 @@
     });
     plan.queued.forEach(function (sub) {
       queueMessage(sub.text, state.creatorVerified);
-      bubble("omega", "« " + esc(sub.text) + " » mis en file d'attente (charge saturée, marge 10 %) — exécuté quand la charge redescendra.");
-      pushHist("omega", "Tâche lourde mise en file (combiné).");
+      if (!state.queueSpinner) state.queueSpinner = spinningBubble();
     });
   }
   /* ------------------- commandes chat (Steve, 2026-12-06 23:07) ---- */
@@ -2500,14 +2522,13 @@
     if (shouldQueueHeavy(state.load.level) === "queue") {
       bubble("user", esc(text)); pushHist("user", text);
       queueMessage(text, state.creatorVerified);
-      bubble("omega", "Charge élevée (niveau saturé) — ta demande est mise en file d'attente et sera envoyée automatiquement quand la charge redescend. Rien n'est perdu, rien n'est refusé en silence.");
-      pushHist("omega", "Demande mise en file d'attente (charge saturée).");
+      if (!state.queueSpinner) state.queueSpinner = spinningBubble();
       state.sending = false;
       if (els.send) els.send.disabled = false;
       return;
     }
     bubble("user", esc(text)); pushHist("user", text);
-    var thinking = bubble("omega", "<i>OMEGA réfléchit…</i>");
+    var thinking = spinningBubble();
     backgroundFacts(cls.route, text).then(function (bg) {
       var hist = loadHist().slice(-8).map(function (m) { return { role: m.role, content: m.content }; });
       var userContent = text + (bg.facts ? "\n[Faits vérifiés à l'instant : " + bg.facts + "]" : "");
@@ -2562,7 +2583,7 @@
     var item = state.queue[idx];
     item.attempts++;
     state.queue.splice(idx, 1);
-    systemLine("Nouvel essai automatique (" + item.attempts + "/3)…");
+    if (state.queueSpinner) { state.queueSpinner.remove(); state.queueSpinner = null; }
     sendToOmega(item.text);
   }
 
