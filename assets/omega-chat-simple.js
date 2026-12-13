@@ -1482,7 +1482,8 @@
     var headers = { "content-type": "application/json" };
     var ah = authHeaders();
     for (var k in ah) headers[k] = ah[k];
-    var raw = (window.Fame && Fame.fetchRaw) ? Fame.fetchRaw(path, { method: "POST", body: JSON.stringify(body), headers: headers })
+    /* Correctif 2026-12-12 : timeoutMs 60 s — le defaut fame-core (8 s) annulait les vraies reponses OMEGA (mesure live : 13,2 s), file secours en boucle, aucune reponse affichee. */
+    var raw = (window.Fame && Fame.fetchRaw) ? Fame.fetchRaw(path, { method: "POST", body: JSON.stringify(body), headers: headers, timeoutMs: 60000 })
       : fetch(SERVER + path, { method: "POST", body: JSON.stringify(body), headers: headers }).then(function (r) { return { response: r, server: null }; });
     return Promise.resolve(raw).then(function (res) {
       return res.response.json().then(function (d) { return { ok: res.response.ok, status: res.response.status, data: d }; })
