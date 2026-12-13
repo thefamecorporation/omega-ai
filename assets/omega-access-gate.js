@@ -824,10 +824,17 @@ document.body.appendChild(overlay);
      reste ouverte sur le panneau de vérification des PIN (fame-pin,
      déjà dans la boîte) ; l'événement fame-pin:verified relance verify().
      Comptes non créateurs : inchangés. fame-pin.js NON modifié. */
+  var creatorDirectSeen = false;
+  try { creatorDirectSeen = sessionStorage.getItem('fame-creator-direct-reloaded') === '1' && localStorage.getItem('fame-creator-device-key') === '1'; } catch (e) {}
+  document.addEventListener('fame-creator-direct', function () { creatorDirectSeen = true; setTimeout(function () { verify(true); }, 300); });
   function creatorSecondFactorOk() {
     var pin = pinApi();
     if (pin && pin.isElevated && pin.isElevated()) return true;
     if (webauthnLoginSeen) return true;
+    /* 17e element (Steve 2026-12-13) : session emise par le serveur apres
+       signature de la cle d'appareil A07 = 2e facteur, aucun PIN redemande.
+       Le serveur reste seul juge : session + carte diamant verifies avant. */
+    if (creatorDirectSeen) return true;
     return false;
   }
   function fetchCreatorCard() {
@@ -855,7 +862,15 @@ document.body.appendChild(overlay);
   function verify(openIfLocked) {
     var pin = pinApi();
     if (!pin || !pin.isLoggedIn) return Promise.resolve("pending");
-    if (!pin.isLoggedIn()) { lock("not-logged-in"); return Promise.resolve("need-login"); }
+    if (!pin.isLoggedIn()) {
+      var directEnrolled = false;
+      try { directEnrolled = localStorage.getItem('fame-creator-device-key') === '1'; } catch (e) {}
+      if (directEnrolled && !window.__omegaDirectWaited) {
+        window.__omegaDirectWaited = true;
+        return new Promise(function (res) { setTimeout(function () { res(verify(openIfLocked)); }, 8000); });
+      }
+      lock("not-logged-in"); return Promise.resolve("need-login");
+    }
     var email = (pin.getEmail && pin.getEmail()) || "";
     var headers = (pin.authHeaders && pin.authHeaders()) || {};
     /* Cache client v1.0.0 (fame-cache.js, 8 déc. 2026) : le statut PIN est
