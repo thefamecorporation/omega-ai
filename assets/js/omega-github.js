@@ -54,10 +54,24 @@
   };
 
   function sessionToken() {
-    try {
-      return localStorage.getItem("fame-pin-login-token") ||
-             localStorage.getItem("fame-login-session") || "";
-    } catch (e) { return ""; }
+    /* fame-pin.js range le jeton de session en sessionStorage seulement
+       (store/readStored) ; fame-creator-direct.js le recopie en
+       localStorage apres authentification appareil. Lire les deux,
+       sessionStorage d'abord, sinon le bouton reste bloque alors que
+       le compte createur est connecte (bug 13 dec. 2026). */
+    var cles = ["fame-pin-login-token", "fame-login-session"];
+    var magasins = [];
+    try { magasins.push(sessionStorage); } catch (e) {}
+    try { magasins.push(localStorage); } catch (e) {}
+    for (var i = 0; i < magasins.length; i++) {
+      for (var j = 0; j < cles.length; j++) {
+        try {
+          var v = magasins[i].getItem(cles[j]);
+          if (v) return v;
+        } catch (e) { /* magasin indisponible : essayer le suivant */ }
+      }
+    }
+    return "";
   }
 
   function createClient(options) {
